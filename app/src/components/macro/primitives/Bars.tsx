@@ -1,7 +1,9 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { EASE } from '../utils'
-import { columnFillPct, SPLIT_MARKER_PCT } from './Bars.scale'
+
+/** Mid-scale reference for SplitColumns — always half the plot, even at 0/0. */
+const SPLIT_MARKER_PCT = 50
 
 /** Single-value progress bar — driver weights, probability rows. */
 export function Meter({
@@ -139,7 +141,7 @@ export function SplitColumns({
               <motion.div
                 className={cn('absolute inset-x-0 bottom-0', c.bar)}
                 initial={reduce ? false : { height: 0 }}
-                animate={{ height: `${columnFillPct(c.value)}%` }}
+                animate={{ height: `${Math.max(0, Math.min(100, c.value))}%` }}
                 transition={{ duration: 0.6, delay: i * 0.08, ease: EASE }}
               />
               <div
