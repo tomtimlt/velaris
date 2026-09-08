@@ -5,69 +5,32 @@
  * before it can remember a price level. Every read and write goes through
  * this module, so swapping in a real database later is a change to one file.
  */
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { jsonStore } from "./jsonStore";
 import type { Alert, Trigger } from "./alerts";
-
-const FILE = join(process.cwd(), ".data", "alerts.json");
 
 /** Trigger history is a log, so it needs a ceiling like the HTTP cache has. */
 const MAX_TRIGGERS = 300;
 
 type State = { alerts: Alert[]; triggers: Trigger[] };
 
-let cache: State | null = null;
-/** Serialises writes: two mutations in the same tick must not interleave. */
-let queue: Promise<unknown> = Promise.resolve();
+const store = jsonStore<State>("alerts.json", () => ({ alerts: [], triggers: [] }));
 
-async function load(): Promise<State> {
-  if (cache) return cache;
-  try {
-    const raw = await readFile(FILE, "utf8");
-    const parsed = JSON.parse(raw) as Partial<State>;
-    cache = {
-      alerts: parsed.alerts ?? [],
-      triggers: parsed.triggers ?? [],
-    };
-  } catch {
-    // Missing or unreadable file is the empty state, not an error: a fresh
-    // install has no alerts yet.
-    cache = { alerts: [], triggers: [] };
-  }
-  return cache;
-}
-
-async function persist(state: State): Promise<void> {
-  await mkdir(dirname(FILE), { recursive: true });
-  // Written aside then renamed: a crash mid-write leaves the previous file
-  // intact rather than a truncated one that would read as "no alerts".
-  const tmp = `${FILE}.${process.pid}.tmp`;
-  await writeFile(tmp, JSON.stringify(state, null, 2), "utf8");
-  await rename(tmp, FILE);
-}
-
-/** Runs `fn` against the state and persists whatever it returns. */
-async function mutate<T>(fn: (state: State) => T | Promise<T>): Promise<T> {
-  const run = queue.then(async () => {
-    const state = await load();
-    const result = await fn(state);
-    state.triggers = state.triggers.slice(-MAX_TRIGGERS);
-    await persist(state);
+/** Runs `fn` against the state and persists it, pruning trigger history first. */
+function mutate<T>(fn: (state: State) => T | Promise<T>): Promise<T> {
+  return store.mutate(async (s) => {
+    const result = await fn(s);
+    s.triggers = s.triggers.slice(-MAX_TRIGGERS);
     return result;
   });
-  // Keep the chain alive even if this link rejects, or one failed write would
-  // wedge every later mutation behind it.
-  queue = run.catch(() => undefined);
-  return run;
 }
 
 export async function listAlerts(): Promise<Alert[]> {
-  return (await load()).alerts;
+  return (await store.load()).alerts;
 }
 
 export async function listTriggers(): Promise<Trigger[]> {
   // Newest first: the page shows the most recent fires at the top.
-  return [...(await load()).triggers].reverse();
+  return [...(await store.load()).triggers].reverse();
 }
 
 export async function addAlert(alert: Alert): Promise<Alert> {

@@ -1,13 +1,11 @@
 /**
- * Persistence for saved backtest runs. Same contract as alertStore:
- * module cache, missing/corrupt file = empty state, serialised writes,
+ * Persistence for saved backtest runs. Same JSON-file contract as
+ * alertStore: missing/corrupt file = empty state, serialised writes,
  * write-to-tmp then rename, ceiling pruned on each mutation.
  */
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises"
-import { dirname, join } from "node:path"
+import { jsonStore } from "./jsonStore"
 import type { Metrics, StrategyId } from "./backtest/types"
 
-const FILE = join(process.cwd(), ".data", "backtests.json")
 const MAX_RUNS = 100
 
 export type SavedRun = {
@@ -25,42 +23,18 @@ export type SavedRun = {
 
 type State = { runs: SavedRun[] }
 
-let cache: State | null = null
-let queue: Promise<unknown> = Promise.resolve()
+const store = jsonStore<State>("backtests.json", () => ({ runs: [] }))
 
-async function load(): Promise<State> {
-  if (cache) return cache
-  try {
-    const raw = await readFile(FILE, "utf8")
-    const parsed = JSON.parse(raw) as Partial<State>
-    cache = { runs: parsed.runs ?? [] }
-  } catch {
-    cache = { runs: [] }
-  }
-  return cache
-}
-
-async function persist(state: State): Promise<void> {
-  await mkdir(dirname(FILE), { recursive: true })
-  const tmp = `${FILE}.${process.pid}.tmp`
-  await writeFile(tmp, JSON.stringify(state, null, 2), "utf8")
-  await rename(tmp, FILE)
-}
-
-async function mutate<T>(fn: (state: State) => T | Promise<T>): Promise<T> {
-  const run = queue.then(async () => {
-    const state = await load()
-    const result = await fn(state)
-    state.runs = state.runs.slice(-MAX_RUNS)
-    await persist(state)
+function mutate<T>(fn: (state: State) => T | Promise<T>): Promise<T> {
+  return store.mutate(async (s) => {
+    const result = await fn(s)
+    s.runs = s.runs.slice(-MAX_RUNS)
     return result
   })
-  queue = run.catch(() => undefined)
-  return run
 }
 
 export async function listRuns(): Promise<SavedRun[]> {
-  return [...(await load()).runs].reverse()
+  return [...(await store.load()).runs].reverse()
 }
 
 export async function addRun(run: SavedRun): Promise<SavedRun> {
