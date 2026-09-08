@@ -4,7 +4,6 @@ import {
   ema,
   rma,
   sma,
-  wma,
   type IndicatorBars,
 } from "./indicators";
 
@@ -28,9 +27,9 @@ function barsFromCloses(closes: number[], volume = 1): IndicatorBars {
 }
 
 describe("kernels", () => {
-  it("SMA/EMA/WMA of a constant series equal that constant after warm-up", () => {
+  it("SMA/EMA/RMA of a constant series equal that constant after warm-up", () => {
     const xs = Array.from({ length: 20 }, () => 7);
-    for (const fn of [sma, ema, wma, rma]) {
+    for (const fn of [sma, ema, rma]) {
       const out = fn(xs, 5);
       for (let i = 4; i < out.length; i++) expect(out[i]).toBeCloseTo(7, 12);
     }
@@ -39,7 +38,7 @@ describe("kernels", () => {
   it("warm-up is exactly period - 1 nulls, never a leading zero", () => {
     const xs = Array.from({ length: 12 }, (_, i) => i + 1);
     for (const period of [3, 5, 8]) {
-      for (const fn of [sma, ema, wma, rma]) {
+      for (const fn of [sma, ema, rma]) {
         const out = fn(xs, period);
         expect(countNulls(out)).toBe(period - 1);
         expect(out.slice(0, period - 1).every((v) => v === null)).toBe(true);
@@ -85,20 +84,19 @@ describe("studies", () => {
     }
   });
 
-  it("drops a needsVolume spec when caps.volume is false", () => {
-    const bars = barsFromCloses([1, 2, 3, 4, 5, 6], 0);
-    const out = computeIndicators(bars, [{ id: "obv" }, { id: "sma", params: { period: 3 } }], {
-      volume: false,
-    });
+  it("drops an unknown/retired id instead of throwing", () => {
+    const bars = barsFromCloses([1, 2, 3, 4, 5, 6]);
+    // e.g. a saved backtest referencing an indicator this engine no longer knows.
+    const out = computeIndicators(bars, [{ id: "obv" }, { id: "sma", params: { period: 3 } }]);
     expect(out.map((s) => s.id)).toEqual(["sma"]);
   });
 
-  it("drops VWAP on daily bars and needsHl studies on synthesised candles", () => {
+  it("drops needsHl studies (atr) on synthesised candles, keeps the rest (ema)", () => {
     const bars = barsFromCloses(Array.from({ length: 30 }, (_, i) => 100 + i));
     const out = computeIndicators(
       bars,
-      [{ id: "vwap" }, { id: "atr" }, { id: "ema", params: { period: 5 } }],
-      { candles: false, volume: true, intraday: false },
+      [{ id: "atr" }, { id: "ema", params: { period: 5 } }],
+      { candles: false },
     );
     expect(out.map((s) => s.id)).toEqual(["ema"]);
   });

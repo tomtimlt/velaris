@@ -63,7 +63,7 @@ export const STRATEGY_CATALOGUE: StrategyMeta[] = [
 ]
 
 function values(bars: OhlcBars, spec: IndicatorRequest, key: string): (number | null)[] {
-  const s = computeIndicators(bars, [spec], { candles: bars.candles, volume: bars.volumes.some((v) => v > 0) })
+  const s = computeIndicators(bars, [spec], { candles: bars.candles })
   return s[0]?.outputs.find((o) => o.key === key)?.values ?? bars.closes.map(() => null)
 }
 
