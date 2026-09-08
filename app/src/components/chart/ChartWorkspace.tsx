@@ -24,7 +24,6 @@ import { buildIndicatorInstance, addIndicator, removeIndicator } from "./indicat
 import { serializeAnnotations, restoreAnnotations, restoreIndicators } from "./persistence";
 import { indicatorByType } from "./indicatorCatalogue";
 import { useUndoStack } from "./undo";
-import { format } from "date-fns";
 import { compactNumber } from "@/components/macro/chart/format";
 
 type Props = {
@@ -303,7 +302,7 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
           if (chart?.exportChartLocal) {
             chart.exportChartLocal({
               type: "image/png",
-              filename: `${state.symbol}_${state.timeframe}_${format(new Date(), "yyyyMMdd-HHmm")}`,
+              filename: `${state.symbol}_${state.timeframe}_${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")}`,
               scale: 2,
             });
           }

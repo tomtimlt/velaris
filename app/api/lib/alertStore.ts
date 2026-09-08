@@ -1,11 +1,9 @@
 /**
  * Persistence for alerts and their trigger history.
  *
- * A JSON file rather than the MySQL scaffolding in db/: nothing in this app
- * has ever wired a database (no DATABASE_URL, no caller of getDb), and a
- * single-user terminal should not need one provisioned before it can
- * remember a price level. Every read and write goes through this module, so
- * swapping in Drizzle later is a change to one file.
+ * A JSON file: a single-user terminal doesn't need a database provisioned
+ * before it can remember a price level. Every read and write goes through
+ * this module, so swapping in a real database later is a change to one file.
  */
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";

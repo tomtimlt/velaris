@@ -1,8 +1,8 @@
 /**
  * Persistence for saved view presets: a name plus the set of sidebar items
- * that preset keeps hidden. Same JSON-file contract as alertStore — nothing
- * here has ever wired the MySQL scaffolding in db/, and a single-machine
- * terminal shouldn't need one provisioned to remember a layout.
+ * that preset keeps hidden. Same JSON-file contract as alertStore — a
+ * single-machine terminal shouldn't need a database provisioned to remember
+ * a layout.
  */
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
