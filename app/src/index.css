@@ -1,0 +1,587 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Deep navy surfaces, teal accent, Archivo/JetBrains Mono, tight radii. */
+    --bg-app: 8 11 17;
+    --bg-panel: 14 19 28;
+    --bg-panel-raised: 22 29 41;
+    --bg-input: 19 25 35;
+    --border: 26 33 46;
+    --border-strong: 41 52 71;
+    --text-primary: 235 240 246;
+    --text-secondary: 156 170 188;
+    --text-muted: 108 124 143;
+    --text-disabled: 66 79 97;
+    --accent: 45 212 191;
+    --accent-hover: 94 234 212;
+    --accent-solid: 13 148 136;
+    --accent-solid-hover: 15 118 110;
+    --up: 74 222 128;
+    --down: 244 63 94;
+    --warn: 250 204 21;
+    --ccy-usd: 45 212 191;
+    --ccy-eur: 129 140 248;
+    --ccy-chf: 148 163 184;
+    --ccy-cad: 251 146 60;
+    --ccy-jpy: 244 114 182;
+    --ccy-gbp: 74 222 128;
+    --ccy-aud: 250 204 21;
+    --ccy-nzd: 34 211 238;
+    --chart-grid: #141B26;
+    --chart-axis: #293447;
+    --chart-axis-text: #9CAABC;
+    --chart-marker: #F5F8FC;
+    --chart-neutral: #8A9BB0;
+    --chart-up: #4ADE80;
+    --chart-down: #F43F5E;
+    --chart-warn: #FACC15;
+    --chart-accent: #2DD4BF;
+    --chart-isolate: #67E8F9;
+    --chart-plot-bg: #0B0F16;
+    --series-1: #2DD4BF;
+    --series-2: #818CF8;
+    --series-3: #4ADE80;
+    --series-4: #F43F5E;
+    --series-5: #FACC15;
+    --series-6: #FB923C;
+    --series-7: #67E8F9;
+    --series-8: #94A3B8;
+    --radius: 6px;
+  }
+
+  html {
+    font-size: 14px;
+  }
+
+  body {
+    @apply bg-bg-app text-text-primary font-sans;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  #root {
+    height: 100dvh;
+  }
+}
+
+@layer components {
+  .ui-card {
+    @apply overflow-hidden rounded-lg border border-border bg-bg-panel shadow-card;
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.045),
+      0 1px 2px rgb(0 0 0 / 0.45);
+  }
+
+  .ui-panel-title {
+    @apply text-panel-title text-text-primary;
+  }
+
+  .ui-segment-active {
+    @apply bg-accent-solid font-semibold text-white;
+  }
+
+  /* Liquid glass — floating surfaces: translucent tint, specular top edge,
+     refraction blur. Owns its border; do not pair with border-* utilities. */
+  .ui-glass {
+    border: 1px solid rgb(255 255 255 / 0.09);
+    background:
+      linear-gradient(
+        135deg,
+        rgb(255 255 255 / 0.085),
+        rgb(255 255 255 / 0.025) 38%,
+        rgb(255 255 255 / 0) 64%
+      ),
+      rgb(var(--bg-panel) / 0.55);
+    -webkit-backdrop-filter: blur(18px) saturate(150%);
+    backdrop-filter: blur(18px) saturate(150%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.09),
+      inset 0 -1px 0 rgb(255 255 255 / 0.03),
+      0 12px 40px rgb(0 0 0 / 0.5);
+  }
+
+  /* Soft glass — app chrome: faint sheen and translucency, keeps borders. */
+  .ui-glass-soft {
+    background:
+      linear-gradient(180deg, rgb(255 255 255 / 0.045), rgb(255 255 255 / 0) 60%),
+      rgb(var(--bg-panel) / 0.7);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    backdrop-filter: blur(14px) saturate(140%);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ui-glass,
+  .ui-glass-soft {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgb(var(--bg-panel) / 0.96);
+  }
+}
+
+@layer utilities {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+}
+
+/* Monitor + Macro World keep a dedicated retro console chrome. */
+.theme-bloomberg {
+  --bg-app: 2 4 8;
+  --bg-panel: 8 12 18;
+  --bg-panel-raised: 14 20 28;
+  --bg-input: 16 24 34;
+  --border: 20 30 42;
+  --border-strong: 32 46 62;
+  --text-primary: 226 236 244;
+  --text-secondary: 148 166 180;
+  --text-muted: 116 136 152;
+  --text-disabled: 62 76 90;
+  --accent: 56 189 248;
+  --accent-hover: 125 211 252;
+  --accent-solid: 2 132 199;
+  --accent-solid-hover: 3 105 161;
+  --up: 0 230 118;
+  --down: 255 82 82;
+  --warn: 255 214 10;
+  --ccy-usd: 56 189 248;
+  --ccy-eur: 0 229 255;
+  --ccy-chf: 176 196 210;
+  --ccy-cad: 255 214 10;
+  --ccy-jpy: 255 82 82;
+  --ccy-gbp: 0 230 118;
+  --ccy-aud: 255 110 199;
+  --ccy-nzd: 64 156 255;
+  --chart-grid: #101823;
+  --chart-axis: #20303F;
+  --chart-axis-text: #94A6B4;
+  --chart-marker: #FFFFFF;
+  --chart-neutral: #94A6B4;
+  --chart-up: #00E676;
+  --chart-down: #FF5252;
+  --chart-warn: #FFD60A;
+  --chart-accent: #38BDF8;
+  --chart-isolate: #7DD3FC;
+  --chart-plot-bg: #04121E;
+  --series-1: #38BDF8;
+  --series-2: #00E5FF;
+  --series-3: #00E676;
+  --series-4: #FF5252;
+  --series-5: #FF6EC7;
+  --series-6: #FFD60A;
+  --series-7: #7DD3FC;
+  --series-8: #B0C4D2;
+  --radius: 0px;
+  font-size: 13px;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.theme-bloomberg,
+.theme-bloomberg * {
+  border-radius: 0 !important;
+}
+
+.theme-bloomberg .ui-panel-title {
+  font-size: 11px;
+  line-height: 14px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.theme-bloomberg .ui-segment-active {
+  background: rgb(var(--accent-solid)) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+@keyframes ticker-scroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.ticker-track {
+  display: flex;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  width: max-content;
+  animation-name: ticker-scroll;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.ticker-viewport:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track {
+    animation: none;
+  }
+  .ticker-viewport {
+    overflow-x: auto;
+  }
+}
+
+/* ============================================================
+ * Highcharts Stock — dark theme mapped to the app tokens (.hcx)
+ * ============================================================ */
+.hcx {
+  --highcharts-background-color: transparent;
+  --highcharts-neutral-color-100: rgb(var(--text-primary));
+}
+
+/*
+ * Indicator series pick their colour from Highcharts' own 10-slot palette.
+ * Left alone it is the stock blue/purple/orange set, which reads as a
+ * different product bolted onto the terminal — so every slot is remapped onto
+ * the app's series tokens. Doubled class beats highcharts.css's :root rules
+ * whatever order the bundler emits them in.
+ */
+.hcx.hcx {
+  --highcharts-color-0: var(--chart-accent);
+  --highcharts-color-1: var(--series-2);
+  --highcharts-color-2: var(--series-5);
+  --highcharts-color-3: var(--series-6);
+  --highcharts-color-4: var(--series-7);
+  --highcharts-color-5: var(--series-3);
+  --highcharts-color-6: var(--series-8);
+  --highcharts-color-7: var(--chart-neutral);
+  --highcharts-color-8: var(--series-4);
+  --highcharts-color-9: var(--series-1);
+}
+
+/* Seam between stacked panes, and the drag handle drag-panes renders on it. */
+.hcx .highcharts-axis-resizer {
+  stroke: rgb(var(--border-strong));
+  stroke-width: 3px;
+  cursor: ns-resize;
+}
+
+.hcx .highcharts-axis-resizer:hover {
+  stroke: rgb(var(--accent));
+}
+
+.hcx .highcharts-container {
+  background: transparent;
+}
+
+.hcx-armed {
+  cursor: crosshair;
+}
+
+.hcx-armed .highcharts-container {
+  cursor: crosshair;
+}
+
+.hcx .highcharts-root {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.hcx .highcharts-background {
+  fill: transparent;
+}
+
+.hcx .highcharts-plot-background {
+  fill: var(--chart-plot-bg);
+}
+
+.hcx .highcharts-grid-line {
+  stroke: rgb(var(--border));
+}
+
+.hcx .highcharts-axis-line,
+.hcx .highcharts-plot-line {
+  stroke: rgb(var(--border-strong));
+}
+
+.hcx .highcharts-axis-labels text {
+  fill: rgb(var(--text-muted));
+  font-size: 10.5px;
+}
+
+.hcx .highcharts-crosshair,
+.hcx .hcx-cross {
+  stroke: rgb(255 255 255 / 0.55);
+  stroke-width: 1px;
+  stroke-dasharray: 4 3;
+}
+
+.hcx .highcharts-crosshair-label .highcharts-label-box {
+  fill: rgb(var(--accent-solid));
+  stroke: none;
+}
+
+.hcx .highcharts-crosshair-label text {
+  fill: #fff;
+  font-size: 11px;
+}
+
+.hcx .highcharts-candlestick-series .highcharts-point-up {
+  fill: var(--chart-up);
+  stroke: var(--chart-up);
+}
+
+.hcx .highcharts-candlestick-series .highcharts-point-down {
+  fill: var(--chart-down);
+  stroke: var(--chart-down);
+}
+
+.hcx .highcharts-hollowcandlestick-series .highcharts-point-up {
+  fill: var(--chart-plot-bg);
+  stroke: var(--chart-up);
+}
+
+.hcx .highcharts-hollowcandlestick-series .highcharts-point-down {
+  fill: var(--chart-down);
+  stroke: var(--chart-down);
+}
+
+.hcx .highcharts-ohlc-series .highcharts-point-up,
+.hcx .highcharts-column-series .highcharts-point-up {
+  fill: var(--chart-up);
+  stroke: var(--chart-up);
+}
+
+.hcx .highcharts-ohlc-series .highcharts-point-down,
+.hcx .highcharts-column-series .highcharts-point-down {
+  fill: var(--chart-down);
+  stroke: var(--chart-down);
+}
+
+.hcx .highcharts-column-series .highcharts-point {
+  opacity: 0.65;
+}
+
+.hcx .highcharts-line-series .highcharts-graph,
+.hcx .highcharts-ohlc .highcharts-graph {
+  stroke: var(--chart-accent);
+}
+
+.hcx .highcharts-area-series .highcharts-area {
+  fill: color-mix(in srgb, var(--chart-accent) 16%, transparent);
+}
+
+.hcx .highcharts-last-price-line line,
+.hcx .highcharts-last-price-line path {
+  stroke: rgb(var(--text-secondary));
+  stroke-dasharray: 3 3;
+}
+
+.hcx .highcharts-last-price-line .highcharts-label-box {
+  fill: rgb(var(--bg-panel-raised));
+  stroke: rgb(var(--border-strong));
+}
+
+.hcx .highcharts-last-price-line text {
+  fill: rgb(var(--text-primary));
+  font-weight: 600;
+}
+
+.hcx .highcharts-navigator-series {
+  stroke: rgb(var(--accent));
+}
+
+.hcx .highcharts-navigator-mask-inside {
+  fill: rgb(var(--accent) / 0.06);
+}
+
+.hcx .highcharts-navigator-handle {
+  fill: rgb(var(--border-strong));
+  stroke: rgb(var(--text-disabled));
+}
+
+.hcx .highcharts-navigator-outline {
+  stroke: rgb(var(--border));
+}
+
+.hcx .highcharts-navigator-xaxis text {
+  fill: rgb(var(--text-muted));
+  font-size: 10px;
+}
+
+.hcx .highcharts-range-selector-buttons .highcharts-button rect {
+  fill: rgb(var(--bg-input));
+  stroke: rgb(var(--border));
+}
+
+.hcx .highcharts-range-selector-buttons .highcharts-button text {
+  fill: rgb(var(--text-secondary));
+  font-size: 10px;
+}
+
+.hcx .highcharts-range-selector-buttons .highcharts-button:hover rect {
+  fill: rgb(var(--bg-panel-raised));
+}
+
+.hcx .highcharts-range-selector-buttons .highcharts-button-selected rect {
+  fill: rgb(var(--accent-solid));
+}
+
+.hcx .highcharts-range-selector-buttons .highcharts-button-selected text {
+  fill: #fff;
+}
+
+.hcx .highcharts-legend-item text {
+  fill: rgb(var(--text-secondary));
+  font-size: 11px;
+}
+
+.hcx .highcharts-legend-item-hidden text {
+  fill: rgb(var(--text-disabled));
+}
+
+.hcx .highcharts-annotation-shapes path,
+.hcx .highcharts-annotation-shapes line {
+  stroke: var(--chart-accent);
+  stroke-width: 1.25px;
+}
+
+.hcx .highcharts-annotation-shapes .highcharts-annotation-shape[fill] {
+  fill: rgb(var(--accent) / 0.10);
+}
+
+.hcx .highcharts-annotation-label .highcharts-label-box {
+  fill: rgb(var(--bg-panel-raised));
+  stroke: rgb(var(--border-strong));
+}
+
+.hcx .highcharts-annotation-label text {
+  fill: rgb(var(--text-primary));
+  font-size: 11px;
+}
+
+.hcx .highcharts-control-points circle {
+  fill: var(--chart-accent);
+  stroke: rgb(var(--bg-app));
+  stroke-width: 1.5px;
+}
+
+.hcx .highcharts-draw-mode {
+  cursor: crosshair;
+}
+
+.hcx .highcharts-axis-resizer {
+  stroke: rgb(var(--border-strong));
+  stroke-width: 2px;
+  cursor: ns-resize;
+}
+
+.hcx .highcharts-axis-resizer:hover {
+  stroke: rgb(var(--accent));
+}
+
+.hcx .highcharts-fibonacci-background {
+  fill-opacity: 0.06;
+}
+
+.hcx .highcharts-fibonacci-line {
+  stroke: var(--chart-neutral);
+  stroke-dasharray: 2 2;
+}
+
+.hcx-magnet .highcharts-container {
+  cursor: crosshair;
+}
+
+/* HTML tooltip produced by the formatter — glass chip matching the app. */
+.hcx .hcx-tt {
+  pointer-events: none;
+  min-width: 148px;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  background: rgb(var(--bg-panel) / 0.55);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.09), 0 12px 40px rgb(0 0 0 / 0.5);
+  padding: 8px 10px;
+}
+
+.hcx .hcx-tt-head {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgb(var(--text-muted));
+}
+
+.hcx .hcx-tt-grid {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 1px 14px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--text-secondary));
+}
+
+.hcx .hcx-tt-grid .hcx-up {
+  color: var(--chart-up);
+}
+
+.hcx .hcx-tt-grid .hcx-down {
+  color: var(--chart-down);
+}
+
+.hcx .hcx-tt-grid .hcx-vol {
+  color: rgb(var(--text-primary));
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .hcx .hcx-tt {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: rgb(var(--bg-panel-raised));
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(41 52 71) transparent;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgb(41 52 71);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(13 148 136);
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: rgb(15 118 110);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.theme-bloomberg ::-webkit-scrollbar-thumb {
+  border-radius: 0;
+}
+
+.theme-bloomberg ::-webkit-scrollbar-thumb:hover {
+  background: #38BDF8;
+}
