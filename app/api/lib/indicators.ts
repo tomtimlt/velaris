@@ -138,7 +138,7 @@ export function rma(xs: number[], period: number): (number | null)[] {
 }
 
 /** Population standard deviation over a rolling window. */
-export function rollingStdev(xs: number[], period: number): (number | null)[] {
+function rollingStdev(xs: number[], period: number): (number | null)[] {
   const out = nulls(xs.length);
   if (period < 1) return out;
   for (let i = period - 1; i < xs.length; i++) {
@@ -155,7 +155,7 @@ export function rollingStdev(xs: number[], period: number): (number | null)[] {
   return out;
 }
 
-export function trueRange(highs: number[], lows: number[], closes: number[]): number[] {
+function trueRange(highs: number[], lows: number[], closes: number[]): number[] {
   const out = new Array<number>(highs.length);
   for (let i = 0; i < highs.length; i++) {
     if (i === 0) {
@@ -171,7 +171,7 @@ export function trueRange(highs: number[], lows: number[], closes: number[]): nu
   return out;
 }
 
-export function highest(xs: number[], period: number): (number | null)[] {
+function highest(xs: number[], period: number): (number | null)[] {
   const out = nulls(xs.length);
   if (period < 1) return out;
   for (let i = period - 1; i < xs.length; i++) {
@@ -185,7 +185,7 @@ export function highest(xs: number[], period: number): (number | null)[] {
   return out;
 }
 
-export function lowest(xs: number[], period: number): (number | null)[] {
+function lowest(xs: number[], period: number): (number | null)[] {
   const out = nulls(xs.length);
   if (period < 1) return out;
   for (let i = period - 1; i < xs.length; i++) {
