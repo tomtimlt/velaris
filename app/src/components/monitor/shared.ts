@@ -165,13 +165,15 @@ export function popBand(n: number): number {
   return 5
 }
 
+const RTF = new Intl.RelativeTimeFormat('en', { numeric: 'always', style: 'narrow' })
+
 export function relTime(iso: string, now = Date.now()): string {
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000))
   if (s < 15) return 'Just now'
-  if (s < 60) return `${s}s ago`
-  if (s < 3600) return `${Math.round(s / 60)}m ago`
-  if (s < 86400) return `${Math.round(s / 3600)}h ago`
-  return `${Math.round(s / 86400)}d ago`
+  if (s < 60) return RTF.format(-s, 'second')
+  if (s < 3600) return RTF.format(-Math.round(s / 60), 'minute')
+  if (s < 86400) return RTF.format(-Math.round(s / 3600), 'hour')
+  return RTF.format(-Math.round(s / 86400), 'day')
 }
 
 export function flagClass(iso2: string): string {
