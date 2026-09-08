@@ -12,6 +12,7 @@ import {
   type CotPoint,
   type CotSeries,
 } from "./cot";
+import { mean, stdev } from "./stats/basic";
 
 export type ExtremeTag = "CRWD LONG" | "CRWD SHORT" | "ELEV LONG" | "ELEV SHORT" | "NEUTRAL";
 export type FlowTag = "Long Build" | "Short Build" | "Long Liq" | "Short Cover" | "Unchanged";
@@ -105,19 +106,6 @@ export function riskOf(extremeShare: number, crowding: number, absBias: number):
   if (crowding >= 60 && extremeShare >= 0.25) return "ELEVATED";
   if (extremeShare >= 0.2 || crowding >= 45) return "MODERATE";
   return "LOW";
-}
-
-function mean(xs: number[]): number {
-  if (xs.length === 0) return 0;
-  return xs.reduce((a, b) => a + b, 0) / xs.length;
-}
-
-function stdev(xs: number[]): number {
-  if (xs.length < 2) return 0;
-  const m = mean(xs);
-  let sum = 0;
-  for (const x of xs) sum += (x - m) ** 2;
-  return Math.sqrt(sum / (xs.length - 1));
 }
 
 function zScore(value: number, sample: number[]): number {

@@ -10,6 +10,9 @@ import { ASSETS, type Asset } from "./assets";
 import { COT_CATALOG, deriveUsdSeries, fetchCotHistory, type CotPoint, type CotSeries } from "./cot";
 import { fetchHistories } from "./history";
 import { percentileOf } from "./microstructure";
+import { mean } from "./stats/basic";
+
+export { mean };
 
 export type TrendClass = "FX" | "INDEX" | "METALS" | "COMMODITY" | "CRYPTO";
 export type CategoryId = "MACRO" | "POS" | "RISK" | "FLOW";
@@ -131,11 +134,8 @@ export function scoreFromZ(z: number): number {
   return Math.max(-100, Math.min(100, Math.tanh(z / 1.6) * 100));
 }
 
-export function mean(xs: number[]): number {
-  if (xs.length === 0) return 0;
-  return xs.reduce((a, b) => a + b, 0) / xs.length;
-}
-
+/** Kept distinct from stats/basic's stdev: callers that already have the
+ * mean (zOf below) pass it in to skip a second O(n) pass over the series. */
 export function stdev(xs: number[], m = mean(xs)): number {
   if (xs.length < 2) return 0;
   let s = 0;

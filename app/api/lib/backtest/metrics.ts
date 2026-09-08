@@ -1,19 +1,5 @@
 import type { Metrics, Trade } from "./types"
-
-function mean(xs: number[]): number {
-  if (xs.length === 0) return 0
-  let s = 0
-  for (const x of xs) s += x
-  return s / xs.length
-}
-
-function stdev(xs: number[]): number {
-  if (xs.length < 2) return 0
-  const m = mean(xs)
-  let a = 0
-  for (const x of xs) a += (x - m) * (x - m)
-  return Math.sqrt(a / (xs.length - 1))
-}
+import { mean, stdev } from "../stats/basic"
 
 function downsideDev(xs: number[]): number {
   if (xs.length < 2) return 0
