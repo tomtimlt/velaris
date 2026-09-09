@@ -93,6 +93,8 @@ export default function Sparkline({
             d={build(values, x, y)}
             fill="none"
             stroke={color}
+            className="neon-line"
+            style={{ color }}
             strokeWidth={1.5}
             strokeLinejoin="miter"
             initial={reduce ? false : { pathLength: 0 }}
@@ -164,6 +166,8 @@ export function DualSparkline({
                 d={linePath(s.values, x, y)}
                 fill="none"
                 stroke={s.color}
+                className="neon-line"
+                style={{ color: s.color }}
                 strokeWidth={1.25}
                 strokeLinejoin="miter"
                 initial={reduce ? false : { pathLength: 0 }}

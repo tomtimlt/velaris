@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { landDots } from '@/lib/worldDots'
 import { useMeasure } from '@/components/macro/utils'
 import { CHART } from '@/components/macro/chart/palette'
-import { createBackdrop } from '@/components/macro/chart/backdrop'
 
 export type GlobeMarker = { id: string; label: string; lon: number; lat: number }
 
@@ -28,7 +27,7 @@ const HIT_PX = 15
 const BANDS = 7
 const LAND_BANDS = Array.from(
   { length: BANDS },
-  (_, i) => `rgba(124,124,140,${(0.22 + (0.78 * (i + 1)) / BANDS).toFixed(3)})`,
+  (_, i) => `rgba(160,150,205,${(0.22 + (0.78 * (i + 1)) / BANDS).toFixed(3)})`,
 )
 
 type Projected = { x: number; y: number; front: boolean }
@@ -46,15 +45,12 @@ export default function DotGlobe({
   selected,
   onSelect,
   renderCard,
-  backdrop = false,
 }: {
   markers: GlobeMarker[]
   selected: string | null
   onSelect: (id: string | null) => void
   /** Card anchored above the selected marker. */
   renderCard?: (marker: GlobeMarker) => ReactNode
-  /** Draw the ambient market backdrop behind the globe. */
-  backdrop?: boolean
 }) {
   const [wrapRef, { width, height }] = useMeasure<HTMLDivElement>()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -94,8 +90,6 @@ export default function DotGlobe({
     return { sinLat, cosLat, lon, count: dots.length }
   }, [])
 
-  const scenery = useMemo(() => (backdrop ? createBackdrop() : null), [backdrop])
-
   /**
    * Glues the anchored card to its marker without a React render.
    *
@@ -134,11 +128,10 @@ export default function DotGlobe({
 
     const cx = width / 2
     const cy = height / 2
-    // Held back from the panel edges so the backdrop stays visible around it.
     const radius = Math.min(width, height) * 0.38
     const dotSize = Math.max(1.2, radius * 0.011)
 
-    const draw = (elapsed: number) => {
+    const draw = () => {
       const { lambda, phi } = rotation.current
       const l0 = lambda * DEG
       const sinP0 = Math.sin(phi * DEG)
@@ -147,21 +140,17 @@ export default function DotGlobe({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, width, height)
 
-      // Backdrop first: the opaque sphere below masks whatever runs behind it,
-      // which is what gives the globe depth instead of leaving it flat on top.
-      scenery?.draw(ctx, width, height, elapsed)
-
-      // Sphere body, then a blue limb glow so the globe reads as an object
+      // Sphere body, then a lavender limb glow so the globe reads as an object
       // sitting in front of the panel rather than a flat scatter of dots.
-      ctx.fillStyle = '#04040A'
+      ctx.fillStyle = '#0A0910'
       ctx.beginPath()
       ctx.arc(cx, cy, radius, 0, Math.PI * 2)
       ctx.fill()
 
       const glow = ctx.createRadialGradient(cx, cy, radius * 0.88, cx, cy, radius * 1.22)
-      glow.addColorStop(0, 'rgba(51,153,255,0)')
-      glow.addColorStop(0.45, 'rgba(51,153,255,0.16)')
-      glow.addColorStop(1, 'rgba(51,153,255,0)')
+      glow.addColorStop(0, 'rgba(167,156,255,0)')
+      glow.addColorStop(0.45, 'rgba(167,156,255,0.16)')
+      glow.addColorStop(1, 'rgba(167,156,255,0)')
       ctx.fillStyle = glow
       ctx.beginPath()
       ctx.arc(cx, cy, radius * 1.22, 0, Math.PI * 2)
@@ -207,7 +196,7 @@ export default function DotGlobe({
         const color = isSelected ? CHART.accent : CHART.isolate
         const core = isSelected || isHovered ? 4 : 3
 
-        ctx.fillStyle = isSelected ? 'rgba(255,153,0,0.20)' : 'rgba(51,153,255,0.20)'
+        ctx.fillStyle = isSelected ? 'rgba(255,197,61,0.22)' : 'rgba(167,156,255,0.22)'
         ctx.beginPath()
         ctx.arc(x, y, core * 3, 0, Math.PI * 2)
         ctx.fill()
@@ -240,30 +229,26 @@ export default function DotGlobe({
     // First frame drawn synchronously: a backgrounded tab never runs animation
     // frames, so waiting for the loop would leave the globe blank until the tab
     // is focused — the same reason useMeasure seeds its size before paint.
-    draw(0)
+    draw()
 
     let raf = 0
     let last = performance.now()
-    // The backdrop keeps its own clock: it goes on moving while the globe is
-    // held still by a drag or a selection.
-    let elapsed = 0
     const frame = (now: number) => {
       // Clamped so a backgrounded tab does not resume with one huge jump.
       const dt = Math.min(0.064, (now - last) / 1000)
       last = now
-      elapsed += dt
       // Idle spin stops while the user is dragging, and while a marker is
       // selected — a card anchored to a moving point is unreadable.
       if (!pointer.current.down && selectedRef.current == null) {
         rotation.current.lambda += SPIN_PER_SEC * dt
       }
-      draw(elapsed)
+      draw()
       raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
     return () => cancelAnimationFrame(raf)
     // positionCard is stable per size, so this adds no extra teardowns.
-  }, [width, height, land, scenery, positionCard])
+  }, [width, height, land, positionCard])
 
   /** Nearest front-facing marker within the hit radius. */
   const markerAt = (x: number, y: number): string | null => {

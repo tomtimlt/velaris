@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import Highcharts from "highcharts/highstock";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocalState, pausedOnError } from "@/components/macro/hooks";
 import { trpc } from "@/providers/trpc";
@@ -13,7 +14,7 @@ import type { Bars, ChartState, LayoutMode, PosDir } from "./types";
 import { defaultChartState } from "./types";
 import { useChartEngine } from "./useChartEngine";
 import { ToolBindingBridge, type ToolBridge } from "./ToolBindingBridge";
-import { applyPosition, placePosition } from "./position";
+import { applyPosition, placePosition, positionStats } from "./position";
 import TopToolbar, { type ToolbarAction } from "./toolbar/TopToolbar";
 import DrawingRail from "./toolbar/DrawingRail";
 import ChartLegend from "./panels/ChartLegend";
@@ -276,6 +277,21 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
     // eslint-disable-next-line react-hooks/refs
   }, [engine.ready, engine.chartRef, digits, armed, updateState]);
 
+  const handleClearAll = useCallback(() => {
+    const chart = engine.chartRef.current as unknown as
+      | { annotations?: unknown[]; removeAnnotation: (a: unknown) => void; redraw: () => void }
+      | null;
+    if (chart) {
+      while ((chart.annotations?.length ?? 0) > 0) {
+        chart.removeAnnotation((chart.annotations as unknown[])[0]);
+      }
+      chart.redraw();
+    }
+    engine.clearTool();
+    setArmed(null);
+    updateState({ annotations: [], position: null });
+  }, [engine, updateState]);
+
   const handleAction = useCallback(
     (a: ToolbarAction) => {
       switch (a.type) {
@@ -284,6 +300,12 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
           break;
         case "indicator":
           setIndicatorOpen(true);
+          break;
+        case "long":
+          setArmed("long");
+          break;
+        case "short":
+          setArmed("short");
           break;
         case "undo":
           undo();
@@ -381,7 +403,7 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
           activeTool={engine.activeTool}
           magnetOn={magnetOn}
           onToggleMagnet={() => setMagnetOn((v) => !v)}
-          onClearTool={() => engine.clearTool()}
+          onClearTool={handleClearAll}
         />
 
         <div className="relative min-h-0 flex-1">
@@ -420,6 +442,27 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
           {armed && (
             <div className="pointer-events-none absolute left-3 top-12 z-10 ui-glass px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-accent">
               Click the chart to place the {armed} entry
+            </div>
+          )}
+
+          {state.position && (
+            <div className="absolute bottom-3 right-3 z-10 flex items-center gap-3 ui-glass rounded-xl px-3 py-2 font-mono text-[11px]">
+              <span className={cn("font-bold", state.position.dir === "long" ? "text-up" : "text-down")}>
+                {state.position.dir.toUpperCase()}
+              </span>
+              <span className="text-text-secondary">
+                E {state.position.entry.toFixed(digits)} · SL {state.position.stop.toFixed(digits)} · TP{" "}
+                {state.position.target.toFixed(digits)}
+              </span>
+              <span className="text-accent">R/R {positionStats(state.position).rr.toFixed(2)}</span>
+              <button
+                type="button"
+                onClick={() => updateState({ position: null })}
+                className="text-text-muted transition-colors duration-100 hover:text-down"
+                title="Close position"
+              >
+                <X size={13} />
+              </button>
             </div>
           )}
         </div>

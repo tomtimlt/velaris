@@ -4,52 +4,52 @@
 
 @layer base {
   :root {
-    /* Deep navy surfaces, teal accent, Archivo/JetBrains Mono, tight radii. */
-    --bg-app: 8 11 17;
-    --bg-panel: 14 19 28;
-    --bg-panel-raised: 22 29 41;
-    --bg-input: 19 25 35;
-    --border: 26 33 46;
-    --border-strong: 41 52 71;
-    --text-primary: 235 240 246;
-    --text-secondary: 156 170 188;
-    --text-muted: 108 124 143;
-    --text-disabled: 66 79 97;
-    --accent: 45 212 191;
-    --accent-hover: 94 234 212;
-    --accent-solid: 13 148 136;
-    --accent-solid-hover: 15 118 110;
-    --up: 74 222 128;
-    --down: 244 63 94;
-    --warn: 250 204 21;
-    --ccy-usd: 45 212 191;
-    --ccy-eur: 129 140 248;
+    /* Ink-black surfaces, lavender accent, Sora — glow-card dashboard look. */
+    --bg-app: 5 5 9;
+    --bg-panel: 13 12 19;
+    --bg-panel-raised: 22 20 32;
+    --bg-input: 20 19 29;
+    --border: 35 33 50;
+    --border-strong: 56 52 82;
+    --text-primary: 244 243 250;
+    --text-secondary: 154 151 172;
+    --text-muted: 112 109 132;
+    --text-disabled: 68 66 86;
+    --accent: 167 156 255;
+    --accent-hover: 197 189 255;
+    --accent-solid: 138 118 255;
+    --accent-solid-hover: 158 142 255;
+    --up: 46 229 157;
+    --down: 255 77 94;
+    --warn: 255 197 61;
+    --ccy-usd: 46 229 157;
+    --ccy-eur: 167 156 255;
     --ccy-chf: 148 163 184;
     --ccy-cad: 251 146 60;
     --ccy-jpy: 244 114 182;
-    --ccy-gbp: 74 222 128;
-    --ccy-aud: 250 204 21;
-    --ccy-nzd: 34 211 238;
-    --chart-grid: #141B26;
-    --chart-axis: #293447;
-    --chart-axis-text: #9CAABC;
-    --chart-marker: #F5F8FC;
-    --chart-neutral: #8A9BB0;
-    --chart-up: #4ADE80;
-    --chart-down: #F43F5E;
-    --chart-warn: #FACC15;
-    --chart-accent: #2DD4BF;
-    --chart-isolate: #67E8F9;
-    --chart-plot-bg: #0B0F16;
-    --series-1: #2DD4BF;
-    --series-2: #818CF8;
-    --series-3: #4ADE80;
-    --series-4: #F43F5E;
-    --series-5: #FACC15;
+    --ccy-gbp: 103 232 249;
+    --ccy-aud: 255 197 61;
+    --ccy-nzd: 129 140 248;
+    --chart-grid: #171522;
+    --chart-axis: #383452;
+    --chart-axis-text: #9A97AC;
+    --chart-marker: #F5F3FA;
+    --chart-neutral: #8F8BA6;
+    --chart-up: #2EE59D;
+    --chart-down: #FF4D5E;
+    --chart-warn: #FFC53D;
+    --chart-accent: #A79CFF;
+    --chart-isolate: #C5BDFF;
+    --chart-plot-bg: #0A0910;
+    --series-1: #A79CFF;
+    --series-2: #2EE59D;
+    --series-3: #FFC53D;
+    --series-4: #FF4D5E;
+    --series-5: #67E8F9;
     --series-6: #FB923C;
-    --series-7: #67E8F9;
+    --series-7: #C5BDFF;
     --series-8: #94A3B8;
-    --radius: 6px;
+    --radius: 16px;
   }
 
   html {
@@ -57,7 +57,12 @@
   }
 
   body {
-    @apply bg-bg-app text-text-primary font-sans;
+    @apply text-text-primary font-sans;
+    background:
+      radial-gradient(1100px 750px at 100% 0%, rgb(92 64 168 / 0.28), transparent 62%),
+      radial-gradient(950px 650px at 0% 100%, rgb(92 64 168 / 0.2), transparent 62%),
+      rgb(var(--bg-app));
+    background-attachment: fixed;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -70,10 +75,11 @@
 
 @layer components {
   .ui-card {
-    @apply overflow-hidden rounded-lg border border-border bg-bg-panel shadow-card;
+    @apply overflow-hidden rounded-xl border-border bg-bg-panel shadow-card;
+    border: 1px solid rgb(255 255 255 / 0.06);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.045),
-      0 1px 2px rgb(0 0 0 / 0.45);
+      inset 0 1px 0 rgb(255 255 255 / 0.06),
+      0 8px 32px rgb(0 0 0 / 0.55);
   }
 
   .ui-panel-title {
@@ -131,52 +137,100 @@
   }
 }
 
-/* Monitor + Macro World keep a dedicated retro console chrome. */
+/* ============================================================
+ * Neon — coloured surfaces and strokes emit light.
+ * ============================================================ */
+
+/* Chart strokes/bars: one soft halo in the series' own colour (currentColor),
+   deliberately faint — stacked shadows read as white bloom. */
+.neon-line {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, currentColor 55%, transparent));
+}
+
+.neon-fill {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 40%, transparent));
+}
+
+/* Filled accent buttons, tiles, active segments — purple halo. */
+[class~="bg-accent-solid"],
+.ui-segment-active {
+  box-shadow:
+    0 0 14px rgb(var(--accent-solid) / 0.55),
+    inset 0 1px 0 rgb(255 255 255 / 0.2);
+}
+
+/* Accent / P&L text and icons bloom softly. */
+.text-accent { text-shadow: 0 0 12px rgb(var(--accent) / 0.55); }
+.text-up { text-shadow: 0 0 10px rgb(var(--up) / 0.45); }
+.text-down { text-shadow: 0 0 10px rgb(var(--down) / 0.45); }
+.text-warn { text-shadow: 0 0 10px rgb(var(--warn) / 0.45); }
+
+/* Cards react: border lights up, faint outer glow on hover. */
+.ui-card {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ui-card:hover {
+  border-color: rgb(var(--accent) / 0.35);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 0 26px rgb(var(--accent) / 0.1),
+    0 8px 32px rgb(0 0 0 / 0.55);
+}
+
+/* Live dots keep their own colour halo. */
+[class~="bg-up"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--up) / 0.9); }
+[class~="bg-down"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--down) / 0.9); }
+[class~="bg-warn"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--warn) / 0.9); }
+[class~="bg-accent"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--accent) / 0.9); }
+
+/* Monitor + Macro World keep a dedicated retro console chrome — same neon
+   lavender palette, monospace typeface, hard edges. */
 .theme-bloomberg {
-  --bg-app: 2 4 8;
-  --bg-panel: 8 12 18;
-  --bg-panel-raised: 14 20 28;
-  --bg-input: 16 24 34;
-  --border: 20 30 42;
-  --border-strong: 32 46 62;
-  --text-primary: 226 236 244;
-  --text-secondary: 148 166 180;
-  --text-muted: 116 136 152;
-  --text-disabled: 62 76 90;
-  --accent: 56 189 248;
-  --accent-hover: 125 211 252;
-  --accent-solid: 2 132 199;
-  --accent-solid-hover: 3 105 161;
-  --up: 0 230 118;
-  --down: 255 82 82;
-  --warn: 255 214 10;
-  --ccy-usd: 56 189 248;
-  --ccy-eur: 0 229 255;
-  --ccy-chf: 176 196 210;
-  --ccy-cad: 255 214 10;
-  --ccy-jpy: 255 82 82;
-  --ccy-gbp: 0 230 118;
-  --ccy-aud: 255 110 199;
-  --ccy-nzd: 64 156 255;
-  --chart-grid: #101823;
-  --chart-axis: #20303F;
-  --chart-axis-text: #94A6B4;
-  --chart-marker: #FFFFFF;
-  --chart-neutral: #94A6B4;
-  --chart-up: #00E676;
-  --chart-down: #FF5252;
-  --chart-warn: #FFD60A;
-  --chart-accent: #38BDF8;
-  --chart-isolate: #7DD3FC;
-  --chart-plot-bg: #04121E;
-  --series-1: #38BDF8;
-  --series-2: #00E5FF;
-  --series-3: #00E676;
-  --series-4: #FF5252;
-  --series-5: #FF6EC7;
-  --series-6: #FFD60A;
-  --series-7: #7DD3FC;
-  --series-8: #B0C4D2;
+  --bg-app: 5 5 9;
+  --bg-panel: 11 10 17;
+  --bg-panel-raised: 20 18 30;
+  --bg-input: 18 16 27;
+  --border: 40 36 60;
+  --border-strong: 60 54 90;
+  --text-primary: 244 243 250;
+  --text-secondary: 154 151 172;
+  --text-muted: 112 109 132;
+  --text-disabled: 68 66 86;
+  --accent: 167 156 255;
+  --accent-hover: 197 189 255;
+  --accent-solid: 138 118 255;
+  --accent-solid-hover: 158 142 255;
+  --up: 46 229 157;
+  --down: 255 77 94;
+  --warn: 255 197 61;
+  --ccy-usd: 46 229 157;
+  --ccy-eur: 167 156 255;
+  --ccy-chf: 148 163 184;
+  --ccy-cad: 251 146 60;
+  --ccy-jpy: 244 114 182;
+  --ccy-gbp: 103 232 249;
+  --ccy-aud: 255 197 61;
+  --ccy-nzd: 129 140 248;
+  --chart-grid: #171522;
+  --chart-axis: #383452;
+  --chart-axis-text: #9A97AC;
+  --chart-marker: #F5F3FA;
+  --chart-neutral: #8F8BA6;
+  --chart-up: #2EE59D;
+  --chart-down: #FF4D5E;
+  --chart-warn: #FFC53D;
+  --chart-accent: #A79CFF;
+  --chart-isolate: #C5BDFF;
+  --chart-plot-bg: #08070D;
+  --series-1: #A79CFF;
+  --series-2: #2EE59D;
+  --series-3: #FFC53D;
+  --series-4: #FF4D5E;
+  --series-5: #67E8F9;
+  --series-6: #FB923C;
+  --series-7: #C5BDFF;
+  --series-8: #94A3B8;
   --radius: 0px;
   font-size: 13px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
@@ -368,6 +422,25 @@
   stroke: var(--chart-accent);
 }
 
+/* Neon bloom on Highcharts lines, areas and markers — candlesticks are left
+   alone on purpose: a filter over thousands of points tanks scroll perf. */
+.hcx .highcharts-line-series .highcharts-graph,
+.hcx .highcharts-spline-series .highcharts-graph,
+.hcx .highcharts-area-series .highcharts-graph,
+.hcx .highcharts-navigator-series {
+  filter: drop-shadow(0 0 3px rgb(var(--accent) / 0.4));
+}
+
+.hcx .highcharts-area-series .highcharts-area {
+  filter: drop-shadow(0 0 6px rgb(var(--accent) / 0.22));
+}
+
+.hcx .highcharts-markers .highcharts-point,
+.hcx .highcharts-tooltip text,
+.hcx .highcharts-crosshair-label text {
+  text-shadow: 0 0 6px rgb(var(--accent) / 0.4);
+}
+
 .hcx .highcharts-area-series .highcharts-area {
   fill: color-mix(in srgb, var(--chart-accent) 16%, transparent);
 }
@@ -548,7 +621,7 @@
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(41 52 71) transparent;
+    scrollbar-color: rgb(56 52 82) transparent;
   }
 }
 
@@ -561,17 +634,24 @@
   background: transparent;
 }
 
+/* Focus = neon ring everywhere, on brand. */
+:focus-visible {
+  outline: 2px solid rgb(var(--accent) / 0.75);
+  outline-offset: 1px;
+  box-shadow: 0 0 14px rgb(var(--accent) / 0.35);
+}
+
 ::-webkit-scrollbar-thumb {
-  background: rgb(41 52 71);
+  background: rgb(56 52 82);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(13 148 136);
+  background: rgb(124 106 240);
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: rgb(15 118 110);
+  background: rgb(106 88 220);
 }
 
 ::-webkit-scrollbar-corner {
@@ -583,5 +663,5 @@
 }
 
 .theme-bloomberg ::-webkit-scrollbar-thumb:hover {
-  background: #38BDF8;
+  background: #8A76FF;
 }

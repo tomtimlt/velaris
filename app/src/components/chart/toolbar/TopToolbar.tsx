@@ -9,6 +9,8 @@ import {
   Rewind,
   Save,
   Settings,
+  TrendingDown,
+  TrendingUp,
   Undo2,
   Redo2,
 } from "lucide-react";
@@ -20,6 +22,8 @@ import { useLocalState } from "@/components/macro/hooks";
 export type ToolbarAction =
   | { type: "symbol" }
   | { type: "indicator" }
+  | { type: "long" }
+  | { type: "short" }
   | { type: "alert" }
   | { type: "replay" }
   | { type: "undo" }
@@ -110,6 +114,25 @@ export default function TopToolbar({ state, onChange, onAction, canUndo, canRedo
       >
         <LineChart size={14} strokeWidth={1.5} />
         Indicators
+      </button>
+
+      <button
+        type="button"
+        onClick={() => onAction({ type: "long" })}
+        className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-up hover:bg-bg-input"
+        title="Place a long position (entry, SL, TP)"
+      >
+        <TrendingUp size={14} strokeWidth={2} />
+        Long
+      </button>
+      <button
+        type="button"
+        onClick={() => onAction({ type: "short" })}
+        className="flex h-7 items-center gap-1 rounded-md px-2 text-[12px] font-semibold text-down hover:bg-bg-input"
+        title="Place a short position (entry, SL, TP)"
+      >
+        <TrendingDown size={14} strokeWidth={2} />
+        Short
       </button>
 
       <button

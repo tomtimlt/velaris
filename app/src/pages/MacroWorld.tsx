@@ -207,7 +207,6 @@ export default function MacroWorld() {
             markers={MARKETS}
             selected={activeCode}
             onSelect={setActiveCode}
-            backdrop
             renderCard={(marker) => (
               <MarketCard marker={marker} onClose={() => setActiveCode(null)} />
             )}

@@ -25,13 +25,13 @@ export default function Layout() {
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <Topbar />
         <NewsTicker />
-        <main
-          className={cn(
-            'flex min-h-0 flex-1 flex-col',
-            bleed ? 'overflow-hidden p-0' : legacy ? 'overflow-y-auto p-4' : 'overflow-y-auto p-3',
-            legacy && 'theme-bloomberg',
-          )}
-        >
+          <main
+            className={cn(
+              'flex min-h-0 flex-1 flex-col',
+              bleed ? 'overflow-hidden p-0' : legacy ? 'overflow-y-auto p-4' : 'overflow-y-auto p-3',
+              legacy && 'theme-bloomberg',
+            )}
+          >
           <Outlet />
         </main>
       </div>

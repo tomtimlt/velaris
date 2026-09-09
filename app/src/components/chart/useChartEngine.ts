@@ -104,10 +104,14 @@ export function useChartEngine(args: Args): ChartEngine {
       annotations: {},
     };
 
-    // Open on a readable window instead of a decade squeezed into monthly candles.
+    // Open on a readable window instead of a decade squeezed into monthly candles,
+    // with ~8 bars of breathing room after the last candle (TV-style).
+    // ponytail: initial pad only — user pan/zoom can consume it; re-pad on range reset if annoying.
     const ts = seed.dates.map((d) => Date.parse(d));
     if (ts.length > INITIAL_VISIBLE_BARS) {
-      chart.xAxis[0].setExtremes(ts[ts.length - INITIAL_VISIBLE_BARS], ts[ts.length - 1], true, false);
+      const min = ts[ts.length - INITIAL_VISIBLE_BARS];
+      const barMs = (ts[ts.length - 1] - min) / (INITIAL_VISIBLE_BARS - 1);
+      chart.xAxis[0].setExtremes(min, ts[ts.length - 1] + barMs * 8, true, false);
     }
 
     setReady(true);

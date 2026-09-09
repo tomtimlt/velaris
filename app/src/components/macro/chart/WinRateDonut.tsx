@@ -50,6 +50,8 @@ export default function WinRateDonut({
           r={r}
           fill="none"
           stroke={CHART.up}
+          className="neon-line"
+          style={{ color: CHART.up }}
           strokeWidth={stroke}
           strokeDasharray={c}
           // Rotated so the arc starts at twelve o'clock rather than three.

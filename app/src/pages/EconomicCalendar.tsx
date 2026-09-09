@@ -51,26 +51,46 @@ const DAYS: { value: Day; label: string }[] = [
   { value: 'tomorrow', label: 'Tomorrow' },
 ]
 
-/** Impact drawn as filled bars — three for High, one for Low. */
+/**
+ * Impact as a seismograph trace: the market "shock" recorded on paper.
+ * High = violent double burst, Medium = tremor, Low = barely a ripple.
+ */
+const SEISMO: Record<number, string> = {
+  1: 'M0 8h7l1.5-1.5 1.5 2.5 1.5-2 1 1h8l1 1 1.5-1.8 1.5 1.3H36',
+  2: 'M0 8h5l2 3.5 2-8 2 6.5 1.5-2.5h5l2 4 2.5-6 2 3H36',
+  3: 'M0 8h4l1.5 5 2-10.5 2 8.5 2-6 1.5 3.5h3.5l1.5 6 2-12 2 9.5 2-5.5 1.5 2.5H36',
+}
+const SEISMO_COLOR: Record<number, string> = {
+  1: 'rgb(var(--text-disabled))',
+  2: 'rgb(var(--warn))',
+  3: 'rgb(var(--down))',
+}
+
 function ImpactMark({ impact }: { impact: Impact }) {
   const reduce = useReducedMotion()
   if (impact === 'Holiday') {
     return <span className="text-mono-sm uppercase text-text-muted">Holiday</span>
   }
   const level = impact === 'High' ? 3 : impact === 'Medium' ? 2 : 1
-  const color = impact === 'High' ? 'bg-down' : impact === 'Medium' ? 'bg-warn' : 'bg-text-disabled'
+  const color = SEISMO_COLOR[level]
   return (
-    <span className="flex items-end gap-0.5">
-      {[0, 1, 2].map((i) => (
-        <motion.span
-          key={i}
-          initial={reduce ? false : { scaleY: 0.2, opacity: 0.2 }}
-          animate={{ scaleY: 1, opacity: 1 }}
-          transition={{ duration: 0.3, delay: i * 0.07, ease: EASE }}
-          className={cn('h-3 w-1 origin-bottom', i < level ? color : 'bg-bg-input')}
-          aria-hidden
+    <span className="flex items-center gap-1.5">
+      <svg width={36} height={16} viewBox="0 0 36 16" aria-hidden className="shrink-0 overflow-visible">
+        <motion.path
+          d={SEISMO[level]}
+          fill="none"
+          strokeWidth={1.2}
+          strokeLinejoin="round"
+          className="neon-line"
+          style={{ stroke: color, color }}
+          initial={reduce ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.55, ease: EASE }}
         />
-      ))}
+      </svg>
+      <span className="text-mono-sm uppercase" style={{ color }}>
+        {impact}
+      </span>
       <span className="sr-only">{impact} impact</span>
     </span>
   )
@@ -288,7 +308,7 @@ export default function EconomicCalendar() {
     {
       key: 'impact',
       header: 'Impact',
-      width: 'w-20',
+      width: 'w-28',
       cell: (r) => <ImpactMark impact={r.impact} />,
     },
     {
