@@ -111,7 +111,6 @@ function ensure(map: NonNullable<ReturnType<typeof useMonitorMap>['map']>) {
 function partnerArcs(focuses: TradeFocus[]) {
   const feats: ReturnType<typeof lineFeatures>[number][] = []
   const seen = new Set<string>()
-  let index = 0
   const vals = focuses.flatMap((f) =>
     f.partners.flatMap((p) => [p.exportValue, p.importValue]).filter((n): n is number => n != null && n > 0),
   )
@@ -119,7 +118,10 @@ function partnerArcs(focuses: TradeFocus[]) {
   const hMax = vals.length ? Math.max(...vals) : 1
   for (const focus of focuses) {
     for (const p of focus.partners) {
-      const slot = index
+      // Fixed lane (not scaled by partner index): these arcs all radiate from
+      // the same focus point, so a growing offset fans them out away from the
+      // country instead of just separating export from import of one partner.
+      const slot = 0
       if (p.exportValue != null && p.exportValue > 0) {
         const id = `${focus.iso2}->${p.iso2}`
         if (!seen.has(id)) {
@@ -162,7 +164,6 @@ function partnerArcs(focuses: TradeFocus[]) {
           )
         }
       }
-      index += 1
     }
   }
   return feats

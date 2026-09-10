@@ -27,7 +27,7 @@ const HIT_PX = 15
 const BANDS = 7
 const LAND_BANDS = Array.from(
   { length: BANDS },
-  (_, i) => `rgba(160,150,205,${(0.22 + (0.78 * (i + 1)) / BANDS).toFixed(3)})`,
+  (_, i) => `rgba(124,124,140,${(0.22 + (0.78 * (i + 1)) / BANDS).toFixed(3)})`,
 )
 
 type Projected = { x: number; y: number; front: boolean }
@@ -140,17 +140,17 @@ export default function DotGlobe({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, width, height)
 
-      // Sphere body, then a lavender limb glow so the globe reads as an object
+      // Sphere body, then a blue limb glow so the globe reads as an object
       // sitting in front of the panel rather than a flat scatter of dots.
-      ctx.fillStyle = '#0A0910'
+      ctx.fillStyle = '#04040A'
       ctx.beginPath()
       ctx.arc(cx, cy, radius, 0, Math.PI * 2)
       ctx.fill()
 
       const glow = ctx.createRadialGradient(cx, cy, radius * 0.88, cx, cy, radius * 1.22)
-      glow.addColorStop(0, 'rgba(167,156,255,0)')
-      glow.addColorStop(0.45, 'rgba(167,156,255,0.16)')
-      glow.addColorStop(1, 'rgba(167,156,255,0)')
+      glow.addColorStop(0, 'rgba(51,153,255,0)')
+      glow.addColorStop(0.45, 'rgba(51,153,255,0.16)')
+      glow.addColorStop(1, 'rgba(51,153,255,0)')
       ctx.fillStyle = glow
       ctx.beginPath()
       ctx.arc(cx, cy, radius * 1.22, 0, Math.PI * 2)
@@ -196,7 +196,7 @@ export default function DotGlobe({
         const color = isSelected ? CHART.accent : CHART.isolate
         const core = isSelected || isHovered ? 4 : 3
 
-        ctx.fillStyle = isSelected ? 'rgba(255,197,61,0.22)' : 'rgba(167,156,255,0.22)'
+        ctx.fillStyle = isSelected ? 'rgba(255,153,0,0.20)' : 'rgba(51,153,255,0.20)'
         ctx.beginPath()
         ctx.arc(x, y, core * 3, 0, Math.PI * 2)
         ctx.fill()

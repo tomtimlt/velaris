@@ -9,7 +9,7 @@ import type { Bars, Pos, PosDir } from "./types";
 
 // Literal colours: Highcharts writes plot-line colours as SVG stroke
 // attributes, where var(...) is invalid and renders nothing.
-const POS_LINE = { entry: "#A79CFF", stop: "#FF4D5E", target: "#2EE59D" } as const;
+const POS_LINE = { entry: "#2DD4BF", stop: "#F43F5E", target: "#4ADE80" } as const;
 const POS_IDS = ["pos-entry", "pos-stop", "pos-target"] as const;
 
 export function lastAtr(v: Bars): number {

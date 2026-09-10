@@ -28,11 +28,11 @@ export default function Navbar() {
           collapsed ? 'justify-center' : 'gap-2.5 px-3',
         )}
       >
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-accent-solid text-white">
-          <BrandMark className="h-4 w-4" />
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-accent-solid text-white">
+          <BrandMark className="h-3.5 w-3.5" />
         </span>
         {!collapsed && (
-          <span className="truncate text-[14px] font-bold tracking-[-0.01em] text-text-primary">
+          <span className="truncate text-[13px] font-bold uppercase tracking-[0.14em] text-text-primary">
             FuckTrader
           </span>
         )}
@@ -60,16 +60,22 @@ export default function Navbar() {
                     title={collapsed ? item.label : undefined}
                     className={({ isActive }) =>
                       cn(
-                        'group relative mx-2 flex h-9 items-center gap-2.5 rounded-xl text-nav transition-colors duration-100',
-                        collapsed ? 'justify-center px-0' : 'px-2.5',
+                        'group relative flex h-8 items-center gap-2.5 text-nav transition-colors duration-100',
+                        collapsed ? 'justify-center px-0' : 'px-3',
                         isActive
-                          ? 'border border-white/10 bg-bg-panel-raised text-text-primary'
-                          : 'border border-transparent text-text-muted hover:bg-white/5 hover:text-text-secondary',
+                          ? 'text-text-primary'
+                          : 'text-text-muted hover:text-text-secondary',
                       )
                     }
                   >
                     {({ isActive }) => (
                       <>
+                        <span
+                          className={cn(
+                            'absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 bg-accent transition-opacity duration-100',
+                            isActive ? 'opacity-100' : 'opacity-0',
+                          )}
+                        />
                         <item.icon
                           size={15}
                           strokeWidth={2}

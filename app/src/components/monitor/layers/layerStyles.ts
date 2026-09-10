@@ -16,18 +16,18 @@ export const POP_FILL_MATCH: ExpressionSpecification = [
   POP_COLORS[4],
   5,
   POP_COLORS[5],
-  '#131120',
+  '#162433',
 ]
 
 export const COUNTRY_FILL: ExpressionSpecification = [
   'case',
   ['boolean', ['feature-state', 'locked'], false],
-  '#262040',
+  '#243448',
   ['boolean', ['feature-state', 'hover'], false],
-  '#1C1830',
+  '#1C2C3C',
   ['!=', ['coalesce', ['feature-state', 'popBand'], -1], -1],
   POP_FILL_MATCH,
-  '#131120',
+  '#162433',
 ]
 
 export const QUAKE_CLUSTER_COLOR: ExpressionSpecification = [

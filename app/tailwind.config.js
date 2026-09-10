@@ -5,13 +5,13 @@ module.exports = {
   theme: {
     borderRadius: {
       none: '0',
-      sm: '8px',
-      DEFAULT: '10px',
-      md: '12px',
-      lg: '16px',
-      xl: '22px',
-      '2xl': '26px',
-      '3xl': '30px',
+      sm: '3px',
+      DEFAULT: '4px',
+      md: '4px',
+      lg: '6px',
+      xl: '8px',
+      '2xl': '10px',
+      '3xl': '14px',
       full: '9999px',
     },
     extend: {
@@ -88,7 +88,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        sans: ['Sora', 'system-ui', 'sans-serif'],
+        sans: ['Archivo', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
       fontSize: {
@@ -104,8 +104,8 @@ module.exports = {
         nav: ['13px', { lineHeight: '18px', fontWeight: '500' }],
       },
       boxShadow: {
-        card: '0 8px 32px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05)',
-        pop: '0 12px 40px rgba(0, 0, 0, 0.65)',
+        card: '0 1px 2px rgba(0, 0, 0, 0.45)',
+        pop: '0 8px 24px rgba(0, 0, 0, 0.55)',
       },
       keyframes: {
         'accordion-down': {

@@ -198,8 +198,6 @@ export default function LineChart({
                   d={d}
                   fill="none"
                   stroke={s.color}
-                  className="neon-line"
-                  style={{ color: s.color }}
                   strokeWidth={strokeWidth}
                   strokeLinejoin="miter"
                   strokeLinecap="butt"

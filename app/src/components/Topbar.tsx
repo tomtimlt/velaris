@@ -100,13 +100,13 @@ export default function Topbar() {
 
   const modeButton = (active: boolean) =>
     cn(
-      'flex h-7 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors duration-100',
+      'flex h-7 items-center gap-1.5 rounded px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors duration-100',
       active ? 'bg-accent-solid text-white' : 'text-text-muted hover:text-text-secondary',
     )
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border ui-glass-soft px-3">
-      <div className="flex shrink-0 rounded-full bg-bg-input p-0.5">
+      <div className="flex shrink-0 rounded-md bg-bg-input p-0.5">
         <button type="button" title="Terminal" onClick={goTerminal} className={modeButton(!onMonitor)}>
           <TowerControl size={13} strokeWidth={2} className="shrink-0" />
           <span className="hidden sm:inline">Terminal</span>
@@ -124,14 +124,14 @@ export default function Topbar() {
 
       <div className="h-4 w-px shrink-0 bg-border-strong" />
 
-      <h1 className="min-w-0 shrink truncate text-[17px] font-semibold text-text-primary">
+      <h1 className="min-w-0 shrink truncate font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-text-secondary">
         {title}
       </h1>
 
       <button
         type="button"
         onClick={openPalette}
-        className="ml-auto hidden h-9 w-72 items-center gap-2 rounded-full border border-white/10 bg-bg-input px-3.5 text-left text-[12px] text-text-muted transition-colors duration-100 hover:border-border-strong md:flex"
+        className="ml-auto hidden h-8 w-72 items-center gap-2 rounded-md border border-border bg-bg-input px-2.5 text-left text-[12px] text-text-muted transition-colors duration-100 hover:border-border-strong md:flex"
       >
         <Search size={13} strokeWidth={2} className="shrink-0" />
         <span className="min-w-0 flex-1 truncate">Symbol or page</span>
