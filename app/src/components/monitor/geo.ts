@@ -133,9 +133,3 @@ export function arcLine(
   }
   return pts
 }
-
-/** Pixel lane so export/import and neighbouring corridors don't share a click target. */
-export function tradeOffset(dir: 'export' | 'import', index: number): number {
-  const px = 8 + index * 5
-  return dir === 'export' ? px : -px
-}

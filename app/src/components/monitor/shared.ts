@@ -89,7 +89,7 @@ export const MIL_COLOR: Record<string, string> = {
 
 export const POP_COLORS = ['#0B1F4A', '#1A4A8A', '#1A8A8A', '#2A8A3A', '#C48A12', '#C43020'] as const
 
-export const TRADE_EXPORT = '#FF8A1F'
+export const TRADE_EXPORT = '#FACC15'
 export const TRADE_IMPORT = '#4A90D9'
 
 export const LAYER_META: {

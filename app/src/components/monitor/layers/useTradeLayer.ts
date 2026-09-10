@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
 import type { GeoJSONSource, MapLayerMouseEvent } from 'maplibre-gl'
 import { TRADE_EXPORT, TRADE_IMPORT, type TradePartner } from '../shared'
-import { greatCircle, splitAntimeridian, tradeOffset, unwrapLongitudes } from '../geo'
+import { greatCircle, splitAntimeridian, unwrapLongitudes } from '../geo'
 import { flyTo, useMonitorMap } from '../mapContext'
 
-const LAYERS = ['trade-arc', 'trade-arc-hover', 'trade-arc-hit', 'trade-arc-hover-hit'] as const
+const LAYERS = ['trade-arc', 'trade-arc-hit'] as const
 
 export type TradeFocus = {
   iso2: string
@@ -26,69 +26,52 @@ function lineFeatures(
   fromLat: number,
   toLon: number,
   toLat: number,
+  dir: 'export' | 'import',
   color: string,
   value: number,
-  emphasis: 'persist' | 'hover',
   min: number,
   max: number,
-  offset: number,
 ) {
   const parts = splitAntimeridian(unwrapLongitudes(greatCircle(fromLon, fromLat, toLon, toLat)))
-  return parts.map((coords, i) => ({
+  return parts.map((coords) => ({
     type: 'Feature' as const,
-    properties: { id, color, mag: mag(value, min, max), emphasis, seq: i, offset },
+    properties: { id, dir, color, mag: mag(value, min, max) },
     geometry: { type: 'LineString' as const, coordinates: coords },
   }))
 }
 
+// Export and import between the same two countries run the exact same
+// great-circle path, no positional offset — every arc from a focus country
+// starts at its one true point. They're told apart by width instead: import
+// draws as a wider casing, export as a narrower line on top of it.
 const LINE_PAINT = {
-  persist: {
+  arc: {
     'line-color': ['get', 'color'],
-    'line-width': ['interpolate', ['linear'], ['get', 'mag'], 0, 1.2, 1, 3.2],
-    'line-opacity': 0.42,
-    'line-offset': ['to-number', ['coalesce', ['get', 'offset'], 0]],
-  },
-  hover: {
-    'line-color': ['get', 'color'],
-    'line-width': ['interpolate', ['linear'], ['get', 'mag'], 0, 2.2, 1, 5],
+    'line-width': [
+      'case',
+      ['==', ['get', 'dir'], 'import'],
+      ['interpolate', ['linear'], ['get', 'mag'], 0, 5, 1, 10],
+      ['interpolate', ['linear'], ['get', 'mag'], 0, 3, 1, 6.5],
+    ],
     'line-opacity': 0.92,
-    'line-offset': ['to-number', ['coalesce', ['get', 'offset'], 0]],
   },
   hit: {
     'line-color': '#ffffff',
-    'line-width': 16,
+    'line-width': 18,
     'line-opacity': 0.015,
-    'line-offset': ['to-number', ['coalesce', ['get', 'offset'], 0]],
   },
 } as const
 
 function ensure(map: NonNullable<ReturnType<typeof useMonitorMap>['map']>) {
   if (!map.getSource('trade')) {
     map.addSource('trade', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-    map.addSource('trade-hover', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
     map.addLayer({
       id: 'trade-arc',
       type: 'line',
       source: 'trade',
       layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: LINE_PAINT.persist as never,
+      paint: LINE_PAINT.arc as never,
     })
-    map.addLayer({
-      id: 'trade-arc-hover',
-      type: 'line',
-      source: 'trade-hover',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: LINE_PAINT.hover as never,
-    })
-  } else {
-    for (const [key, value] of Object.entries(LINE_PAINT.persist)) {
-      try { map.setPaintProperty('trade-arc', key as never, value as never) } catch { /* layer missing */ }
-    }
-    for (const [key, value] of Object.entries(LINE_PAINT.hover)) {
-      try { map.setPaintProperty('trade-arc-hover', key as never, value as never) } catch { /* layer missing */ }
-    }
-  }
-  if (!map.getLayer('trade-arc-hit')) {
     map.addLayer({
       id: 'trade-arc-hit',
       type: 'line',
@@ -96,15 +79,10 @@ function ensure(map: NonNullable<ReturnType<typeof useMonitorMap>['map']>) {
       layout: { 'line-cap': 'round', 'line-join': 'round' },
       paint: LINE_PAINT.hit as never,
     })
-  }
-  if (!map.getLayer('trade-arc-hover-hit')) {
-    map.addLayer({
-      id: 'trade-arc-hover-hit',
-      type: 'line',
-      source: 'trade-hover',
-      layout: { 'line-cap': 'round', 'line-join': 'round' },
-      paint: LINE_PAINT.hit as never,
-    })
+  } else {
+    for (const [key, value] of Object.entries(LINE_PAINT.arc)) {
+      try { map.setPaintProperty('trade-arc', key as never, value as never) } catch { /* layer missing */ }
+    }
   }
 }
 
@@ -118,50 +96,21 @@ function partnerArcs(focuses: TradeFocus[]) {
   const hMax = vals.length ? Math.max(...vals) : 1
   for (const focus of focuses) {
     for (const p of focus.partners) {
-      // Fixed lane (not scaled by partner index): these arcs all radiate from
-      // the same focus point, so a growing offset fans them out away from the
-      // country instead of just separating export from import of one partner.
-      const slot = 0
-      if (p.exportValue != null && p.exportValue > 0) {
-        const id = `${focus.iso2}->${p.iso2}`
-        if (!seen.has(id)) {
-          seen.add(id)
-          feats.push(
-            ...lineFeatures(
-              id,
-              focus.lon,
-              focus.lat,
-              p.lon,
-              p.lat,
-              TRADE_EXPORT,
-              p.exportValue,
-              'hover',
-              hMin,
-              hMax,
-              tradeOffset('export', slot),
-            ),
-          )
-        }
-      }
+      // Both directions drawn focus -> partner (never reversed) so every arc
+      // from this focus shares its exact start point. Import pushed first so
+      // export's narrower line renders on top of its wider casing.
       if (p.importValue != null && p.importValue > 0) {
         const id = `${p.iso2}->${focus.iso2}`
         if (!seen.has(id)) {
           seen.add(id)
-          feats.push(
-            ...lineFeatures(
-              id,
-              p.lon,
-              p.lat,
-              focus.lon,
-              focus.lat,
-              TRADE_IMPORT,
-              p.importValue,
-              'hover',
-              hMin,
-              hMax,
-              tradeOffset('import', slot),
-            ),
-          )
+          feats.push(...lineFeatures(id, focus.lon, focus.lat, p.lon, p.lat, 'import', TRADE_IMPORT, p.importValue, hMin, hMax))
+        }
+      }
+      if (p.exportValue != null && p.exportValue > 0) {
+        const id = `${focus.iso2}->${p.iso2}`
+        if (!seen.has(id)) {
+          seen.add(id)
+          feats.push(...lineFeatures(id, focus.lon, focus.lat, p.lon, p.lat, 'export', TRADE_EXPORT, p.exportValue, hMin, hMax))
         }
       }
     }
@@ -190,10 +139,8 @@ export function useTradeLayer(
 
     // Nothing shows until a country is hovered or pinned — no arcs drawn
     // just because the layer is on.
-    const persistSrc = map.getSource('trade') as GeoJSONSource | undefined
-    const hoverSrc = map.getSource('trade-hover') as GeoJSONSource | undefined
-    persistSrc?.setData({ type: 'FeatureCollection', features: [] })
-    hoverSrc?.setData({ type: 'FeatureCollection', features: focuses.length > 0 ? partnerArcs(focuses) : [] })
+    const src = map.getSource('trade') as GeoJSONSource | undefined
+    src?.setData({ type: 'FeatureCollection', features: focuses.length > 0 ? partnerArcs(focuses) : [] })
   }, [map, ready, enabled, focuses])
 
   useEffect(() => {

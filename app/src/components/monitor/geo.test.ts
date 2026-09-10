@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { greatCircle, slicePath, splitAntimeridian, tradeOffset, unwrapLongitudes } from './geo'
+import { greatCircle, slicePath, splitAntimeridian, unwrapLongitudes } from './geo'
 
 describe('antimeridian split', () => {
   it('does not emit a LineString that jumps more than 180° of longitude', () => {
@@ -31,20 +31,5 @@ describe('slicePath', () => {
     const mid = slicePath(pts, 0.25, 0.75)
     expect(mid[0][0]).toBeCloseTo(5, 5)
     expect(mid[mid.length - 1][0]).toBeCloseTo(15, 5)
-  })
-})
-
-describe('tradeOffset', () => {
-  it('puts export and import on opposite sides of the same corridor', () => {
-    expect(tradeOffset('export', 0)).toBeGreaterThan(0)
-    expect(tradeOffset('import', 0)).toBeLessThan(0)
-    expect(tradeOffset('export', 0)).toBe(-tradeOffset('import', 0))
-  })
-
-  it('fans neighbouring corridors so they do not share a pixel lane', () => {
-    expect(tradeOffset('export', 1)).not.toBe(tradeOffset('export', 0))
-    expect(Math.abs(tradeOffset('export', 2) - tradeOffset('export', 0))).toBeGreaterThan(
-      Math.abs(tradeOffset('export', 1) - tradeOffset('export', 0)),
-    )
   })
 })
