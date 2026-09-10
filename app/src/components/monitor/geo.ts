@@ -42,6 +42,29 @@ export function splitAntimeridian(pts: [number, number][]): [number, number][][]
   return parts
 }
 
+/**
+ * Bulge a path perpendicular to its own chord, tapering to 0 at both ends.
+ * Turns a near-straight short geodesic into a proper arc, and lets two
+ * paths sharing the same endpoints (e.g. export vs import) curve apart
+ * instead of overlapping, without moving either endpoint.
+ */
+export function bowPath(pts: [number, number][], sign: 1 | -1, fraction: number): [number, number][] {
+  if (pts.length < 2) return pts
+  const [x0, y0] = pts[0]
+  const [x1, y1] = pts[pts.length - 1]
+  const chord = Math.hypot(x1 - x0, y1 - y0)
+  if (chord < 1e-9) return pts
+  const nx = -(y1 - y0) / chord
+  const ny = (x1 - x0) / chord
+  const bulge = sign * fraction * chord
+  const n = pts.length - 1
+  return pts.map(([lon, lat], i) => {
+    if (i === 0 || i === n) return [lon, lat] // exact endpoints — sin(π) is not exactly 0
+    const k = bulge * Math.sin((i / n) * Math.PI)
+    return [lon + nx * k, lat + ny * k] as [number, number]
+  })
+}
+
 export function pointAt(pts: [number, number][], t: number): [number, number] {
   if (pts.length === 0) return [0, 0]
   if (pts.length === 1) return pts[0]

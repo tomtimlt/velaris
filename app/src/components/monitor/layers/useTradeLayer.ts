@@ -1,7 +1,12 @@
 import { useEffect } from 'react'
 import type { GeoJSONSource, MapLayerMouseEvent } from 'maplibre-gl'
 import { TRADE_EXPORT, TRADE_IMPORT, type TradePartner } from '../shared'
-import { greatCircle, splitAntimeridian, unwrapLongitudes } from '../geo'
+import { bowPath, greatCircle, splitAntimeridian, unwrapLongitudes } from '../geo'
+
+// How far export/import bow apart from the direct path, as a fraction of
+// the corridor's own chord length — short and long corridors both get a
+// proportional, legible curve instead of one fixed pixel amount.
+const BOW_FRACTION = 0.16
 import { flyTo, useMonitorMap } from '../mapContext'
 
 const LAYERS = ['trade-arc', 'trade-arc-hit'] as const
@@ -32,7 +37,12 @@ function lineFeatures(
   min: number,
   max: number,
 ) {
-  const parts = splitAntimeridian(unwrapLongitudes(greatCircle(fromLon, fromLat, toLon, toLat)))
+  // Bow export and import apart, opposite ways, tapering to 0 at both
+  // ends — they still meet at the exact same point, but no longer overlap
+  // along the way, and the bulge reads as an arc instead of a near-straight
+  // geodesic on short corridors.
+  const bowed = bowPath(unwrapLongitudes(greatCircle(fromLon, fromLat, toLon, toLat)), dir === 'export' ? 1 : -1, BOW_FRACTION)
+  const parts = splitAntimeridian(bowed)
   return parts.map((coords) => ({
     type: 'Feature' as const,
     properties: { id, dir, color, mag: mag(value, min, max) },
@@ -40,19 +50,10 @@ function lineFeatures(
   }))
 }
 
-// Export and import between the same two countries run the exact same
-// great-circle path, no positional offset — every arc from a focus country
-// starts at its one true point. They're told apart by width instead: import
-// draws as a wider casing, export as a narrower line on top of it.
 const LINE_PAINT = {
   arc: {
     'line-color': ['get', 'color'],
-    'line-width': [
-      'case',
-      ['==', ['get', 'dir'], 'import'],
-      ['interpolate', ['linear'], ['get', 'mag'], 0, 5, 1, 10],
-      ['interpolate', ['linear'], ['get', 'mag'], 0, 3, 1, 6.5],
-    ],
+    'line-width': ['interpolate', ['linear'], ['get', 'mag'], 0, 3.5, 1, 7.5],
     'line-opacity': 0.92,
   },
   hit: {
@@ -97,8 +98,8 @@ function partnerArcs(focuses: TradeFocus[]) {
   for (const focus of focuses) {
     for (const p of focus.partners) {
       // Both directions drawn focus -> partner (never reversed) so every arc
-      // from this focus shares its exact start point. Import pushed first so
-      // export's narrower line renders on top of its wider casing.
+      // from this focus shares its exact start point — lineFeatures bows
+      // them apart from there.
       if (p.importValue != null && p.importValue > 0) {
         const id = `${p.iso2}->${focus.iso2}`
         if (!seen.has(id)) {

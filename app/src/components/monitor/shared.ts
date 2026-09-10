@@ -87,7 +87,7 @@ export const MIL_COLOR: Record<string, string> = {
   unknown: '#9A9AA8',
 }
 
-export const POP_COLORS = ['#0B1F4A', '#1A4A8A', '#1A8A8A', '#2A8A3A', '#C48A12', '#C43020'] as const
+export const POP_COLORS = ['#151228', '#2C2359', '#4A3B94', '#3DBE6A', '#C48A12', '#C43020'] as const
 
 export const TRADE_EXPORT = '#FACC15'
 export const TRADE_IMPORT = '#4A90D9'
@@ -131,9 +131,7 @@ export const OBJECT_LAYER_IDS = [
   'zones-label',
   'quakes-label',
   'trade-arc-hit',
-  'trade-arc-hover-hit',
   'trade-arc',
-  'trade-arc-hover',
 ] as const
 
 export const VERDICT_STYLE: Record<string, string> = {

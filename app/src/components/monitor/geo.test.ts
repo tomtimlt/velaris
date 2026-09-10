@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { greatCircle, slicePath, splitAntimeridian, unwrapLongitudes } from './geo'
+import { bowPath, greatCircle, slicePath, splitAntimeridian, unwrapLongitudes } from './geo'
 
 describe('antimeridian split', () => {
   it('does not emit a LineString that jumps more than 180° of longitude', () => {
@@ -18,6 +18,28 @@ describe('antimeridian split', () => {
     const lons = unwrapped.map((p) => p[0])
     const span = Math.max(...lons) - Math.min(...lons)
     expect(span).toBeLessThan(180)
+  })
+})
+
+describe('bowPath', () => {
+  const straight: [number, number][] = [[0, 0], [5, 0], [10, 0]]
+
+  it('leaves both endpoints untouched', () => {
+    const bowed = bowPath(straight, 1, 0.2)
+    expect(bowed[0]).toEqual(straight[0])
+    expect(bowed[bowed.length - 1]).toEqual(straight[straight.length - 1])
+  })
+
+  it('displaces the midpoint perpendicular to the chord', () => {
+    const bowed = bowPath(straight, 1, 0.2)
+    expect(bowed[1][0]).toBeCloseTo(5, 5) // no drift along the chord
+    expect(Math.abs(bowed[1][1])).toBeGreaterThan(0) // pushed off it
+  })
+
+  it('sends opposite signs to opposite sides, same distance', () => {
+    const a = bowPath(straight, 1, 0.2)
+    const b = bowPath(straight, -1, 0.2)
+    expect(a[1][1]).toBeCloseTo(-b[1][1], 10)
   })
 })
 
