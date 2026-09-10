@@ -103,7 +103,6 @@ function LayerHost({
   zones,
   events,
   population,
-  tradeCorridors,
   tradeFocuses,
   onInfo,
 }: {
@@ -116,7 +115,6 @@ function LayerHost({
   zones: Parameters<typeof useZoneLayer>[1]
   events: Parameters<typeof usePmLayer>[1]
   population: Parameters<typeof usePopLayer>[1]
-  tradeCorridors: TradeCorridor[] | undefined
   tradeFocuses: TradeFocus[]
   onInfo: (s: InfoSelection) => void
 }) {
@@ -133,7 +131,7 @@ function LayerHost({
   usePmLayer(layers.pm, events, fly, selectPm)
   useZoneLayer(layers.zone, zones, fly, selectZone)
   usePopLayer(layers.pop, population)
-  useTradeLayer(layers.trade, tradeCorridors, tradeFocuses, fly, selectTrade)
+  useTradeLayer(layers.trade, tradeFocuses, fly, selectTrade)
   return null
 }
 
@@ -310,7 +308,6 @@ export default function Monitor() {
             zones={zonesQ.data?.zones}
             events={pmQ.data?.events}
             population={countryQ.data?.population}
-            tradeCorridors={tradeQ.data?.corridors}
             tradeFocuses={tradeFocuses}
             onInfo={onInfo}
           />

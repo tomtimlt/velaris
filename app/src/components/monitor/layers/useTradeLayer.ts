@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { GeoJSONSource, MapLayerMouseEvent } from 'maplibre-gl'
-import { TRADE_EXPORT, TRADE_IMPORT, type TradeCorridor, type TradePartner } from '../shared'
+import { TRADE_EXPORT, TRADE_IMPORT, type TradePartner } from '../shared'
 import { greatCircle, splitAntimeridian, tradeOffset, unwrapLongitudes } from '../geo'
 import { flyTo, useMonitorMap } from '../mapContext'
 
@@ -171,7 +171,6 @@ function partnerArcs(focuses: TradeFocus[]) {
 
 export function useTradeLayer(
   enabled: boolean,
-  corridors: TradeCorridor[] | undefined,
   focuses: TradeFocus[],
   fly: boolean,
   onSelect: (id: string) => void,
@@ -189,27 +188,13 @@ export function useTradeLayer(
     ensure(map)
     for (const id of LAYERS) map.setLayoutProperty(id, 'visibility', 'visible')
 
+    // Nothing shows until a country is hovered or pinned — no arcs drawn
+    // just because the layer is on.
     const persistSrc = map.getSource('trade') as GeoJSONSource | undefined
     const hoverSrc = map.getSource('trade-hover') as GeoJSONSource | undefined
-
-    if (focuses.length > 0) {
-      persistSrc?.setData({ type: 'FeatureCollection', features: [] })
-      hoverSrc?.setData({ type: 'FeatureCollection', features: partnerArcs(focuses) })
-      return
-    }
-
-    const persist = corridors ?? []
-    const persistVals = persist.map((c) => c.value)
-    const pMin = persistVals.length ? Math.min(...persistVals) : 1
-    const pMax = persistVals.length ? Math.max(...persistVals) : 1
-    // Fixed lane, not scaled by array position: corridors that share a hub
-    // country would otherwise fan out around it instead of converging.
-    const persistFeats = persist.flatMap((c) =>
-      lineFeatures(c.id, c.lon1, c.lat1, c.lon2, c.lat2, TRADE_EXPORT, c.value, 'persist', pMin, pMax, tradeOffset('export', 0)),
-    )
-    persistSrc?.setData({ type: 'FeatureCollection', features: persistFeats })
-    hoverSrc?.setData({ type: 'FeatureCollection', features: [] })
-  }, [map, ready, enabled, corridors, focuses])
+    persistSrc?.setData({ type: 'FeatureCollection', features: [] })
+    hoverSrc?.setData({ type: 'FeatureCollection', features: focuses.length > 0 ? partnerArcs(focuses) : [] })
+  }, [map, ready, enabled, focuses])
 
   useEffect(() => {
     if (!map || !ready) return
