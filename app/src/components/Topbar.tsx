@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { motion, useReducedMotion } from 'framer-motion'
 import { Search, TowerControl, SatelliteDish } from 'lucide-react'
 import { pageTitleForPath } from '@/lib/nav'
 import { cn } from '@/lib/utils'
@@ -66,6 +67,18 @@ const SESSION_DOT: Record<SessionState, string> = {
   closed: 'bg-text-disabled',
 }
 
+/** Glowing accent thumb that glides between the two mode buttons (shared layoutId). */
+function ModeThumb() {
+  const reduce = useReducedMotion()
+  return (
+    <motion.span
+      layoutId="topbar-mode-thumb"
+      className="absolute inset-0 rounded bg-accent-solid"
+      transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 480, damping: 36, mass: 0.9 }}
+    />
+  )
+}
+
 export default function Topbar() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -100,16 +113,17 @@ export default function Topbar() {
 
   const modeButton = (active: boolean) =>
     cn(
-      'flex h-7 items-center gap-1.5 rounded px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors duration-100',
-      active ? 'bg-accent-solid text-white' : 'text-text-muted hover:text-text-secondary',
+      'relative flex h-7 items-center gap-1.5 rounded px-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors duration-150',
+      active ? 'text-white' : 'text-text-muted hover:text-text-secondary',
     )
 
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-border ui-glass-soft px-3">
       <div className="flex shrink-0 rounded-md bg-bg-input p-0.5">
         <button type="button" title="Terminal" onClick={goTerminal} className={modeButton(!onMonitor)}>
-          <TowerControl size={13} strokeWidth={2} className="shrink-0" />
-          <span className="hidden sm:inline">Terminal</span>
+          {!onMonitor && <ModeThumb />}
+          <TowerControl size={13} strokeWidth={2} className="relative z-10 shrink-0" />
+          <span className="relative z-10 hidden sm:inline">Terminal</span>
         </button>
         <button
           type="button"
@@ -117,8 +131,9 @@ export default function Topbar() {
           onClick={() => navigate('/monitor')}
           className={modeButton(onMonitor)}
         >
-          <SatelliteDish size={13} strokeWidth={2} className="shrink-0" />
-          <span className="hidden sm:inline">Monitor</span>
+          {onMonitor && <ModeThumb />}
+          <SatelliteDish size={13} strokeWidth={2} className="relative z-10 shrink-0" />
+          <span className="relative z-10 hidden sm:inline">Monitor</span>
         </button>
       </div>
 

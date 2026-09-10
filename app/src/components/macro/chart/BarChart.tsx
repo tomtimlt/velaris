@@ -86,6 +86,8 @@ export default function BarChart({
                   x={i * slot + gap / 2}
                   width={barW}
                   fill={fill}
+                  className="neon-fill"
+                  style={{ color: fill }}
                   opacity={hover != null && hover !== i ? 0.45 : 1}
                   initial={reduce ? false : { y: zeroY, height: 0 }}
                   animate={{ y: top, height: barH }}

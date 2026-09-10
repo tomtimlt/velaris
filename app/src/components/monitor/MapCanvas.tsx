@@ -46,7 +46,7 @@ const STYLE: StyleSpecification = {
     continents: { type: 'geojson', data: CONTINENTS },
   },
   layers: [
-    { id: 'background', type: 'background', paint: { 'background-color': '#0A1628' } },
+    { id: 'background', type: 'background', paint: { 'background-color': '#0A0812' } },
     {
       id: 'countries-fill',
       type: 'fill',
@@ -64,10 +64,10 @@ const STYLE: StyleSpecification = {
         'line-color': [
           'case',
           ['boolean', ['feature-state', 'locked'], false],
-          '#C8D4E4',
+          '#A78BFA',
           ['boolean', ['feature-state', 'hover'], false],
-          '#A8B8C8',
-          '#7A8C9E',
+          '#8B5CF6',
+          '#4A4468',
         ],
         'line-width': [
           'case',
@@ -93,7 +93,7 @@ const STYLE: StyleSpecification = {
         'text-allow-overlap': true,
       },
       paint: {
-        'text-color': '#5A6573',
+        'text-color': '#5A5478',
         'text-opacity': 0.85,
       },
     },
@@ -110,7 +110,7 @@ const STYLE: StyleSpecification = {
         'text-padding': 4,
       },
       paint: {
-        'text-color': '#7A8490',
+        'text-color': '#7A749A',
         'text-halo-color': '#05070C',
         'text-halo-width': 1.2,
       },
