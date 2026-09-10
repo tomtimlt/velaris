@@ -202,8 +202,10 @@ export function useTradeLayer(
     const persistVals = persist.map((c) => c.value)
     const pMin = persistVals.length ? Math.min(...persistVals) : 1
     const pMax = persistVals.length ? Math.max(...persistVals) : 1
-    const persistFeats = persist.flatMap((c, i) =>
-      lineFeatures(c.id, c.lon1, c.lat1, c.lon2, c.lat2, TRADE_EXPORT, c.value, 'persist', pMin, pMax, tradeOffset('export', i % 6)),
+    // Fixed lane, not scaled by array position: corridors that share a hub
+    // country would otherwise fan out around it instead of converging.
+    const persistFeats = persist.flatMap((c) =>
+      lineFeatures(c.id, c.lon1, c.lat1, c.lon2, c.lat2, TRADE_EXPORT, c.value, 'persist', pMin, pMax, tradeOffset('export', 0)),
     )
     persistSrc?.setData({ type: 'FeatureCollection', features: persistFeats })
     hoverSrc?.setData({ type: 'FeatureCollection', features: [] })
