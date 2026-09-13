@@ -8,10 +8,17 @@
  * one, so a crash mid-write leaves the previous file intact.
  */
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
+function dataDir() {
+  // Vercel's serverless filesystem is read-only except /tmp.
+  if (process.env.VERCEL) return join(tmpdir(), "fcknovex-data");
+  return join(process.cwd(), ".data");
+}
+
 export function jsonStore<T extends object>(filename: string, seed: () => T) {
-  const file = join(process.cwd(), ".data", filename);
+  const file = join(dataDir(), filename);
   let cache: T | null = null;
   let queue: Promise<unknown> = Promise.resolve();
 

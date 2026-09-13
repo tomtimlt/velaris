@@ -1,6 +1,8 @@
 node_modules
 dist
 .DS_Store
+.vercel
+
 # Environment variables
 .env
 .env.local
@@ -21,3 +23,6 @@ coverage/
 # Logs
 *.log
 .data/
+
+.vercel
+.env*
