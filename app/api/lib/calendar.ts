@@ -30,9 +30,17 @@ export type CalendarEvent = {
   surprise: number | null;
   /** What the indicator measures — shown when a row is expanded. */
   comment: string | null;
-  /** Publishing agency, and its page. */
   source: string | null;
   sourceUrl: string | null;
+  /** Analyst survey range around the consensus, when we can estimate it. */
+  forecastLow: string | null;
+  forecastHigh: string | null;
+  /**
+   * actual vs survey range: 1 above the high, -1 below the low, 0 inside
+   * (including a print that missed the point forecast but stayed in range).
+   * Falls back to the point-forecast surprise when no range is known.
+   */
+  shock: number | null;
 };
 
 export type CalendarWeek = "lastweek" | "thisweek" | "nextweek";
@@ -135,6 +143,9 @@ async function fetchTradingView(week: CalendarWeek): Promise<CalendarEvent[]> {
         comment: e.comment ?? null,
         source: e.source ?? null,
         sourceUrl: e.source_url ?? null,
+        forecastLow: null,
+        forecastHigh: null,
+        shock: surprise,
       } satisfies CalendarEvent;
     })
     .sort((a, b) => a.date.localeCompare(b.date));
@@ -190,6 +201,9 @@ async function fetchForexFactory(week: CalendarWeek): Promise<CalendarEvent[]> {
       comment: null,
       source: null,
       sourceUrl: null,
+      forecastLow: null,
+      forecastHigh: null,
+      shock: null,
     }))
     .sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -197,9 +211,192 @@ async function fetchForexFactory(week: CalendarWeek): Promise<CalendarEvent[]> {
 export async function fetchCalendar(
   week: CalendarWeek,
 ): Promise<{ events: CalendarEvent[]; source: CalendarSource }> {
+  let packed: { events: CalendarEvent[]; source: CalendarSource };
   try {
-    return { events: await fetchTradingView(week), source: "tradingview" };
+    packed = { events: await fetchTradingView(week), source: "tradingview" };
   } catch {
-    return { events: await fetchForexFactory(week), source: "forexfactory" };
+    packed = { events: await fetchForexFactory(week), source: "forexfactory" };
   }
+  try {
+    packed.events = await attachSurveyRanges(packed.events, week);
+  } catch {
+    /* Range is additive — a missed FXStreet pull must not blank the calendar. */
+  }
+  return packed;
+}
+
+// ---------- Survey range (FXStreet history → typical surprise band) ----------
+
+type FsPrint = {
+  eventId: string;
+  name: string;
+  currency: string;
+  date: string;
+  actual: number | null;
+  consensus: number | null;
+  unit: string | null;
+};
+
+const FS_HEADERS = {
+  Origin: "https://www.fxstreet.com",
+  Referer: "https://www.fxstreet.com/economic-calendar",
+  Accept: "application/json",
+};
+
+function tokens(s: string): Set<string> {
+  return new Set(
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .split(" ")
+      .filter((w) => w.length > 2),
+  );
+}
+
+function titleOverlap(a: string, b: string): number {
+  const A = tokens(a);
+  const B = tokens(b);
+  if (A.size === 0 || B.size === 0) return 0;
+  let n = 0;
+  for (const t of A) if (B.has(t)) n += 1;
+  return n / Math.min(A.size, B.size);
+}
+
+/** 1σ band around the consensus from historical (actual − forecast) surprises. */
+export function surpriseBand(
+  samples: { actual: number; consensus: number }[],
+  consensus: number,
+): { low: number; high: number; sigma: number } | null {
+  if (!Number.isFinite(consensus) || samples.length < 4) return null;
+  const deltas = samples.map((s) => s.actual - s.consensus);
+  const mean = deltas.reduce((a, b) => a + b, 0) / deltas.length;
+  const variance = deltas.reduce((a, d) => a + (d - mean) ** 2, 0) / deltas.length;
+  const sigma = Math.sqrt(variance);
+  if (!Number.isFinite(sigma)) return null;
+  // A zero-history-vol print still needs a visible band; 0.1 is one typical CPI tick.
+  const width = Math.max(sigma, 0.1);
+  return { low: consensus - width, high: consensus + width, sigma };
+}
+
+export function shockOf(
+  actual: number | null,
+  forecast: number | null,
+  low: number | null,
+  high: number | null,
+): number | null {
+  if (actual == null) return null;
+  if (low != null && high != null) {
+    if (actual < low) return -1;
+    if (actual > high) return 1;
+    return 0;
+  }
+  if (forecast == null) return null;
+  if (actual === forecast) return 0;
+  return actual > forecast ? 1 : -1;
+}
+
+function fmtBand(value: number, unit: string | null): string {
+  const abs = Math.abs(value);
+  const digits = abs >= 1000 ? 0 : abs >= 100 ? 1 : 2;
+  const num = value.toFixed(digits);
+  if (!unit) return num;
+  return /^[%a-z]/i.test(unit) ? `${num}${unit === "%" ? "" : " "}${unit}` : `${unit}${num}`;
+}
+
+async function fetchFxStreetWindow(
+  from: Date,
+  to: Date,
+  vols: Array<"HIGH" | "MEDIUM"> = ["MEDIUM", "HIGH"],
+): Promise<FsPrint[]> {
+  const q = vols.map((v) => `volatilities=${v}`).join("&");
+  const url =
+    `https://calendar-api.fxstreet.com/en/api/v1/eventDates/` +
+    `${from.toISOString()}/${to.toISOString()}?${q}`;
+  const raw = await fetchJson<
+    {
+      eventId?: string;
+      name?: string;
+      currencyCode?: string;
+      dateUtc?: string;
+      actual?: number | null;
+      consensus?: number | null;
+      unit?: string | null;
+    }[]
+  >(url, { timeoutMs: 20000, headers: FS_HEADERS });
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((e) => e.eventId && e.name && e.currencyCode && e.dateUtc)
+    .map((e) => ({
+      eventId: e.eventId as string,
+      name: e.name as string,
+      currency: e.currencyCode as string,
+      date: new Date(e.dateUtc as string).toISOString(),
+      actual: typeof e.actual === "number" ? e.actual : null,
+      consensus: typeof e.consensus === "number" ? e.consensus : null,
+      unit: e.unit ?? null,
+    }));
+}
+
+function historyByEvent(prints: FsPrint[]): Map<string, { actual: number; consensus: number }[]> {
+  const map = new Map<string, { actual: number; consensus: number }[]>();
+  for (const p of prints) {
+    if (p.actual == null || p.consensus == null) continue;
+    const list = map.get(p.eventId) ?? [];
+    list.push({ actual: p.actual, consensus: p.consensus });
+    map.set(p.eventId, list);
+  }
+  return map;
+}
+
+async function attachSurveyRanges(events: CalendarEvent[], week: CalendarWeek): Promise<CalendarEvent[]> {
+  const { from, to } = weekBounds(week);
+  const historyFrom = new Date(from.getTime() - 180 * 86400_000);
+  const [weekPrints, historyPrints] = await Promise.all([
+    fetchFxStreetWindow(from, to),
+    fetchFxStreetWindow(historyFrom, to, ["HIGH"]),
+  ]);
+  if (weekPrints.length === 0) return events;
+
+  const hist = historyByEvent(historyPrints);
+  const used = new Set<number>();
+
+  return events.map((ev) => {
+    const ts = Date.parse(ev.date);
+    let best: FsPrint | null = null;
+    let bestScore = 0;
+    for (let i = 0; i < weekPrints.length; i++) {
+      if (used.has(i)) continue;
+      const p = weekPrints[i];
+      if (p.currency !== ev.country) continue;
+      const dt = Math.abs(Date.parse(p.date) - ts);
+      if (dt > 50 * 60_000) continue;
+      const overlap = titleOverlap(ev.title, p.name);
+      if (overlap < 0.4) continue;
+      const score = overlap - dt / (50 * 60_000) * 0.2;
+      if (score > bestScore) {
+        bestScore = score;
+        best = p;
+      }
+    }
+    if (!best || best.consensus == null) return ev;
+    const idx = weekPrints.indexOf(best);
+    if (idx >= 0) used.add(idx);
+
+    const samples = (hist.get(best.eventId) ?? []).filter((s) => Number.isFinite(s.actual));
+    const band = surpriseBand(samples, best.consensus);
+    if (!band) return ev;
+
+    const low = fmtBand(band.low, best.unit);
+    const high = fmtBand(band.high, best.unit);
+    const actualNum =
+      best.actual ??
+      (ev.actual ? Number(String(ev.actual).replace(/[^0-9.\-]+/g, "")) : null);
+    const actual = actualNum != null && Number.isFinite(actualNum) ? actualNum : null;
+    return {
+      ...ev,
+      forecastLow: low,
+      forecastHigh: high,
+      shock: shockOf(actual, best.consensus, band.low, band.high),
+    };
+  });
 }

@@ -121,10 +121,10 @@ export default function Backtest() {
     <div className="grid min-h-0 flex-1 grid-cols-12 gap-3 lg:h-full lg:grid-rows-[auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
       <GridCell index={0} span="col-span-12" minH="min-h-0">
         <Panel title="Strategy" meta={<span className="flex flex-wrap items-center gap-2">
-          <Select options={assetOptions.length ? assetOptions : [{ value: asset, label: asset }]} value={asset} onChange={setAsset} width={132} contentWidth={220} />
+          <Select options={assetOptions.length ? assetOptions : [{ value: asset, label: asset }]} value={asset} onChange={setAsset} width={132} contentWidth={220} ghost />
           <SegmentedControl<Range> options={RANGES.map((r) => ({ value: r, label: r }))} value={range} onChange={setRange} />
-          <Select options={stratOptions.length ? stratOptions : [{ value: strategy, label: strategy }]} value={strategy} onChange={(v) => setStrategy(v as StrategyId)} width={160} contentWidth={220} />
-        </span>} className="flex-1">
+          <Select options={stratOptions.length ? stratOptions : [{ value: strategy, label: strategy }]} value={strategy} onChange={(v) => setStrategy(v as StrategyId)} width={160} contentWidth={220} ghost />
+        </span>} className="flex-1" bare>
           <div className="flex flex-wrap items-end gap-3">
             {(tmpl?.params ?? []).map((p) => (
               <label key={p.key} className="flex w-28 flex-col gap-1">
@@ -165,7 +165,7 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={1} span="col-span-12 lg:col-span-8" minH="min-h-[280px]" className="h-full">
-        <Panel title="Equity" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
+        <Panel title="Equity" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
           {data && data.equity.length > 1 ? (
             <LineChart
               series={[
@@ -184,7 +184,7 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={2} span="col-span-12 lg:col-span-4" minH="min-h-[280px]" className="h-full">
-        <Panel title="Drawdown" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
+        <Panel title="Drawdown" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
           {data && data.drawdown.length > 1 ? (
             <div className="flex min-h-0 flex-1 flex-col gap-3">
               {m && (
@@ -206,27 +206,27 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={3} span="col-span-12" minH="min-h-0">
-        <Panel title="Metrics" {...shared} skeleton={<Skeleton className="h-24 w-full" />} className="flex-1" bodyClassName="p-0">
+        <Panel title="Metrics" {...shared} skeleton={<Skeleton className="h-24 w-full" />} className="flex-1" bodyClassName="p-0" bare>
           {m ? (
-            <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 lg:grid-cols-9">
-              <StatCell label="Return" value={pct(m.totalReturn)} tone={m.totalReturn >= 0 ? 'up' : 'down'} />
-              <StatCell label="CAGR" value={pct(m.cagr)} />
-              <StatCell label="Sharpe" value={m.sharpe.toFixed(2)} />
-              <StatCell label="Sortino" value={m.sortino.toFixed(2)} />
-              <StatCell label="Calmar" value={m.calmar.toFixed(2)} />
-              <StatCell label="Max DD" value={pct(m.maxDrawdown)} tone="down" />
-              <StatCell label="DD bars" value={String(m.maxDrawdownBars)} />
-              <StatCell label="Win rate" value={`${m.winRate.toFixed(1)}%`} />
-              <StatCell label="Profit factor" value={m.profitFactor.toFixed(2)} />
-              <StatCell label="Expectancy" value={pct(m.expectancy)} />
-              <StatCell label="Payoff" value={m.payoff.toFixed(2)} />
-              <StatCell label="Exposure" value={`${(m.exposure * 100).toFixed(0)}%`} />
-              <StatCell label="Trades" value={String(m.trades)} />
-              <StatCell label="Vol" value={pct(m.volatility)} />
-              <StatCell label="OOS Sharpe" value={(robust.data?.walkForward.oosSharpe ?? 0).toFixed(2)} />
-              <StatCell label="Degrade" value={(robust.data?.walkForward.degradation ?? 0).toFixed(2)} />
-              <StatCell label="p(ruin)" value={`${((robust.data?.bootstrap.pRuin ?? 0) * 100).toFixed(0)}%`} />
-              <StatCell label="Luck p" value={(robust.data?.permutation.pValue ?? 0).toFixed(2)} />
+            <div className="grid grid-cols-2 gap-3 px-3 py-2 sm:grid-cols-4 lg:grid-cols-9">
+              <StatCell className="px-0" label="Return" value={pct(m.totalReturn)} tone={m.totalReturn >= 0 ? 'up' : 'down'} />
+              <StatCell className="px-0" label="CAGR" value={pct(m.cagr)} />
+              <StatCell className="px-0" label="Sharpe" value={m.sharpe.toFixed(2)} />
+              <StatCell className="px-0" label="Sortino" value={m.sortino.toFixed(2)} />
+              <StatCell className="px-0" label="Calmar" value={m.calmar.toFixed(2)} />
+              <StatCell className="px-0" label="Max DD" value={pct(m.maxDrawdown)} tone="down" />
+              <StatCell className="px-0" label="DD bars" value={String(m.maxDrawdownBars)} />
+              <StatCell className="px-0" label="Win rate" value={`${m.winRate.toFixed(1)}%`} />
+              <StatCell className="px-0" label="Profit factor" value={m.profitFactor.toFixed(2)} />
+              <StatCell className="px-0" label="Expectancy" value={pct(m.expectancy)} />
+              <StatCell className="px-0" label="Payoff" value={m.payoff.toFixed(2)} />
+              <StatCell className="px-0" label="Exposure" value={`${(m.exposure * 100).toFixed(0)}%`} />
+              <StatCell className="px-0" label="Trades" value={String(m.trades)} />
+              <StatCell className="px-0" label="Vol" value={pct(m.volatility)} />
+              <StatCell className="px-0" label="OOS Sharpe" value={(robust.data?.walkForward.oosSharpe ?? 0).toFixed(2)} />
+              <StatCell className="px-0" label="Degrade" value={(robust.data?.walkForward.degradation ?? 0).toFixed(2)} />
+              <StatCell className="px-0" label="p(ruin)" value={`${((robust.data?.bootstrap.pRuin ?? 0) * 100).toFixed(0)}%`} />
+              <StatCell className="px-0" label="Luck p" value={(robust.data?.permutation.pValue ?? 0).toFixed(2)} />
             </div>
           ) : (
             <EmptyState message="Run a strategy" />
@@ -235,7 +235,7 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={4} span="col-span-12 lg:col-span-8" minH="min-h-[240px]" className="h-full">
-        <Panel title="Trades" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bodyClassName="p-0">
+        <Panel title="Trades" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bodyClassName="p-0" bare>
           <DataTable
             columns={tradeColumns}
             rows={data?.trades ?? []}
@@ -246,7 +246,7 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={5} span="col-span-12 lg:col-span-4" minH="min-h-[240px]" className="h-full">
-        <Panel title="Saved runs" skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bodyClassName="p-0">
+        <Panel title="Saved runs" skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bodyClassName="p-0" bare>
           <DataTable
             columns={[
               { key: 'a', header: 'Asset', cell: (r) => r.asset },

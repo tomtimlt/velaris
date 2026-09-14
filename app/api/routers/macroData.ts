@@ -1,10 +1,11 @@
 /**
  * Macro Data — the economic indicator library.
- * Source: FRED public CSV downloads (no key).
+ * Source: FRED locally; DBnomics/BLS, Eurostat, ONS, ECB, Yahoo, Treasury,
+ * NY Fed and World Bank on Vercel (St. Louis blocks most hosted egress).
  */
 import { z } from "zod";
 import { createRouter, publicQuery } from "../middleware";
-import { cached, cacheKey } from "../lib/http";
+import { cached, cacheKey, mapLimit } from "../lib/http";
 import {
   COUNTRIES,
   INDICATORS,
@@ -53,17 +54,17 @@ async function computeOverview(country: string) {
     .map((id) => INDICATORS.find((i) => i.id === id))
     .filter((m): m is IndicatorMeta => m != null);
 
-  const cards = await Promise.all(
-    metas.map(async (m) => {
-      try {
-        return await latestFor(m);
-      } catch {
-        return null;
-      }
-    }),
-  );
+  const cards = await mapLimit(metas, 4, async (m) => {
+    try {
+      return await latestFor(m);
+    } catch {
+      return null;
+    }
+  });
   const ok = cards.filter((c): c is NonNullable<typeof c> => c != null);
-  if (ok.length === 0) throw new Error(`No indicators available for ${country}`);
+  if (ok.length === 0) {
+    throw new Error(`No indicators available for ${country} (FRED blocked and stand-ins failed)`);
+  }
   return { cards: ok };
 }
 
@@ -108,14 +109,14 @@ export const macroDataRouter = createRouter({
   }),
 
   overview: publicQuery.input(CountryInput).query(async ({ input }) => {
-    const r = await cached(cacheKey("macro:v3:overview", input), 60 * MIN, () =>
+    const r = await cached(cacheKey("macro:v6:overview", input), 60 * MIN, () =>
       computeOverview(input.country),
     );
     return { ...r.data, stale: r.stale, updatedAt: r.updatedAt };
   }),
 
   series: publicQuery.input(SeriesInput).query(async ({ input }) => {
-    const r = await cached(cacheKey("macro:v3:series", input), 60 * MIN, () =>
+    const r = await cached(cacheKey("macro:v6:series", input), 60 * MIN, () =>
       computeSeries(input.id, input.years),
     );
     return { ...r.data, stale: r.stale, updatedAt: r.updatedAt };

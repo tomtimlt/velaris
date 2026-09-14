@@ -10,7 +10,7 @@ const MIN = 60_000;
 
 export const predictionsRouter = createRouter({
   radar: publicQuery.query(async () => {
-    const r = await cached("predictions:radar:v2", 10 * MIN, () => fetchPredictions(12));
+    const r = await cached("predictions:radar:v3", 10 * MIN, () => fetchPredictions(12));
     return {
       markets: r.data.markets,
       source: r.data.source,

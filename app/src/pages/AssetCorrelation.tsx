@@ -77,11 +77,11 @@ export default function AssetCorrelation() {
       <button
         type="button"
         onClick={() => setPickerOpen(true)}
-        className="flex h-6 items-center border border-border-strong bg-bg-input px-2 text-mono-sm text-text-primary transition-colors duration-100 hover:border-text-secondary hover:bg-bg-panel-raised"
+        className="flex h-6 items-center rounded-md px-2 text-mono-sm text-text-primary transition-colors duration-100 hover:bg-bg-input/60"
       >
         {query.data?.baseLabel ?? base}
       </button>
-      <Select options={RANGES} value={range} onChange={setRange} width={76} />
+      <Select options={RANGES} value={range} onChange={setRange} width={76} ghost />
     </span>
   )
 
@@ -100,6 +100,7 @@ export default function AssetCorrelation() {
             onRetry={() => query.refetch()}
             className="flex-1"
             bodyClassName="p-0"
+            bare
           >
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
               {rows.map((row, i) => (
@@ -108,7 +109,7 @@ export default function AssetCorrelation() {
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2, delay: Math.min(i * 0.012, 0.3), ease: 'easeOut' }}
-                  className="flex items-center gap-3 border-b border-border/60 py-1.5 last:border-b-0"
+                  className="flex items-center gap-3 py-1.5"
                 >
                   <span className="w-24 shrink-0 truncate text-label-sm text-text-primary">
                     {row.label}
@@ -132,7 +133,7 @@ export default function AssetCorrelation() {
               ))}
             </div>
             {query.data && (
-              <div className="shrink-0 border-t border-border px-4 py-2 text-mono-sm text-text-secondary">
+              <div className="shrink-0 px-4 py-2 text-mono-sm text-text-secondary">
                 Pearson correlation of daily returns over {query.data.windowDays} days versus{' '}
                 {query.data.baseLabel}
               </div>

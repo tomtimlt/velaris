@@ -8,10 +8,10 @@ import SegmentedControl from '@/components/macro/primitives/SegmentedControl'
 import DataTable, { type Column } from '@/components/macro/primitives/DataTable'
 import EmptyState from '@/components/macro/primitives/EmptyState'
 import { StatCell } from '@/components/macro/primitives/StatCard'
-import LineChart from '@/components/macro/chart/LineChart'
+import LineChart, { type ChartSeries } from '@/components/macro/chart/LineChart'
 import BarChart from '@/components/macro/chart/BarChart'
 import WinRateDonut from '@/components/macro/chart/WinRateDonut'
-import { CHART } from '@/components/macro/chart/palette'
+import { CHART, SERIES_COLORS } from '@/components/macro/chart/palette'
 
 type Years = '5' | '10' | '25'
 
@@ -30,10 +30,6 @@ const CLASS_LABEL: Record<string, string> = {
   crypto: 'Crypto',
 }
 
-const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-
-const MONTH_OPTIONS = MONTHS.map((m, i) => ({ value: String(i + 1), label: m }))
-
 const signed = (v: number, digits = 2) => `${v >= 0 ? '+' : ''}${v.toFixed(digits)}%`
 
 const tone = (v: number) => (v > 0 ? 'up' : v < 0 ? 'down' : 'neutral')
@@ -41,44 +37,10 @@ const tone = (v: number) => (v > 0 ? 'up' : v < 0 ? 'down' : 'neutral')
 const dateFmt = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short' })
 const fmtDate = (iso: string) => dateFmt.format(new Date(`${iso}T12:00:00Z`))
 
-/** One end of the window: a month and a day within it. */
-function DayPicker({
-  month,
-  day,
-  onMonth,
-  onDay,
-}: {
-  month: number
-  day: number
-  onMonth: (m: number) => void
-  onDay: (d: number) => void
-}) {
-  const days = Array.from({ length: DAYS_IN_MONTH[month - 1] }, (_, i) => ({
-    value: String(i + 1),
-    label: String(i + 1),
-  }))
-  return (
-    <span className="flex items-center gap-1">
-      <Select
-        options={days}
-        value={String(day)}
-        onChange={(v) => onDay(Number(v))}
-        width={62}
-        contentWidth={80}
-      />
-      <Select
-        options={MONTH_OPTIONS}
-        value={String(month)}
-        // Clamp so switching to a shorter month cannot leave 31 September.
-        onChange={(v) => {
-          const m = Number(v)
-          onMonth(m)
-          if (day > DAYS_IN_MONTH[m - 1]) onDay(DAYS_IN_MONTH[m - 1])
-        }}
-        width={74}
-      />
-    </span>
-  )
+/** Inverse of the 0–364 seasonal path index (non-leap 2001 calendar). */
+function dateOfDayIndex(idx: number): { month: number; day: number } {
+  const d = new Date(Date.UTC(2001, 0, 1 + Math.min(364, Math.max(0, idx))))
+  return { month: d.getUTCMonth() + 1, day: d.getUTCDate() }
 }
 
 /**
@@ -134,6 +96,8 @@ export default function Seasonality() {
         onChange={setAsset}
         width={132}
         contentWidth={220}
+        searchable
+        ghost
       />
       <SegmentedControl<Years> options={YEARS} value={years} onChange={setYears} />
     </span>
@@ -184,6 +148,26 @@ export default function Seasonality() {
     },
   ]
 
+  const path = data?.path ?? []
+  const yearly = data?.yearly ?? []
+  const pathSeries: ChartSeries[] = [
+    ...yearly.map((y, i) => ({
+      key: String(y.year),
+      color: SERIES_COLORS[i % SERIES_COLORS.length],
+      values: y.values,
+      opacity: 0.28,
+      width: 1,
+      silent: true,
+    })),
+    {
+      key: 'Average',
+      color: CHART.marker,
+      values: path.map((p) => p.value),
+      area: true,
+      width: 2.2,
+    },
+  ]
+
   const windowLabel =
     `${startDay} ${MONTHS[startMonth - 1]} → ${endDay} ${MONTHS[endMonth - 1]}`
 
@@ -197,33 +181,27 @@ export default function Seasonality() {
           {...shared}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
+          bare
         >
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="text-section-label uppercase text-text-secondary">Window</span>
-            <DayPicker
-              month={startMonth}
-              day={startDay}
-              onMonth={setStartMonth}
-              onDay={setStartDay}
-            />
-            <span className="text-text-muted">→</span>
-            <DayPicker month={endMonth} day={endDay} onMonth={setEndMonth} onDay={setEndDay} />
-          </div>
+          <p className="mb-2 text-label-sm text-text-muted">
+            Drag across the chart to set the window · {windowLabel}
+          </p>
           <LineChart
-            series={[
-              {
-                key: 'Average',
-                color: CHART.marker,
-                values: (data?.path ?? []).map((p) => p.value),
-                area: true,
-              },
-            ]}
-            xLabels={(data?.path ?? []).map((p) => p.label)}
+            series={pathSeries}
+            xLabels={path.map((p) => p.label)}
             maxXLabels={12}
             yFormat={(v) => v.toFixed(1)}
             valueFormat={(v) => v.toFixed(2)}
             zeroLine={false}
             band={w ? { start: w.startIdx, end: w.endIdx } : null}
+            onBandChange={(start, end) => {
+              const s = dateOfDayIndex(start)
+              const e = dateOfDayIndex(end)
+              setStartMonth(s.month)
+              setStartDay(s.day)
+              setEndMonth(e.month)
+              setEndDay(e.day)
+            }}
             className="min-h-[260px]"
           />
         </Panel>
@@ -237,6 +215,7 @@ export default function Seasonality() {
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
           bodyClassName="p-0"
+          bare
           meta={
             w ? (
               <span className="text-mono-sm uppercase text-text-secondary">
@@ -251,24 +230,24 @@ export default function Seasonality() {
                 <WinRateDonut value={w.winRate} wins={w.wins} total={w.years} />
               </div>
 
-              <div className="border-t border-border px-4 pb-1 pt-3 text-section-label uppercase text-text-secondary">
+              <div className="px-4 pb-1 pt-3 text-section-label uppercase text-text-secondary">
                 Returns
               </div>
-              <div className="grid grid-cols-2 divide-x divide-y divide-border border-t border-border">
-                <StatCell label="Average" value={signed(w.average)} tone={tone(w.average)} />
-                <StatCell label="Median" value={signed(w.median)} tone={tone(w.median)} />
-                <StatCell label="Best" value={signed(w.best)} tone="up" />
-                <StatCell label="Worst" value={signed(w.worst)} tone="down" />
+              <div className="grid grid-cols-2 gap-3 px-4">
+                <StatCell className="px-0" label="Average" value={signed(w.average)} tone={tone(w.average)} />
+                <StatCell className="px-0" label="Median" value={signed(w.median)} tone={tone(w.median)} />
+                <StatCell className="px-0" label="Best" value={signed(w.best)} tone="up" />
+                <StatCell className="px-0" label="Worst" value={signed(w.worst)} tone="down" />
               </div>
 
               <div className="px-4 pb-1 pt-3 text-section-label uppercase text-text-secondary">
                 Run-up &amp; drawdown
               </div>
-              <div className="grid grid-cols-2 divide-x divide-y divide-border border-t border-border">
-                <StatCell label="Avg run-up" value={signed(w.avgRunUp)} tone="up" />
-                <StatCell label="Avg drawdown" value={signed(w.avgDrawdown)} tone="down" />
-                <StatCell label="Max run-up" value={signed(w.maxRunUp)} tone="up" />
-                <StatCell label="Max drawdown" value={signed(w.maxDrawdown)} tone="down" />
+              <div className="grid grid-cols-2 gap-3 px-4">
+                <StatCell className="px-0" label="Avg run-up" value={signed(w.avgRunUp)} tone="up" />
+                <StatCell className="px-0" label="Avg drawdown" value={signed(w.avgDrawdown)} tone="down" />
+                <StatCell className="px-0" label="Max run-up" value={signed(w.maxRunUp)} tone="up" />
+                <StatCell className="px-0" label="Max drawdown" value={signed(w.maxDrawdown)} tone="down" />
               </div>
 
               {!w.intraday && (
@@ -292,6 +271,7 @@ export default function Seasonality() {
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
           bodyClassName="p-0"
+          bare
         >
           <DataTable
             columns={tradeColumns}
@@ -309,6 +289,7 @@ export default function Seasonality() {
           {...shared}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
+          bare
         >
           <BarChart
             data={data?.monthly ?? []}

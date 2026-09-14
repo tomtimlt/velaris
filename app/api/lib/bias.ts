@@ -233,7 +233,7 @@ function rowOf(row: TrendRow, cot: Map<string, CotRow>, risk: BiasRisk | null, c
   };
   const evidence: Record<BiasKind, string> = {
     TREND: trend?.evidence ?? "No trend reading",
-    POSITIONING: pos?.evidence ?? "No COT coverage",
+    POSITIONING: pos?.evidence ?? "No positioning coverage",
     RISK: rsk?.evidence ?? "Risk sentiment unavailable",
     CALENDAR: cal?.evidence ?? "No high-impact print this week",
     SEASONAL: sea?.evidence ?? "Insufficient history for a seasonal reading",

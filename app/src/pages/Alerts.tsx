@@ -205,7 +205,7 @@ export default function Alerts() {
   return (
     <div className="grid grid-cols-12 gap-3">
       <GridCell index={0} span="col-span-12 lg:col-span-4" minH="min-h-[380px]">
-        <Panel title="New Alert" className="flex-1">
+        <Panel title="New Alert" className="flex-1" bare>
           <div className="flex flex-col gap-3">
             <Field label="Instrument">
               <Select
@@ -285,6 +285,7 @@ export default function Alerts() {
           title="Active Alerts"
           className="flex-1"
           bodyClassName="p-0"
+          bare
           loading={alerts.isLoading}
           meta={
             <span className="text-mono-sm uppercase text-text-secondary">
@@ -306,6 +307,7 @@ export default function Alerts() {
           title="Triggered"
           className="flex-1"
           bodyClassName="p-0"
+          bare
           loading={history.isLoading}
           meta={
             unread > 0 ? (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRecaps, sessionOf } from "./research";
+import { buildRecaps, sessionBrief, sessionOf } from "./research";
 import type { FeedItem } from "./rss";
 
 function item(ts: string, title: string, urgent = false): FeedItem {
@@ -93,6 +93,18 @@ describe("buildRecaps", () => {
 
   it("is empty for an empty feed", () => {
     expect(buildRecaps([])).toEqual([]);
+  });
+});
+
+describe("sessionBrief", () => {
+  it("joins the lead headlines into a short recap", () => {
+    expect(sessionBrief([{ title: "Fed holds rates." }, { title: "Nasdaq slides" }])).toBe(
+      "Fed holds rates. Nasdaq slides.",
+    );
+  });
+
+  it("is empty when there are no titles", () => {
+    expect(sessionBrief([])).toBe("");
   });
 });
 

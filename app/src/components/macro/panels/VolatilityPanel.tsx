@@ -11,7 +11,7 @@ import MultiSelect from '../primitives/MultiSelect'
 import Select from '../primitives/Select'
 import { pausedOnError, useLocalState } from '../hooks'
 
-type AssetClass = 'forex' | 'equities' | 'commodities' | 'crypto'
+type AssetClass = 'forex' | 'equities' | 'commodities' | 'crypto' | 'companies'
 type Range = '24H' | '7D' | '30D' | '90D' | '1Y'
 
 const RANGES: Range[] = ['24H', '7D', '30D', '90D', '1Y']
@@ -35,6 +35,8 @@ export interface VolatilityPanelProps {
   /** Noun for the asset multi-select trigger. */
   noun?: string
   defaultRange?: Range
+  /** First-load selection; `null` means every series. */
+  defaultKeys?: string[]
   className?: string
 }
 
@@ -47,6 +49,7 @@ export default function VolatilityPanel({
   klass,
   noun = 'ASSETS',
   defaultRange = '30D',
+  defaultKeys,
   className,
 }: VolatilityPanelProps) {
   // Keyed by class so each panel keeps its own range and selection.
@@ -76,7 +79,7 @@ export default function VolatilityPanel({
   const series = useMemo(() => query.data?.series ?? [], [query.data])
 
   // Default to every asset the first time data lands; keep the user's choice after.
-  const visible = selected ?? series.map((s) => s.key)
+  const visible = selected ?? defaultKeys ?? series.map((s) => s.key)
   const unavailable = query.data?.unavailable ?? []
   const options = [
     ...series.map((s) => ({ value: s.key, label: s.label })),
@@ -126,6 +129,7 @@ export default function VolatilityPanel({
           onChange={setSelected}
           noun={noun}
           width={132}
+          ghost
         />
       )}
       <Select
@@ -133,6 +137,7 @@ export default function VolatilityPanel({
         value={range}
         onChange={setRange}
         width={70}
+        ghost
       />
     </span>
   )
@@ -149,6 +154,7 @@ export default function VolatilityPanel({
       onRetry={() => query.refetch()}
       className={className}
       bodyClassName="flex-col lg:flex-row"
+      bare
     >
       <LineChart
         series={chartSeries}

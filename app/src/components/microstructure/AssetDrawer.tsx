@@ -128,7 +128,7 @@ function VolConeChart({ cone }: { cone: VolCone }) {
         ))}
       </svg>
 
-      <div className="mt-2 space-y-1 border-t border-border pt-2">
+      <div className="mt-2 space-y-1 pt-2">
         {hs.map((h) => (
           <div key={h.h} className="flex items-baseline gap-2 text-mono-sm">
             <span className="w-8 text-text-secondary">{h.h}d</span>
@@ -153,8 +153,8 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
   )
 
   return (
-    <aside className="ui-card flex h-full w-[320px] shrink-0 flex-col">
-      <header className="flex items-center gap-2 border-b border-border px-3 py-2.5">
+    <aside className="ui-glass-soft flex h-full w-[320px] shrink-0 flex-col">
+      <header className="flex items-center gap-2 px-3 py-2.5">
         <span className="h-2.5 w-2.5 shrink-0" style={{ background: classColor(asset.klass) }} />
         <span className="text-label-sm text-text-primary">{asset.key}</span>
         <span className="text-mono-sm text-text-disabled">{classLabel(asset.klass)}</span>
@@ -191,7 +191,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
           {neighbors.length === 0 ? (
             <p className="text-mono-sm text-text-disabled">Aucun voisin de co-mouvement.</p>
           ) : (
-            <ul className="divide-y divide-border/60">
+            <ul className="flex flex-col">
               {neighbors.map((l) => {
                 const other = l.source === asset.key ? l.target : l.source
                 return (
@@ -224,7 +224,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
           {asset.leadsIn.length === 0 ? (
             <p className="text-mono-sm text-text-disabled">Aucune arête entrante.</p>
           ) : (
-            <ul className="divide-y divide-border/60">
+            <ul className="flex flex-col">
               {asset.leadsIn.map((l) => (
                 <li key={l.source}>
                   <button
@@ -253,7 +253,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
           {asset.leadsOut.length === 0 ? (
             <p className="text-mono-sm text-text-disabled">Aucune arête sortante.</p>
           ) : (
-            <ul className="divide-y divide-border/60">
+            <ul className="flex flex-col">
               {asset.leadsOut.map((l) => (
                 <li key={l.target}>
                   <button

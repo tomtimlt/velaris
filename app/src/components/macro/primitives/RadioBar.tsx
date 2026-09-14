@@ -60,7 +60,7 @@ export default function RadioBar({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        'flex h-10 shrink-0 items-center gap-3 border-t border-border px-4',
+        'flex h-10 shrink-0 items-center gap-3 px-4',
         className,
       )}
     >

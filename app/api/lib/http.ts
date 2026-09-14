@@ -26,6 +26,8 @@ const BROWSER_UA =
 type FetchOpts = {
   timeoutMs?: number;
   headers?: Record<string, string>;
+  method?: string;
+  body?: string;
 };
 
 /** Shared transport: abort-based timeout + browser UA. */
@@ -39,7 +41,9 @@ async function fetchRaw(
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
+      method: opts.method ?? "GET",
       signal: ctrl.signal,
+      body: opts.body,
       headers: {
         "User-Agent": BROWSER_UA,
         Accept: accept,

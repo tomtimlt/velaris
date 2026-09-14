@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { trpc } from '@/providers/trpc'
 import { cn } from '@/lib/utils'
 import Panel from '@/components/macro/Panel'
@@ -13,7 +13,7 @@ import LineChart from '@/components/macro/chart/LineChart'
 import BarChart from '@/components/macro/chart/BarChart'
 import { CHART } from '@/components/macro/chart/palette'
 import { formatIndicator, monthLabel, unitLabel, type Unit } from '@/components/macro/chart/format'
-import { pausedOnError, useDebounced, useLocalState } from '@/components/macro/hooks'
+import { pausedOnError, resolveCatalogueSelection, useDebounced, useLocalState } from '@/components/macro/hooks'
 
 type Mode = 'bars' | 'line'
 type Years = '5' | '10' | '25' | '0'
@@ -50,8 +50,14 @@ export default function MacroData() {
   const overview = trpc.macroData.overview.useQuery({ country }, { refetchInterval: pausedOnError(60 * 60_000) })
   const series = trpc.macroData.series.useQuery(
     { id: selected, years: Number(years) },
-    { refetchInterval: pausedOnError(60 * 60_000) },
+    { enabled: selected.length > 0, refetchInterval: pausedOnError(60 * 60_000) },
   )
+
+  useEffect(() => {
+    const ids = catalogue.data?.indicators.map((i) => i.id) ?? []
+    const next = resolveCatalogueSelection(selected, ids, catalogue.data?.overview ?? [])
+    if (next !== selected) setSelected(next)
+  }, [catalogue.data, selected, setSelected])
 
   const indicators = catalogue.data?.indicators ?? []
   const categories = catalogue.data?.categories ?? []
@@ -79,10 +85,12 @@ export default function MacroData() {
       onChange={(c) => {
         setCountry(c)
         setCategory(null)
-        const first = catalogue.data?.overview?.[0]
-        if (first) setSelected(first)
+        // Drop the previous country's series immediately so the chart cannot
+        // keep showing e.g. US CPI while the Euro Area catalogue is in flight.
+        setSelected('')
       }}
       width={148}
+      ghost
     />
   )
 
@@ -99,6 +107,7 @@ export default function MacroData() {
           skeleton={<CardsSkeleton />}
           error={overview.isError && !overview.data}
           onRetry={() => overview.refetch()}
+          bare
         >
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {(overview.data?.cards ?? []).map((c) => (
@@ -107,11 +116,12 @@ export default function MacroData() {
                 type="button"
                 onClick={() => setSelected(c.id)}
                 className={cn(
-                  'text-left transition-colors duration-100',
+                  'text-left transition-colors duration-100 hover:bg-bg-panel-raised',
                   c.id === selected && 'outline outline-1 outline-accent',
                 )}
               >
                 <StatCard
+                  bare
                   label={c.label}
                   value={formatIndicator(c.value, c.unit as Unit, c.digits)}
                   caption={`Latest · ${c.date}`}
@@ -135,7 +145,7 @@ export default function MacroData() {
 
       {/* Library */}
       <GridCell index={1} span="col-span-12 lg:col-span-3" minH="min-h-[360px]">
-        <Panel title="Library" className="flex-1" bodyClassName="gap-2">
+        <Panel title="Library" className="flex-1" bodyClassName="gap-2" bare>
           <SearchInput value={search} onChange={setSearch} placeholder="Search indicators" />
           <div className="min-h-0 flex-1 overflow-y-auto">
             <button
@@ -168,7 +178,7 @@ export default function MacroData() {
               </button>
             ))}
 
-            <div className="mt-2 border-t border-border pt-2">
+            <div className="mt-2 pt-2">
               {filtered.map((i) => (
                 <button
                   key={i.id}
@@ -209,16 +219,17 @@ export default function MacroData() {
                 value={mode}
                 onChange={setMode}
               />
-              <Select options={YEAR_OPTIONS} value={years} onChange={setYears} width={76} />
+              <Select options={YEAR_OPTIONS} value={years} onChange={setYears} width={76} ghost />
             </span>
           }
           updatedAt={series.data?.updatedAt}
           stale={series.data?.stale}
-          loading={series.isLoading}
+          loading={!selected || series.isPending}
           skeleton={<Skeleton className="h-full w-full" />}
           error={series.isError && !series.data}
           onRetry={() => series.refetch()}
           className="flex-1"
+          bare
         >
           {points.length === 0 ? (
             <EmptyState message="No observations for this indicator." />
@@ -247,7 +258,7 @@ export default function MacroData() {
             />
           )}
           {series.data && (
-            <div className="mt-2 shrink-0 border-t border-border pt-2 text-mono-sm text-text-secondary">
+            <div className="mt-2 shrink-0 pt-2 text-mono-sm text-text-secondary">
               FRED series {series.data.fredSeries} · {points.length} observations
             </div>
           )}

@@ -44,6 +44,12 @@ export function dayIndex(month: number, day: number): number {
   return Math.min(364, Math.max(0, idx));
 }
 
+/** Inverse of `dayIndex` on the non-leap 2001 calendar. */
+export function dateOfDayIndex(idx: number): { month: number; day: number } {
+  const d = new Date(Date.UTC(2001, 0, 1 + Math.min(364, Math.max(0, idx))));
+  return { month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+}
+
 /**
  * Splits a series into one trade per year.
  *

@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { createRouter, publicQuery } from "../middleware";
 import { cachedHistories } from "../lib/history";
-import { ASSETS, assetOptions, isIntraday, rangeToken, WINDOW_DAYS } from "../lib/assets";
+import { coreAssets, assetOptions, isIntraday, rangeToken, WINDOW_DAYS } from "../lib/assets";
 import { alignByDate, simpleReturns, stdev } from "../lib/stats/basic";
 import { sampleCovariance, shrinkTowardConstCorr } from "../lib/risk/covariance";
 import { maxSharpe, minVariance, riskParity } from "../lib/risk/optimise";
@@ -19,7 +19,8 @@ import {
 } from "../lib/risk/var";
 import { averageDrawdown, cdar, equityFromReturns, ewmaVol, mad, ulcerIndex } from "../lib/risk/vol";
 import { replayStress } from "../lib/risk/stress";
-import { atrSize, fixedFraction, kelly } from "../lib/risk/sizing";
+import { atrSize, fixedFraction, kelly, positionSize, quoteToAccountRate } from "../lib/risk/sizing";
+import { fetchAssetHistory } from "../lib/history";
 
 const RANGES = ["90D", "1Y", "2Y", "5Y"] as const;
 const METHODS = ["minVariance", "maxSharpe", "riskParity", "hrp"] as const;
@@ -42,6 +43,15 @@ const SizeInput = z.object({
   stopDist: z.number().min(0).default(1),
 });
 
+const LotInput = z.object({
+  pair: z.string().min(6).max(12).default("EURUSD"),
+  account: z.string().min(3).max(3).default("USD"),
+  equity: z.number().min(0).default(10_000),
+  riskPct: z.number().min(0).max(1).default(0.01),
+  stopPips: z.number().min(0).default(50),
+  price: z.number().min(0).optional(),
+});
+
 export const riskRouter = createRouter({
   assets: publicQuery.query(() => ({
     assets: assetOptions(),
@@ -52,7 +62,7 @@ export const riskRouter = createRouter({
   board: publicQuery.input(BoardInput).query(async ({ input }) => {
     const days = WINDOW_DAYS[input.range] ?? 365;
     const intra = isIntraday(input.range);
-    const universe = ASSETS.map((a) => a.key);
+    const universe = coreAssets().map((a) => a.key);
     const r = await cachedHistories(universe, rangeToken(days, intra), days, intra);
     const keys = (input.keys && input.keys.length > 0 ? input.keys : universe).filter(
       (k) => (r.data[k]?.closes.length ?? 0) > 5,
@@ -116,4 +126,45 @@ export const riskRouter = createRouter({
     stale: false,
     updatedAt: Date.now(),
   })),
+
+  lots: publicQuery.input(LotInput).query(async ({ input }) => {
+    const pair = input.pair.replace("/", "").toUpperCase();
+    const account = input.account.toUpperCase();
+    const hist = await fetchAssetHistory(pair, "5d", 5).catch(() => null);
+    const price =
+      input.price && input.price > 0
+        ? input.price
+        : (hist?.closes[hist.closes.length - 1] ?? 0);
+    const quote = pair.slice(3, 6);
+    const base = pair.slice(0, 3);
+    const crosses: Record<string, number> = {};
+    if (quote && quote !== account && base !== account) {
+      const direct = `${quote}${account}`;
+      const inv = `${account}${quote}`;
+      const fwd = await fetchAssetHistory(direct, "5d", 5).catch(() => null);
+      if (fwd?.closes.length) {
+        crosses[direct] = fwd.closes[fwd.closes.length - 1];
+      } else {
+        const back = await fetchAssetHistory(inv, "5d", 5).catch(() => null);
+        if (back?.closes.length) crosses[inv] = back.closes[back.closes.length - 1];
+      }
+    }
+    const quoteToAccount = quoteToAccountRate(pair, account, price, crosses);
+    const sized = positionSize({
+      equity: input.equity,
+      riskPct: input.riskPct,
+      stopPips: input.stopPips,
+      price,
+      pair,
+      quoteToAccount,
+    });
+    return {
+      pair,
+      account,
+      price,
+      ...sized,
+      stale: false,
+      updatedAt: Date.now(),
+    };
+  }),
 });

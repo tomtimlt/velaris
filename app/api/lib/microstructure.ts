@@ -12,7 +12,7 @@
  *    lead-lag arrows between pairs that co-move. Computed live; the client
  *    filters by ρ floor without refetching.
  */
-import { ASSETS } from "./assets";
+import { coreAssets } from "./assets";
 import { fetchHistories } from "./history";
 import { fetchYahooHistories } from "./providers";
 
@@ -257,7 +257,7 @@ const CONE_MIN_OBS = 60;
 
 export async function computeVolRegime(): Promise<VolRegimeResult> {
   const histories = await fetchHistories(
-    ASSETS.map((a) => a.key),
+    coreAssets().map((a) => a.key),
     "5y",
     5 * 366,
   );
@@ -273,7 +273,7 @@ export async function computeVolRegime(): Promise<VolRegimeResult> {
   };
   let cellCount = 0;
 
-  for (const asset of ASSETS) {
+  for (const asset of coreAssets()) {
     const h = histories[asset.key];
     if (!h || h.closes.length < VOL_MIN_BARS) continue;
     const returns = logReturns(h.closes);
@@ -354,13 +354,13 @@ function yahooRangeFor(bars: BarSize, windowDays: number): string {
 export async function computeNetwork(bars: BarSize, windowDays: number): Promise<NetworkResult> {
   const range = yahooRangeFor(bars, windowDays);
   const raw = await fetchYahooHistories(
-    ASSETS.map((a) => a.symbol),
+    coreAssets().map((a) => a.symbol),
     range,
     bars,
   );
 
   const cutoff = Date.now() - windowDays * 86400_000;
-  const series = ASSETS.map((asset) => {
+  const series = coreAssets().map((asset) => {
     const h: import("./providers").History | null = raw[asset.symbol] ?? null;
     if (!h) return null;
     const times: number[] = [];

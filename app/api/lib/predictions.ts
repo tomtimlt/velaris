@@ -30,14 +30,21 @@ const GAMMA = "https://gamma-api.polymarket.com";
 const CLOB = "https://clob.polymarket.com";
 
 /** Tags whose markets are macro-relevant. */
-const POLY_TAGS = ["economy", "geopolitics"];
+const POLY_TAGS = ["economy", "geopolitics", "politics"];
 
 /**
- * The tags above still return company-trivia markets ("Largest Company end of
- * August?"), so titles are filtered down to genuinely macro subjects.
+ * Keep G10 policy, G7 inflation, recession and real geopolitics. Drop trivia
+ * (South African CPI, company-of-the-month) and cap how many Fed legs we keep
+ * so the board is not a FOMC wall.
  */
 const MACRO_RE =
-  /\b(fed|fomc|rate|rates|inflation|cpi|pce|recession|gdp|unemploy|jobs|payroll|treasury|yield|dollar|tariff|opec|oil|crude|gas|debt|default|ecb|boj|powell|shutdown|sanction|ceasefire|strike|war|invade|blockade|nuclear|election|hormuz)\b/i;
+  /\b(fed|fomc|ecb|boe|boj|rba|boc|snb|rbnz|norges|riksbank|pboc|powell|lagarde|bailey|ueda|rate|rates|inflation|cpi|pce|recession|gdp|unemploy|jobs|payroll|treasury|yield|dollar|tariff|opec|oil|crude|debt|default|shutdown|sanction|ceasefire|strike|war|invade|blockade|nuclear|election|hormuz|taiwan|ukraine|iran|israel|gaza|china|russia)\b/i;
+
+const SKIP_RE =
+  /\b(south africa|south african|rand\b|nigeria|kenya|zambia|ghana|egypt|morocco|argentina|chile|colombia|peru|vietnam|thailand|philippines|largest company|will .* be the largest|oscar|super bowl|nfl|nba|uefa|premier league)\b/i;
+
+const FED_RE = /\b(fed|fomc|powell|federal reserve)\b/i;
+const BANK_RE = /\b(ecb|boe|boj|rba|boc|snb|rbnz|norges|riksbank|pboc|lagarde|bailey|ueda)\b/i;
 
 type GammaMarket = {
   id: string;
@@ -55,6 +62,21 @@ type GammaEvent = {
   slug?: string;
   markets?: GammaMarket[];
 };
+
+export function isMacroQuestion(title: string): boolean {
+  if (SKIP_RE.test(title)) return false;
+  return MACRO_RE.test(title);
+}
+
+export function rankMacroQuestion(title: string): number {
+  let score = 1;
+  if (BANK_RE.test(title)) score += 3;
+  if (/\b(cpi|inflation|pce|recession|tariff|opec|oil|ceasefire|war|election)\b/i.test(title)) {
+    score += 2;
+  }
+  if (FED_RE.test(title)) score -= 1;
+  return score;
+}
 
 function parseJsonArray(raw: string | undefined): string[] {
   if (!raw) return [];
@@ -91,9 +113,14 @@ export async function fetchPolymarket(limit = 12): Promise<PredictionMarket[]> {
   const picked: { market: GammaMarket; title: string }[] = [];
   const seen = new Set<string>();
 
-  for (const ev of events) {
-    const eventTitle = ev.title ?? "";
-    if (!MACRO_RE.test(eventTitle)) continue;
+  const ranked = events
+    .map((ev) => ({ ev, title: ev.title ?? "", score: rankMacroQuestion(ev.title ?? "") }))
+    .filter(({ title }) => isMacroQuestion(title))
+    .sort((a, b) => b.score - a.score || (b.ev.markets?.[0]?.volume24hr ?? 0) - (a.ev.markets?.[0]?.volume24hr ?? 0));
+
+  let fedKept = 0;
+  for (const { ev, title } of ranked) {
+    if (FED_RE.test(title) && fedKept >= 2) continue;
 
     const open = (ev.markets ?? []).filter((x) => !x.closed);
     if (open.length === 0) continue;
@@ -108,11 +135,12 @@ export async function fetchPolymarket(limit = 12): Promise<PredictionMarket[]> {
     const market = open.reduce((best, m) => (probOf(m) > probOf(best) ? m : best));
 
     const leg = open.length > 1 ? (market.groupItemTitle ?? market.question) : null;
-    const title = [eventTitle || market.question || "Market", leg].filter(Boolean).join(" — ");
+    const fullTitle = [title || market.question || "Market", leg].filter(Boolean).join(" — ");
 
-    if (seen.has(title)) continue;
-    seen.add(title);
-    picked.push({ market, title });
+    if (seen.has(fullTitle)) continue;
+    seen.add(fullTitle);
+    if (FED_RE.test(title)) fedKept += 1;
+    picked.push({ market, title: fullTitle });
     if (picked.length >= limit) break;
   }
   if (picked.length === 0) throw new Error("Polymarket: no open macro markets");

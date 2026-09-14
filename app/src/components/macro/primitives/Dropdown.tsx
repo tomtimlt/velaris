@@ -13,6 +13,9 @@ export interface DropdownProps {
   contentWidth?: number
   disabled?: boolean
   className?: string
+  /** No border/fill on the trigger — blends into the surrounding surface. */
+  ghost?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 /**
@@ -28,18 +31,25 @@ export default function Dropdown({
   contentWidth,
   disabled,
   className,
+  ghost,
+  onOpenChange,
 }: DropdownProps) {
   return (
-    <Popover.Root>
+    <Popover.Root onOpenChange={onOpenChange}>
       <Popover.Trigger asChild disabled={disabled}>
         <button
           type="button"
           style={width ? { width } : undefined}
           className={cn(
-            'flex h-7 items-center justify-between gap-2 rounded-md border border-border-strong bg-bg-input px-2 text-mono-sm text-text-primary transition-colors duration-150',
+            'flex h-7 items-center justify-between gap-2 rounded-md px-2 text-mono-sm text-text-primary transition-colors duration-150',
+            ghost
+              ? 'border border-transparent'
+              : 'border border-border-strong bg-bg-input',
             disabled
               ? 'cursor-not-allowed text-text-disabled'
-              : 'hover:border-text-secondary hover:bg-bg-panel-raised',
+              : ghost
+                ? 'hover:bg-bg-input/60'
+                : 'hover:border-text-secondary hover:bg-bg-panel-raised',
             className,
           )}
         >
@@ -74,17 +84,19 @@ export function DropdownItem({
   trailing?: ReactNode
 }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      className={cn(
-        'flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm transition-colors duration-100',
-        active ? 'bg-accent/15 text-text-primary' : 'text-text-secondary hover:bg-bg-input hover:text-text-primary',
-      )}
-    >
-      <span className="min-w-0 flex-1 truncate">{children}</span>
-      {trailing}
-    </button>
+    <Popover.Close asChild>
+      <button
+        type="button"
+        onClick={onSelect}
+        className={cn(
+          'flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm transition-colors duration-100',
+          active ? 'bg-accent/15 text-text-primary' : 'text-text-secondary hover:bg-bg-input hover:text-text-primary',
+        )}
+      >
+        <span className="min-w-0 flex-1 truncate">{children}</span>
+        {trailing}
+      </button>
+    </Popover.Close>
   )
 }
 

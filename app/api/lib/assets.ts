@@ -11,6 +11,13 @@ export type Asset = {
   label: string;
   symbol: string;
   klass: AssetClass;
+  /**
+   * Extra board instruments (country indices, mega-caps). Skipped by Trend,
+   * Risk and the other universes so Yahoo is not asked for 40 symbols at once.
+   */
+  extra?: boolean;
+  /** Equities split: listed index vs single-name stock. */
+  bucket?: "index" | "stock";
 };
 
 const FX_PAIRS = [
@@ -48,12 +55,38 @@ export const ASSETS: Asset[] = [
   ...FX_PAIRS.map(
     (p): Asset => ({ key: p, label: p, symbol: `${p}=X`, klass: "forex" }),
   ),
-  { key: "SPX", label: "S&P 500", symbol: "^GSPC", klass: "equities" },
-  { key: "NDX", label: "Nasdaq", symbol: "^IXIC", klass: "equities" },
-  { key: "DJI", label: "Dow", symbol: "^DJI", klass: "equities" },
-  { key: "CAC", label: "CAC 40", symbol: "^FCHI", klass: "equities" },
+  { key: "SPX", label: "S&P 500", symbol: "^GSPC", klass: "equities", bucket: "index" },
+  { key: "NDX", label: "Nasdaq", symbol: "^IXIC", klass: "equities", bucket: "index" },
+  { key: "DJI", label: "Dow", symbol: "^DJI", klass: "equities", bucket: "index" },
+  { key: "URTH", label: "MSCI World", symbol: "URTH", klass: "equities", bucket: "index" },
+  { key: "CAC", label: "CAC 40", symbol: "^FCHI", klass: "equities", bucket: "index" },
+  { key: "DAX", label: "DAX", symbol: "^GDAXI", klass: "equities", extra: true, bucket: "index" },
+  { key: "FTSE", label: "FTSE 100", symbol: "^FTSE", klass: "equities", extra: true, bucket: "index" },
+  { key: "N225", label: "Nikkei 225", symbol: "^N225", klass: "equities", extra: true, bucket: "index" },
+  { key: "CSI300", label: "CSI 300", symbol: "000300.SS", klass: "equities", extra: true, bucket: "index" },
+  { key: "SSEC", label: "SSE Composite", symbol: "000001.SS", klass: "equities", extra: true, bucket: "index" },
+  { key: "HSI", label: "Hang Seng", symbol: "^HSI", klass: "equities", extra: true, bucket: "index" },
+  { key: "SMI", label: "SMI", symbol: "^SSMI", klass: "equities", extra: true, bucket: "index" },
+  { key: "IBEX", label: "IBEX 35", symbol: "^IBEX", klass: "equities", extra: true, bucket: "index" },
+  { key: "MIB", label: "FTSE MIB", symbol: "FTSEMIB.MI", klass: "equities", extra: true, bucket: "index" },
+  { key: "TSX", label: "S&P/TSX", symbol: "^GSPTSE", klass: "equities", extra: true, bucket: "index" },
+  { key: "NIFTY", label: "Nifty 50", symbol: "^NSEI", klass: "equities", extra: true, bucket: "index" },
+  { key: "SENSEX", label: "BSE Sensex", symbol: "^BSESN", klass: "equities", extra: true, bucket: "index" },
+  { key: "NVDA", label: "NVIDIA", symbol: "NVDA", klass: "equities", extra: true, bucket: "stock" },
+  { key: "MSFT", label: "Microsoft", symbol: "MSFT", klass: "equities", extra: true, bucket: "stock" },
+  { key: "AAPL", label: "Apple", symbol: "AAPL", klass: "equities", extra: true, bucket: "stock" },
+  { key: "AMZN", label: "Amazon", symbol: "AMZN", klass: "equities", extra: true, bucket: "stock" },
+  { key: "GOOGL", label: "Alphabet", symbol: "GOOGL", klass: "equities", extra: true, bucket: "stock" },
+  { key: "META", label: "Meta", symbol: "META", klass: "equities", extra: true, bucket: "stock" },
+  { key: "TSM", label: "TSMC", symbol: "TSM", klass: "equities", extra: true, bucket: "stock" },
+  { key: "AVGO", label: "Broadcom", symbol: "AVGO", klass: "equities", extra: true, bucket: "stock" },
+  { key: "BRK", label: "Berkshire", symbol: "BRK-B", klass: "equities", extra: true, bucket: "stock" },
+  { key: "LLY", label: "Eli Lilly", symbol: "LLY", klass: "equities", extra: true, bucket: "stock" },
+  { key: "TSLA", label: "Tesla", symbol: "TSLA", klass: "equities", extra: true, bucket: "stock" },
+  { key: "JPM", label: "JPMorgan", symbol: "JPM", klass: "equities", extra: true, bucket: "stock" },
   { key: "GOLD", label: "Gold", symbol: "GC=F", klass: "commodities" },
   { key: "WTI", label: "WTI", symbol: "CL=F", klass: "commodities" },
+  { key: "NATGAS", label: "Nat Gas", symbol: "NG=F", klass: "commodities" },
   { key: "SILVER", label: "Silver", symbol: "SI=F", klass: "commodities" },
   { key: "PLATINUM", label: "Platinum", symbol: "PL=F", klass: "commodities" },
   { key: "BTC", label: "Bitcoin", symbol: "BTC-USD", klass: "crypto" },
@@ -94,8 +127,21 @@ export function resolveSymbol(key: string): ResolvedSymbol {
   return { key, label: key, symbol: key, klass: "other" };
 }
 
-export function assetsOf(klass: AssetClass): Asset[] {
-  return ASSETS.filter((a) => a.klass === klass);
+export function assetsOf(klass: AssetClass, extras = false): Asset[] {
+  return ASSETS.filter((a) => a.klass === klass && (extras || !a.extra));
+}
+
+export function coreAssets(): Asset[] {
+  return ASSETS.filter((a) => !a.extra);
+}
+
+/** Asset Board panels: indices vs mega-caps, including extra listings. */
+export function boardAssets(panel: AssetClass | "companies"): Asset[] {
+  if (panel === "companies") return ASSETS.filter((a) => a.bucket === "stock");
+  if (panel === "equities") {
+    return assetsOf("equities", true).filter((a) => a.bucket !== "stock");
+  }
+  return assetsOf(panel, true);
 }
 
 /** Single currencies, for the strength/volatility index view. */
@@ -133,7 +179,7 @@ export const WINDOW_DAYS: Record<string, number> = {
 
 /** Catalogue rows for pickers — key, display label, and asset class. */
 export function assetOptions(): { key: string; label: string; klass: AssetClass }[] {
-  return ASSETS.map((a) => ({ key: a.key, label: a.label, klass: a.klass }));
+  return ASSETS.filter((a) => !a.extra).map((a) => ({ key: a.key, label: a.label, klass: a.klass }));
 }
 
 /** Ranges shorter than a day are plotted from intraday bars, not daily closes. */

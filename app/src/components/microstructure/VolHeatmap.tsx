@@ -81,7 +81,7 @@ function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="w-full border-collapse text-mono-sm">
           <thead className="sticky top-0 z-20 bg-bg-panel">
-            <tr className="border-b border-border">
+            <tr>
               <th className="sticky left-0 z-30 bg-bg-panel px-3 py-2 text-left text-section-label text-text-secondary">
                 Asset
               </th>
@@ -115,7 +115,7 @@ function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
                 onMouseLeave={() => onHover(null)}
                 onClick={() => onOpen(row.key)}
                 className={cn(
-                  'cursor-pointer border-b border-border/60 transition-colors duration-100',
+                  'cursor-pointer transition-colors duration-100',
                   hoverKey === row.key ? 'bg-bg-panel-raised' : 'hover:bg-bg-panel-raised/60',
                 )}
               >
@@ -164,7 +164,7 @@ function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
       </div>
 
       {distribution.total > 0 && (
-        <div className="shrink-0 border-t border-border px-3 py-2">
+        <div className="shrink-0 px-3 py-2">
           <div className="flex h-1.5 w-full overflow-hidden">
             {VOL_BANDS.map((band) => {
               const n = distribution.counts[band]

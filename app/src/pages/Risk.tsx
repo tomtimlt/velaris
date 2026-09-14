@@ -4,6 +4,7 @@ import { trpc } from '@/providers/trpc'
 import Panel from '@/components/macro/Panel'
 import Skeleton from '@/components/macro/Skeleton'
 import GridCell from '@/components/macro/primitives/GridCell'
+import Select from '@/components/macro/primitives/Select'
 import SegmentedControl from '@/components/macro/primitives/SegmentedControl'
 import MultiSelect from '@/components/macro/primitives/MultiSelect'
 import EmptyState from '@/components/macro/primitives/EmptyState'
@@ -36,8 +37,21 @@ const CLASS_LABEL: Record<string, string> = {
 
 const DEFAULT_KEYS = ['SPX', 'NDX', 'DJI', 'GOLD', 'WTI', 'SILVER', 'BTC', 'ETH', 'EURUSD', 'GBPUSD']
 
+const ACCOUNT_CCY = ['USD', 'EUR', 'GBP', 'CHF', 'JPY', 'AUD', 'CAD', 'NZD'].map((c) => ({
+  value: c,
+  label: c,
+}))
+
 function pct(v: number, d = 2): string {
   return percent(v * 100, d)
+}
+
+function fmtLots(n: number): string {
+  return n.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 })
+}
+
+function fmtMoney(n: number, ccy: string): string {
+  return `${n.toLocaleString('en-US', { maximumFractionDigits: 2, minimumFractionDigits: 2 })} ${ccy}`
 }
 
 type StressRow = {
@@ -49,42 +63,43 @@ type StressRow = {
 }
 
 /**
- * Portfolio risk on the shared catalogue: VaR, long-only allocators, and
- * historical stress windows replayed on real returns.
+ * Position-size calculator (MyFXBook-style lots from equity, risk % and stop)
+ * plus a portfolio VaR board on the shared catalogue.
  */
 export default function Risk() {
+  const [pair, setPair] = useLocalState('macro:risk:pair', 'EURUSD')
+  const [account, setAccount] = useLocalState('macro:risk:acc', 'USD')
+  const [equity, setEquity] = useLocalState('macro:risk:lotEq', '10000')
+  const [riskPct, setRiskPct] = useLocalState('macro:risk:lotRp', '1')
+  const [stopPips, setStopPips] = useLocalState('macro:risk:lotSl', '50')
+
   const [range, setRange] = useLocalState<Range>('macro:risk:range', '5Y')
   const [method, setMethod] = useLocalState<Method>('macro:risk:method', 'riskParity')
   const [keys, setKeys] = useLocalState<string[]>('macro:risk:keys', DEFAULT_KEYS)
-  const [winRate, setWinRate] = useLocalState('macro:risk:wr', '0.55')
-  const [payoff, setPayoff] = useLocalState('macro:risk:pay', '1.5')
-  const [equity, setEquity] = useLocalState('macro:risk:eq', '100000')
-  const [riskPct, setRiskPct] = useLocalState('macro:risk:rp', '0.01')
-  const [atr, setAtr] = useLocalState('macro:risk:atr', '1')
-  const [stopDist, setStopDist] = useLocalState('macro:risk:stop', '1')
 
   const catalogue = trpc.risk.assets.useQuery()
+  const lotsQuery = trpc.risk.lots.useQuery(
+    {
+      pair,
+      account,
+      equity: Number(equity) || 0,
+      riskPct: (Number(riskPct) || 0) / 100,
+      stopPips: Number(stopPips) || 0,
+    },
+    { refetchInterval: pausedOnError(60_000) },
+  )
+
   const boardInput = useMemo(() => ({ range, method, keys }), [range, method, keys])
   const query = trpc.risk.board.useQuery(boardInput, { refetchInterval: pausedOnError(30 * 60_000) })
-  const sizeInput = useMemo(
-    () => ({
-      winRate: Number(winRate) || 0,
-      payoff: Number(payoff) || 0,
-      fraction: 0.25,
-      equity: Number(equity) || 0,
-      riskPct: Number(riskPct) || 0,
-      atr: Number(atr) || 0,
-      atrMult: 2,
-      price: 1,
-      stopDist: Number(stopDist) || 0,
-    }),
-    [winRate, payoff, equity, riskPct, atr, stopDist],
-  )
-  const sizing = trpc.risk.sizing.useQuery(sizeInput, { refetchInterval: pausedOnError(30 * 60_000) })
 
   const data = query.data
   const v = data?.var
   const w = data?.weights[method] ?? []
+  const sized = lotsQuery.data
+
+  const pairOptions = (catalogue.data?.assets ?? [])
+    .filter((a) => a.klass === 'forex')
+    .map((a) => ({ value: a.key, label: a.label, group: 'Forex' }))
 
   const options = (catalogue.data?.assets ?? []).map((a) => ({
     value: a.key,
@@ -124,9 +139,93 @@ export default function Risk() {
 
   return (
     <div className="grid min-h-0 flex-1 grid-cols-12 gap-3 lg:h-full lg:grid-rows-[auto_minmax(0,1fr)_auto]">
-      <GridCell index={0} span="col-span-12" minH="min-h-[180px]">
+      <GridCell index={0} span="col-span-12" minH="min-h-[220px]">
         <Panel
-          title="Risk"
+          title="Position Size"
+          meta={
+            <a
+              href={`https://www.myfxbook.com/fr/forex-calculators/position-size/${pair}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-mono-sm uppercase text-text-secondary hover:text-accent"
+            >
+              MyFXBook method
+            </a>
+          }
+          updatedAt={sized?.updatedAt}
+          stale={sized?.stale}
+          loading={lotsQuery.isLoading && !sized}
+          error={lotsQuery.isError && !sized}
+          onRetry={() => lotsQuery.refetch()}
+          className="flex-1"
+          bare
+        >
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <label className="flex w-36 flex-col gap-1">
+                <span className="text-label-sm text-text-secondary">Currency pair</span>
+                <Select
+                  options={pairOptions.length ? pairOptions : [{ value: pair, label: pair }]}
+                  value={pair}
+                  onChange={setPair}
+                  width={144}
+                  contentWidth={200}
+                  searchable
+                />
+              </label>
+              <label className="flex w-28 flex-col gap-1">
+                <span className="text-label-sm text-text-secondary">Account currency</span>
+                <Select options={ACCOUNT_CCY} value={account} onChange={setAccount} width={112} />
+              </label>
+              <label className="flex w-32 flex-col gap-1">
+                <span className="text-label-sm text-text-secondary">Account size</span>
+                <NumberInput value={equity} onChange={setEquity} />
+              </label>
+              <label className="flex w-28 flex-col gap-1">
+                <span className="text-label-sm text-text-secondary">Risk</span>
+                <NumberInput value={riskPct} onChange={setRiskPct} step="0.1" suffix="%" />
+              </label>
+              <label className="flex w-32 flex-col gap-1">
+                <span className="text-label-sm text-text-secondary">Stop loss</span>
+                <NumberInput value={stopPips} onChange={setStopPips} step="1" suffix="pips" />
+              </label>
+            </div>
+            {sized ? (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                <StatCell
+                  className="bg-bg-input/40"
+                  label="Units"
+                  value={sized.units.toLocaleString('en-US', { maximumFractionDigits: 0 })}
+                />
+                <StatCell className="bg-bg-input/40" label="Standard lots" value={fmtLots(sized.lots)} />
+                <StatCell className="bg-bg-input/40" label="Mini lots" value={fmtLots(sized.miniLots)} />
+                <StatCell className="bg-bg-input/40" label="Micro lots" value={fmtLots(sized.microLots)} />
+                <StatCell
+                  className="bg-bg-input/40"
+                  label="Amount at risk"
+                  value={fmtMoney(sized.moneyRisk, account)}
+                />
+                <StatCell
+                  className="bg-bg-input/40"
+                  label="Pip value"
+                  value={fmtMoney(sized.pipValue, account)}
+                />
+              </div>
+            ) : (
+              <EmptyState message="Enter account size, risk and stop to size the trade" />
+            )}
+            {sized?.price ? (
+              <p className="text-label-sm text-text-muted">
+                Spot {pair} {sized.price.toFixed(5)} · 1 standard lot = 100,000 units
+              </p>
+            ) : null}
+          </div>
+        </Panel>
+      </GridCell>
+
+      <GridCell index={1} span="col-span-12" minH="min-h-[140px]">
+        <Panel
+          title="Portfolio VaR"
           meta={
             <span className="flex flex-wrap items-center gap-2">
               <SegmentedControl<Range>
@@ -147,6 +246,7 @@ export default function Risk() {
                 minSelected={2}
                 width={140}
                 contentWidth={240}
+                ghost
               />
             </span>
           }
@@ -154,18 +254,19 @@ export default function Risk() {
           skeleton={<Skeleton className="h-24 w-full" />}
           className="flex-1"
           bodyClassName="p-0"
+          bare
         >
           {v ? (
-            <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 lg:grid-cols-9">
-              <StatCell label="Hist. VaR 95" value={pct(v.historical)} tone="down" />
-              <StatCell label="Param VaR" value={pct(v.parametric)} />
-              <StatCell label="CF VaR" value={pct(v.cornish)} />
-              <StatCell label="CVaR" value={pct(v.es)} tone="down" />
-              <StatCell label="EWMA σ" value={pct(v.ewma)} />
-              <StatCell label="MAD" value={pct(v.mad)} />
-              <StatCell label="Avg DD" value={pct(v.avgDd)} />
-              <StatCell label="Ulcer" value={pct(v.ulcer)} />
-              <StatCell label="CDaR" value={pct(v.cdar)} />
+            <div className="grid grid-cols-2 gap-3 px-3 py-2 sm:grid-cols-4 lg:grid-cols-9">
+              <StatCell className="px-0" label="Hist. VaR 95" value={pct(v.historical)} tone="down" />
+              <StatCell className="px-0" label="Param VaR" value={pct(v.parametric)} />
+              <StatCell className="px-0" label="CF VaR" value={pct(v.cornish)} />
+              <StatCell className="px-0" label="CVaR" value={pct(v.es)} tone="down" />
+              <StatCell className="px-0" label="EWMA σ" value={pct(v.ewma)} />
+              <StatCell className="px-0" label="MAD" value={pct(v.mad)} />
+              <StatCell className="px-0" label="Avg DD" value={pct(v.avgDd)} />
+              <StatCell className="px-0" label="Ulcer" value={pct(v.ulcer)} />
+              <StatCell className="px-0" label="CDaR" value={pct(v.cdar)} />
             </div>
           ) : (
             <EmptyState message="Select at least two assets" />
@@ -173,8 +274,8 @@ export default function Risk() {
         </Panel>
       </GridCell>
 
-      <GridCell index={1} span="col-span-12 lg:col-span-7" minH="min-h-[280px]">
-        <Panel title={`Weights · ${METHOD_LABEL[method]}`} {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
+      <GridCell index={2} span="col-span-12 lg:col-span-7" minH="min-h-[280px]">
+        <Panel title={`Weights · ${METHOD_LABEL[method]}`} {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
           {weightBars.length ? (
             <BarChart
               data={weightBars}
@@ -191,13 +292,14 @@ export default function Risk() {
         </Panel>
       </GridCell>
 
-      <GridCell index={2} span="col-span-12 lg:col-span-5" minH="min-h-[280px]">
+      <GridCell index={3} span="col-span-12 lg:col-span-5" minH="min-h-[280px]">
         <Panel
           title="Stress"
           {...shared}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
           bodyClassName="p-0"
+          bare
         >
           <DataTable
             columns={stressCols}
@@ -205,47 +307,6 @@ export default function Risk() {
             rowKey={(r) => r.id}
             empty={<EmptyState message="No scenario covered by this window" />}
           />
-        </Panel>
-      </GridCell>
-
-      <GridCell index={3} span="col-span-12" minH="min-h-[180px]">
-        <Panel title="Sizing" className="flex-1">
-          <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-end gap-3">
-              <label className="flex w-24 flex-col gap-1">
-                <span className="text-label-sm text-text-secondary">Win rate</span>
-                <NumberInput value={winRate} onChange={setWinRate} step="0.01" />
-              </label>
-              <label className="flex w-24 flex-col gap-1">
-                <span className="text-label-sm text-text-secondary">Payoff</span>
-                <NumberInput value={payoff} onChange={setPayoff} step="0.1" />
-              </label>
-              <label className="flex w-28 flex-col gap-1">
-                <span className="text-label-sm text-text-secondary">Equity</span>
-                <NumberInput value={equity} onChange={setEquity} />
-              </label>
-              <label className="flex w-24 flex-col gap-1">
-                <span className="text-label-sm text-text-secondary">Risk %</span>
-                <NumberInput value={riskPct} onChange={setRiskPct} step="0.001" />
-              </label>
-              <label className="flex w-24 flex-col gap-1">
-                <span className="text-label-sm text-text-secondary">ATR</span>
-                <NumberInput value={atr} onChange={setAtr} step="0.1" />
-              </label>
-              <label className="flex w-24 flex-col gap-1">
-                <span className="text-label-sm text-text-secondary">Stop dist</span>
-                <NumberInput value={stopDist} onChange={setStopDist} step="0.1" />
-              </label>
-            </div>
-            {sizing.data && (
-              <div className="grid grid-cols-2 divide-x divide-y divide-border rounded-lg border border-border sm:grid-cols-4">
-                <StatCell label="¼ Kelly" value={pct(sizing.data.kelly, 1)} />
-                <StatCell label="Full Kelly" value={pct(sizing.data.fullKelly, 1)} />
-                <StatCell label="Fixed frac" value={sizing.data.fixed.toFixed(2)} />
-                <StatCell label="ATR units" value={sizing.data.atrUnits.toFixed(2)} />
-              </div>
-            )}
-          </div>
         </Panel>
       </GridCell>
     </div>

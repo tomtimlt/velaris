@@ -7,7 +7,7 @@ import { createRouter, publicQuery } from "../middleware";
 import { cached, cacheKey } from "../lib/http";
 import { alignOnAxis, fetchHistories } from "../lib/history";
 import {
-  assetsOf,
+  boardAssets,
   isIntraday,
   rangeToken,
   WINDOW_DAYS,
@@ -18,7 +18,7 @@ import {
 const MIN = 60_000;
 
 const RangeInput = z.object({
-  klass: z.enum(["forex", "equities", "commodities", "crypto"]),
+  klass: z.enum(["forex", "equities", "commodities", "crypto", "companies"]),
   range: z.enum(["24H", "7D", "30D", "90D", "1Y"]).default("30D"),
 });
 
@@ -52,7 +52,9 @@ function priceDigits(asset: { key: string; klass: AssetClass }, last: number): n
  * Rebases every asset to 0% at the start of the window so instruments with
  * wildly different price scales are comparable in one frame.
  */
-async function computeClass(klass: AssetClass, range: string): Promise<{
+type BoardClass = AssetClass | "companies";
+
+async function computeClass(klass: BoardClass, range: string): Promise<{
   series: AssetSeries[];
   unavailable: { key: string; label: string }[];
   windowDays: number;
@@ -60,7 +62,7 @@ async function computeClass(klass: AssetClass, range: string): Promise<{
 }> {
   const days = WINDOW_DAYS[range] ?? 30;
   const intraday = isIntraday(range);
-  const assets = assetsOf(klass);
+  const assets = boardAssets(klass);
   const histories = await fetchHistories(
     assets.map((a) => a.key),
     rangeToken(days, intraday),

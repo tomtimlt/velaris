@@ -83,6 +83,7 @@ export default function CurrencyStrength({ className }: { className?: string }) 
         value={range}
         onChange={setRange}
         width={70}
+        ghost
       />
     </span>
   )
@@ -99,6 +100,7 @@ export default function CurrencyStrength({ className }: { className?: string }) 
       onRetry={() => query.refetch()}
       className={className}
       bodyClassName="flex-col lg:flex-row"
+      bare
     >
       <LineChart
         series={chartSeries}

@@ -49,10 +49,10 @@ export default function MatrixTable({
   onOpen: (key: string) => void
 }) {
   return (
-    <div className="ui-card min-w-0 overflow-x-auto">
+    <div className="min-w-0 overflow-x-auto">
       <table className="w-full min-w-[960px] border-collapse text-left">
         <thead>
-          <tr className="border-b border-border text-[10px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
+          <tr className="text-[10px] font-semibold uppercase tracking-[0.08em] text-text-secondary">
             <th className="px-3 py-2 font-semibold">Asset</th>
             {COLS.map((c) => (
               <th key={c.id} className="px-2 py-2 font-semibold">
@@ -77,7 +77,7 @@ export default function MatrixTable({
               key={r.key}
               onClick={() => onOpen(r.key)}
               className={cn(
-                'cursor-pointer border-b border-border/70 last:border-b-0 hover:bg-bg-input/70',
+                'cursor-pointer hover:bg-bg-input/70',
                 openKeys.includes(r.key) && 'bg-bg-input',
               )}
             >

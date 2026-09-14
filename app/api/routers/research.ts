@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { createRouter, publicQuery } from "../middleware";
 import { cached } from "../lib/http";
-import { fetchFeeds, SQUAWK_FEEDS, TICKER_FEEDS, type FeedItem } from "../lib/rss";
+import { fetchFeeds, BANK_FEEDS, SQUAWK_FEEDS, TICKER_FEEDS, type FeedItem } from "../lib/rss";
 import { allTags, isMarketRelevant, tagsFor } from "../lib/assetTags";
 import { buildRecaps } from "../lib/research";
 
@@ -28,21 +28,50 @@ async function pull(): Promise<FeedItem[]> {
 
 /** 10 min: the feeds publish continuously but several rate-limit on burst. */
 const cachedPull = () => cached("research:feed:v1", 10 * MIN, pull);
+const cachedBanks = () =>
+  cached("research:banks:v1", 20 * MIN, () => fetchFeeds(BANK_FEEDS, 40));
 
 const ArticleInput = z.object({
   /** Tag id from assetTags, or "" for everything. */
   tag: z.string().max(12).default(""),
   search: z.string().max(120).default(""),
   urgentOnly: z.boolean().default(false),
+  horizon: z.enum(["all", "daily", "weekly", "banks"]).default("all"),
   limit: z.number().int().min(10).max(200).default(80),
 });
 
 export const researchRouter = createRouter({
   articles: publicQuery.input(ArticleInput).query(async ({ input }) => {
-    const r = await cachedPull();
+    const wire = await cachedPull();
+    let pool: FeedItem[] = wire.data;
+    let stale = wire.stale;
+    let updatedAt = wire.updatedAt;
+
+    if (input.horizon === "banks") {
+      const banks = await cachedBanks();
+      pool = banks.data;
+      stale = banks.stale;
+      updatedAt = banks.updatedAt;
+    } else if (input.horizon === "daily" || input.horizon === "weekly") {
+      const banks = await cachedBanks().catch(() => null);
+      if (banks) {
+        const seen = new Set(pool.map((i) => i.title.toLowerCase().slice(0, 90)));
+        for (const item of banks.data) {
+          const key = item.title.toLowerCase().slice(0, 90);
+          if (seen.has(key)) continue;
+          seen.add(key);
+          pool.push(item);
+        }
+        stale = stale || banks.stale;
+        updatedAt = Math.max(updatedAt, banks.updatedAt);
+      }
+      const maxAge = input.horizon === "daily" ? 36 * 3600_000 : 8 * 86400_000;
+      const cutoff = Date.now() - maxAge;
+      pool = pool.filter((i) => Date.parse(i.ts) >= cutoff);
+    }
 
     const needle = input.search.trim().toLowerCase();
-    const articles = r.data
+    const articles = pool
       .map((i) => ({
         id: `${i.source}-${i.ts}-${i.title.slice(0, 40)}`,
         title: i.title,
@@ -58,14 +87,15 @@ export const researchRouter = createRouter({
         if (needle && !a.title.toLowerCase().includes(needle)) return false;
         return true;
       })
+      .sort((a, b) => Date.parse(b.ts) - Date.parse(a.ts))
       .slice(0, input.limit);
 
     return {
       articles,
       tags: allTags(),
-      total: r.data.length,
-      stale: r.stale,
-      updatedAt: r.updatedAt,
+      total: pool.length,
+      stale,
+      updatedAt,
     };
   }),
 

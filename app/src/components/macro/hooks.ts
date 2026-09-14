@@ -73,7 +73,7 @@ export function useTicker(intervalMs = 1000): number {
   return now
 }
 
-/** "40d 1h 21m 57s" until `target`, or null once it has passed. */
+/** "40d 01h 00m 00s" until `target`, or null once it has passed. Width-stable. */
 export function formatCountdown(target: number, now: number): string | null {
   const ms = target - now
   if (ms <= 0) return null
@@ -82,7 +82,8 @@ export function formatCountdown(target: number, now: number): string | null {
   const h = Math.floor((s % 86400) / 3600)
   const m = Math.floor((s % 3600) / 60)
   const sec = s % 60
-  return d > 0 ? `${d}d ${h}h ${m}m ${sec}s` : `${h}h ${m}m ${sec}s`
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return d > 0 ? `${pad(d)}d ${pad(h)}h ${pad(m)}m ${pad(sec)}s` : `${pad(h)}h ${pad(m)}m ${pad(sec)}s`
 }
 
 /**
@@ -144,6 +145,22 @@ export function useAnimatedNumber(target: number | undefined, opts: { duration?:
   }, [target, duration])
 
   return display
+}
+
+/**
+ * Drop a persisted indicator that doesn't belong to the newly loaded country
+ * catalogue. Overview cards come first so the chart lands on a headline series
+ * instead of whatever happens to be first in the library.
+ */
+export function resolveCatalogueSelection(
+  selected: string,
+  indicatorIds: string[],
+  overviewIds: string[] = [],
+): string {
+  if (indicatorIds.length === 0) return selected
+  if (indicatorIds.includes(selected)) return selected
+  const fallback = overviewIds.find((id) => indicatorIds.includes(id))
+  return fallback ?? indicatorIds[0]
 }
 
 /**

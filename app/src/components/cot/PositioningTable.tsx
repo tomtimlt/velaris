@@ -103,7 +103,7 @@ export default function PositioningTable({
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full min-w-[980px] border-collapse text-mono-sm">
         <thead className="sticky top-0 z-20 bg-bg-panel">
-          <tr className="border-b border-border">
+          <tr>
             {showClass && (
               <Th k="klass" label="Class" sortKey={sortKey} sortDir={sortDir} onSort={onSort} />
             )}
@@ -144,7 +144,7 @@ export default function PositioningTable({
                 onMouseLeave={() => onHover(null)}
                 onClick={() => onOpen(r.key)}
                 className={cn(
-                  'cursor-pointer border-b border-border/60 transition-colors duration-100',
+                  'cursor-pointer transition-colors duration-100',
                   active ? 'bg-bg-panel-raised' : 'hover:bg-bg-panel-raised/60',
                 )}
               >

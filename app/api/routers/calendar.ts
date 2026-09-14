@@ -18,7 +18,7 @@ export const calendarRouter = createRouter({
     // 15 min: actuals land as releases print, but both upstreams rate-limit.
     // Key is versioned: bump it whenever the cached payload shape changes,
     // otherwise a running process keeps serving the old structure.
-    const r = await cached(cacheKey("calendar:v2", { week: input.week }), 15 * MIN, () =>
+    const r = await cached(cacheKey("calendar:v3", { week: input.week }), 15 * MIN, () =>
       withRetry(() => fetchCalendar(input.week as CalendarWeek), { attempts: 3, baseMs: 800 }),
     );
 

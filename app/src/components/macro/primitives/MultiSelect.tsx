@@ -14,6 +14,7 @@ export interface MultiSelectProps<T extends string = string> {
   width?: number
   contentWidth?: number
   className?: string
+  ghost?: boolean
 }
 
 /**
@@ -29,6 +30,7 @@ export default function MultiSelect<T extends string = string>({
   width,
   contentWidth,
   className,
+  ghost,
 }: MultiSelectProps<T>) {
   const toggle = (v: T) => {
     const next = value.includes(v) ? value.filter((x) => x !== v) : [...value, v]
@@ -79,6 +81,7 @@ export default function MultiSelect<T extends string = string>({
       width={width}
       contentWidth={contentWidth}
       className={className}
+      ghost={ghost}
     >
       {groups.length > 0
         ? groups.map((g) => (

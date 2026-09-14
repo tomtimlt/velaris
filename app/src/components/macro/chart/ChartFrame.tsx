@@ -192,6 +192,9 @@ export default function ChartFrame({
           fill="transparent"
           onMouseMove={hover.onMouseMove}
           onMouseLeave={hover.onMouseLeave}
+          onMouseDown={hover.onMouseDown}
+          onMouseUp={hover.onMouseUp}
+          style={hover.onMouseDown ? { cursor: 'ew-resize' } : undefined}
         />
       )}
     </svg>

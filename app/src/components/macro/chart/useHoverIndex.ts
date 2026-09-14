@@ -8,6 +8,8 @@ export interface HoverState {
   mouseY: number
   onMouseMove: (e: React.MouseEvent<SVGRectElement>) => void
   onMouseLeave: () => void
+  onMouseDown?: (e: React.MouseEvent<SVGRectElement>) => void
+  onMouseUp?: (e: React.MouseEvent<SVGRectElement>) => void
   clear: () => void
 }
 

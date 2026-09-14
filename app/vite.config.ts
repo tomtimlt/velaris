@@ -2,38 +2,48 @@ import devServer from "@hono/vite-dev-server"
 import path from "path"
 const __dirname = import.meta.dirname
 import react from "@vitejs/plugin-react"
+import { loadEnv } from "vite"
 import { defineConfig } from "vitest/config"
 import { inspectAttr } from 'plugin-inspect-react-code'
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [
-    devServer({ entry: "api/boot.ts", exclude: [/^\/(?!api\/).*$/] }),
-    inspectAttr(), react()],
-  server: {
-    port: 3000,
-  },
-  worker: {
-    format: 'es',
-  },
-  resolve: {
-    alias: {
-      "@": path.resolve(__dirname, "./src"),
-    },
-  },
-  envDir: path.resolve(__dirname),
-  build: {
-    outDir: path.resolve(__dirname, "dist/public"),
-    emptyOutDir: true,
-  },
-  test: {
-    environment: "node",
-    // Chart maths lives under src/, so pure front-end modules are covered too.
-    include: [
-      "api/**/*.test.ts",
-      "api/**/*.spec.ts",
-      "src/**/*.test.ts",
-      "src/**/*.spec.ts",
+export default defineConfig(({ mode }) => {
+  const fileEnv = loadEnv(mode, path.resolve(__dirname), "")
+  for (const [key, value] of Object.entries(fileEnv)) {
+    if (process.env[key] === undefined) process.env[key] = value
+  }
+
+  return {
+    plugins: [
+      devServer({ entry: "api/boot.ts", exclude: [/^\/(?!api\/).*$/] }),
+      inspectAttr(),
+      react(),
     ],
-  },
-});
+    server: {
+      port: 3000,
+    },
+    worker: {
+      format: 'es',
+    },
+    resolve: {
+      alias: {
+        "@": path.resolve(__dirname, "./src"),
+      },
+    },
+    envDir: path.resolve(__dirname),
+    build: {
+      outDir: path.resolve(__dirname, "dist/public"),
+      emptyOutDir: true,
+    },
+    test: {
+      environment: "node",
+      // Chart maths lives under src/, so pure front-end modules are covered too.
+      include: [
+        "api/**/*.test.ts",
+        "api/**/*.spec.ts",
+        "src/**/*.test.ts",
+        "src/**/*.spec.ts",
+      ],
+    },
+  }
+})

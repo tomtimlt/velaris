@@ -13,6 +13,15 @@ import Tag from '@/components/macro/primitives/Tag'
 import EmptyState from '@/components/macro/primitives/EmptyState'
 import { cn } from '@/lib/utils'
 
+type Horizon = 'all' | 'daily' | 'weekly' | 'banks'
+
+const HORIZONS: { value: Horizon; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'banks', label: 'Banks' },
+]
+
 type Scope = 'all' | 'urgent'
 
 const SCOPES: { value: Scope; label: string }[] = [
@@ -50,7 +59,7 @@ function ArticleRow({ a, index }: { a: Article; index: number }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: Math.min(index * 0.012, 0.25), ease: 'easeOut' }}
       className={cn(
-        'group relative flex gap-3 border-b border-border/60 px-4 py-2.5 transition-colors duration-100 hover:bg-bg-panel-raised',
+        'group relative flex gap-3 px-4 py-2.5 transition-colors duration-100 hover:bg-bg-panel-raised',
         a.urgent && 'bg-down-dim',
       )}
     >
@@ -87,12 +96,13 @@ function ArticleRow({ a, index }: { a: Article; index: number }) {
 
 export default function ArticleFeed() {
   const [tag, setTag] = useLocalState('macro:research:tag', '')
+  const [horizon, setHorizon] = useLocalState<Horizon>('macro:research:horizon', 'all')
   const [scope, setScope] = useState<Scope>('all')
   const [search, setSearch] = useState('')
   const debounced = useDebounced(search, 250)
 
   const query = trpc.research.articles.useQuery(
-    { tag, search: debounced, urgentOnly: scope === 'urgent', limit: 120 },
+    { tag, search: debounced, urgentOnly: scope === 'urgent', horizon, limit: 120 },
     { refetchInterval: pausedOnError(5 * 60_000) },
   )
 
@@ -121,10 +131,12 @@ export default function ArticleFeed() {
             </div>
           }
           bodyClassName="p-0"
+          bare
           meta={
             <span className="flex items-center gap-2">
+              <SegmentedControl<Horizon> options={HORIZONS} value={horizon} onChange={setHorizon} />
               <SegmentedControl<Scope> options={SCOPES} value={scope} onChange={setScope} />
-              <Select options={tagOptions} value={tag} onChange={setTag} width={150} />
+              <Select options={tagOptions} value={tag} onChange={setTag} width={150} ghost />
             </span>
           }
         >

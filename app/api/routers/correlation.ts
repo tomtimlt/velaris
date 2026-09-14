@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createRouter, publicQuery } from "../middleware";
 import { cached, cacheKey } from "../lib/http";
 import { fetchHistories } from "../lib/history";
-import { ASSETS, assetByKey, rangeToken, WINDOW_DAYS } from "../lib/assets";
+import { assetByKey, rangeToken, WINDOW_DAYS, coreAssets } from "../lib/assets";
 
 const MIN = 60_000;
 
@@ -58,14 +58,14 @@ async function computeCorrelation(baseKey: string, range: string) {
 
   const days = WINDOW_DAYS[range] ?? 90;
   const histories = await fetchHistories(
-    ASSETS.map((a) => a.key),
+    coreAssets().map((a) => a.key),
     rangeToken(days),
     days,
   );
 
   const cutoff = new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10);
   const returns = new Map<string, Map<string, number>>();
-  for (const asset of ASSETS) {
+  for (const asset of coreAssets()) {
     const h = histories[asset.key];
     if (!h) continue;
     const keep = h.dates.map((d, i) => [d, h.closes[i]] as const).filter(([d]) => d >= cutoff);
@@ -83,7 +83,7 @@ async function computeCorrelation(baseKey: string, range: string) {
   if (!baseReturns) throw new Error(`No history for ${baseKey}`);
 
   const rows = [];
-  for (const asset of ASSETS) {
+  for (const asset of coreAssets()) {
     if (asset.key === base.key) continue;
     const other = returns.get(asset.key);
     if (!other) continue;
@@ -115,7 +115,7 @@ async function computeCorrelation(baseKey: string, range: string) {
 
 export const correlationRouter = createRouter({
   assets: publicQuery.query(() => ({
-    assets: ASSETS.map((a) => ({ key: a.key, label: a.label, klass: a.klass })),
+    assets: coreAssets().map((a) => ({ key: a.key, label: a.label, klass: a.klass })),
   })),
 
   matrix: publicQuery.input(Input).query(async ({ input }) => {

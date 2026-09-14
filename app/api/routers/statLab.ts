@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { createRouter, publicQuery } from "../middleware";
 import { cachedHistories } from "../lib/history";
-import { ASSETS, assetOptions, isIntraday, rangeToken, WINDOW_DAYS } from "../lib/assets";
+import { coreAssets, assetOptions, isIntraday, rangeToken, WINDOW_DAYS } from "../lib/assets";
 import { alignByDate, histogram, kurtosis, mean, simpleReturns, skewness, stdev } from "../lib/stats/basic";
 import { adfTest } from "../lib/stats/adf";
 import { acf, ljungBox, pacf } from "../lib/stats/autocorr";
@@ -33,7 +33,7 @@ export const statLabRouter = createRouter({
   summary: publicQuery.input(Input).query(async ({ input }) => {
     const days = WINDOW_DAYS[input.range] ?? 365;
     const intra = isIntraday(input.range);
-    const keys = ASSETS.map((a) => a.key);
+    const keys = coreAssets().map((a) => a.key);
     const r = await cachedHistories(keys, rangeToken(days, intra), days, intra);
     const h = r.data[input.asset];
     if (!h) throw new Error(`No history for ${input.asset}`);

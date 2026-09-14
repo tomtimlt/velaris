@@ -28,7 +28,7 @@ const idOf = (item: { ts: string; title: string }) => `${item.ts}|${item.title}`
 const NEW_FOR_MS = 30_000
 
 /** Live newswire feed. Urgent headlines are highlighted and filterable. */
-export default function SquawkPanel({ className }: { className?: string }) {
+export default function SquawkPanel({ className, bare }: { className?: string; bare?: boolean }) {
   const [filter, setFilter] = useState<Filter>('all')
   const query = trpc.live.squawk.useQuery(undefined, { refetchInterval: pausedOnError(60_000) })
 
@@ -90,6 +90,7 @@ export default function SquawkPanel({ className }: { className?: string }) {
       onRetry={() => query.refetch()}
       className={className}
       bodyClassName="p-0"
+      bare={bare}
     >
       {items.length === 0 ? (
         <EmptyState message="No urgent headlines right now." />
@@ -107,7 +108,7 @@ export default function SquawkPanel({ className }: { className?: string }) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2, delay: Math.min(i * 0.015, 0.3), ease: 'easeOut' }}
               className={cn(
-                'relative flex gap-3 border-b border-border/60 px-4 py-2 transition-colors duration-100 hover:bg-bg-panel-raised',
+                'relative flex gap-3 px-4 py-2 transition-colors duration-100 hover:bg-bg-panel-raised',
                 item.urgent && 'bg-down-dim',
                 isNew && !item.urgent && 'bg-accent-dim',
               )}

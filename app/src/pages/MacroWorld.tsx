@@ -195,14 +195,7 @@ export default function MacroWorld() {
         transition={{ duration: 0.32, ease: EASE }}
         className="flex min-h-[560px] min-w-0 flex-col lg:h-full lg:min-h-0 lg:flex-1"
       >
-        <Panel
-          title="Global View"
-          className="flex-1"
-          bodyClassName="p-0"
-          meta={
-            <span className="text-mono-sm uppercase text-text-secondary">Drag to rotate</span>
-          }
-        >
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <DotGlobe
             markers={MARKETS}
             selected={activeCode}
@@ -211,7 +204,7 @@ export default function MacroWorld() {
               <MarketCard marker={marker} onClose={() => setActiveCode(null)} />
             )}
           />
-        </Panel>
+        </div>
       </motion.div>
 
       {/* popLayout: the exiting panel is pulled out of flow the instant it

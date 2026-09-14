@@ -11,7 +11,7 @@ import { cached, cacheKey } from "../lib/http";
 import { computeTrendMatrix } from "../lib/trend";
 import { computeCotOverview } from "../lib/cotOverview";
 import { fetchCalendar } from "../lib/calendar";
-import { riskFromFx, riskFromYahoo } from "../lib/risk-sentiment";
+import { loadRiskSentiment } from "../lib/risk-sentiment";
 import { biasPrompt, buildBias } from "../lib/bias";
 import { completeLocalLlm, probeLocalLlm } from "../lib/llm";
 import { completeClaude } from "../lib/claude";
@@ -29,19 +29,12 @@ async function loadBoard(now: Date) {
   let riskStale = false;
   let riskAt = 0;
   try {
-    const r = await cached("riskYahoo", MIN, riskFromYahoo);
-    risk = { score: r.data.score, method: "composite", components: r.data.components };
+    const r = await cached("riskSentiment:cnn:v1", 5 * MIN, loadRiskSentiment);
+    risk = { score: r.data.score, method: r.data.method, components: r.data.components };
     riskStale = r.stale;
     riskAt = r.updatedAt;
   } catch {
-    try {
-      const fx = await cached("riskFx", 5 * MIN, riskFromFx);
-      risk = { score: fx.data.score, method: "fx-basket", components: fx.data.components };
-      riskStale = fx.stale;
-      riskAt = fx.updatedAt;
-    } catch {
-      risk = null;
-    }
+    risk = null;
   }
 
   const board = buildBias(

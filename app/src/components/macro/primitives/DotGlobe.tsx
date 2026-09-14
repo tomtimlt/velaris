@@ -17,7 +17,7 @@ const MAX_TILT = 62
 const CLICK_SLOP = 4
 
 /** Hit radius around a marker, in px. */
-const HIT_PX = 15
+const HIT_PX = 28
 
 /**
  * Depth shading steps. Fading each dot individually would mean one canvas
@@ -193,33 +193,39 @@ export default function DotGlobe({
 
         const isSelected = m.id === selectedRef.current
         const isHovered = m.id === hoveredRef.current
-        const color = isSelected ? CHART.accent : CHART.isolate
-        const core = isSelected || isHovered ? 4 : 3
+        const color = isSelected ? CHART.accent : isHovered ? CHART.warn : '#FFC53D'
+        const pulse = 1 + 0.22 * Math.sin(performance.now() / 420)
+        const core = (isSelected || isHovered ? 9 : 7.5) * pulse
 
-        ctx.fillStyle = isSelected ? 'rgba(255,197,61,0.22)' : 'rgba(139,92,246,0.22)'
+        ctx.fillStyle = 'rgba(255,197,61,0.28)'
         ctx.beginPath()
-        ctx.arc(x, y, core * 3, 0, Math.PI * 2)
+        ctx.arc(x, y, core * 2.8, 0, Math.PI * 2)
         ctx.fill()
+
+        ctx.strokeStyle = '#0A0910'
+        ctx.lineWidth = 4
+        ctx.beginPath()
+        ctx.arc(x, y, core, 0, Math.PI * 2)
+        ctx.stroke()
 
         ctx.fillStyle = color
         ctx.beginPath()
         ctx.arc(x, y, core, 0, Math.PI * 2)
         ctx.fill()
 
-        if (isSelected || isHovered) {
-          ctx.strokeStyle = color
-          ctx.lineWidth = 1
-          ctx.beginPath()
-          ctx.arc(x, y, core * 2.4, 0, Math.PI * 2)
-          ctx.stroke()
+        ctx.strokeStyle = '#F8F5FF'
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.arc(x, y, core, 0, Math.PI * 2)
+        ctx.stroke()
 
-          if (!isSelected) {
-            ctx.fillStyle = CHART.marker
-            ctx.font = '600 11px Inter, system-ui, sans-serif'
-            ctx.textBaseline = 'middle'
-            ctx.fillText(m.label, x + core * 3.2, y)
-          }
-        }
+        ctx.fillStyle = '#F8F5FF'
+        ctx.font = `700 ${isSelected || isHovered ? 13 : 12}px Inter, system-ui, sans-serif`
+        ctx.textBaseline = 'middle'
+        ctx.shadowColor = 'rgba(0,0,0,0.85)'
+        ctx.shadowBlur = 6
+        ctx.fillText(m.label, x + core * 2.2, y)
+        ctx.shadowBlur = 0
       }
       projected.current = next
 

@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { createRouter, publicQuery } from "../middleware";
 import { cachedHistories } from "../lib/history";
-import { ASSETS, assetOptions, isIntraday, rangeToken, WINDOW_DAYS, type AssetClass } from "../lib/assets";
+import { coreAssets, assetOptions, isIntraday, rangeToken, WINDOW_DAYS, type AssetClass } from "../lib/assets";
 import { pairSpread, screenPairs, zscoreBacktest, type PairScope } from "../lib/pairs";
 
 const RANGES = ["90D", "1Y", "2Y", "5Y"] as const;
@@ -36,7 +36,7 @@ export const pairsRouter = createRouter({
     const days = WINDOW_DAYS[input.range] ?? 365;
     const intra = isIntraday(input.range);
     const r = await cachedHistories(
-      ASSETS.map((a) => a.key),
+      coreAssets().map((a) => a.key),
       rangeToken(days, intra),
       days,
       intra,
@@ -52,7 +52,7 @@ export const pairsRouter = createRouter({
     const days = WINDOW_DAYS[input.range] ?? 365;
     const intra = isIntraday(input.range);
     const r = await cachedHistories(
-      ASSETS.map((a) => a.key),
+      coreAssets().map((a) => a.key),
       rangeToken(days, intra),
       days,
       intra,

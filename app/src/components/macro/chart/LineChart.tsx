@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { EASE } from '../utils'
@@ -23,6 +23,10 @@ export interface ChartSeries {
    */
   gradient?: boolean
   dashed?: boolean
+  opacity?: number
+  width?: number
+  /** Skip this series in the hover tooltip (faint yearly overlays). */
+  silent?: boolean
 }
 
 export interface LineChartProps {
@@ -56,6 +60,8 @@ export interface LineChartProps {
    * window. Inclusive of both ends; ignored when start >= end.
    */
   band?: { start: number; end: number } | null
+  /** Drag across the plot to pick an inclusive index window. */
+  onBandChange?: (start: number, end: number) => void
   className?: string
 }
 
@@ -85,6 +91,7 @@ export default function LineChart({
   strokeWidth = 1.5,
   tickCount = 4,
   band = null,
+  onBandChange,
   className,
 }: LineChartProps) {
   const [ref, { width, height }] = useMeasure<HTMLDivElement>()
@@ -113,6 +120,42 @@ export default function LineChart({
   const pad: Padding = { ...DEFAULT_PADDING, ...padding }
   const plot = createPlot(width, height, count, domain, pad)
   const hover = useHoverIndex(plot)
+  const dragFrom = useRef<number | null>(null)
+  const [draftBand, setDraftBand] = useState<{ start: number; end: number } | null>(null)
+  const shownBand = draftBand ?? band
+
+  const onPointerDown = onBandChange
+    ? (e: React.MouseEvent<SVGRectElement>) => {
+        const rect = e.currentTarget.getBoundingClientRect()
+        const i = plot.indexAt(e.clientX - rect.left)
+        dragFrom.current = i
+        setDraftBand({ start: i, end: i })
+      }
+    : undefined
+
+  const onPointerMove = (e: React.MouseEvent<SVGRectElement>) => {
+    hover.onMouseMove(e)
+    if (dragFrom.current == null) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const i = plot.indexAt(e.clientX - rect.left)
+    const start = Math.min(dragFrom.current, i)
+    const end = Math.max(dragFrom.current, i)
+    setDraftBand({ start, end })
+  }
+
+  const onPointerUp = () => {
+    if (dragFrom.current == null || !draftBand || !onBandChange) return
+    if (draftBand.end - draftBand.start >= 2) onBandChange(draftBand.start, draftBand.end)
+    dragFrom.current = null
+    setDraftBand(null)
+  }
+
+  const onPointerLeave = () => {
+    hover.onMouseLeave()
+    if (dragFrom.current == null) return
+    dragFrom.current = null
+    setDraftBand(null)
+  }
   const build = variant === 'step' ? stepPath : linePath
   // Gradient ids must be unique per chart: four of these render on one page.
   const uid = useId().replace(/:/g, '')
@@ -123,6 +166,7 @@ export default function LineChart({
     // Selected series only: listing all 28 pairs turned the tooltip into a
     // full-height column of mostly +0.00% rows that hid the three being read.
     return visible
+      .filter((s) => !s.silent)
       .map((s) => ({
         key: s.key,
         color: s.color,
@@ -146,15 +190,25 @@ export default function LineChart({
           maxXLabels={maxXLabels}
           yFormat={yFormat}
           zeroLine={zeroLine}
-          hover={tooltip ? hover : undefined}
+          hover={
+            tooltip || onBandChange
+              ? {
+                  ...hover,
+                  onMouseMove: onPointerMove,
+                  onMouseLeave: onPointerLeave,
+                  onMouseDown: onPointerDown,
+                  onMouseUp: onPointerUp,
+                }
+              : undefined
+          }
         >
           {/* Behind the series, so the shaded window reads as background
               rather than as another plotted value. */}
-          {band && band.end > band.start && (
+          {shownBand && shownBand.end > shownBand.start && (
             <rect
-              x={plot.x(band.start)}
+              x={plot.x(shownBand.start)}
               y={pad.top}
-              width={plot.x(band.end) - plot.x(band.start)}
+              width={plot.x(shownBand.end) - plot.x(shownBand.start)}
               height={plot.plotH}
               fill={CHART.marker}
               fillOpacity={0.09}
@@ -185,7 +239,13 @@ export default function LineChart({
                     // A gradient already carries its own alpha ramp, so it is
                     // drawn at full opacity; a flat wash needs damping.
                     animate={{
-                      opacity: s.gradient ? (dimmed ? 0.3 : 1) : dimmed ? 0.04 : 0.12,
+                      opacity: s.gradient
+                        ? dimmed
+                          ? 0.3
+                          : (s.opacity ?? 1)
+                        : dimmed
+                          ? 0.04
+                          : (s.opacity ?? 0.12) * (s.area && !s.gradient ? 1 : 1),
                     }}
                     transition={{
                       duration: 0.4,
@@ -200,12 +260,12 @@ export default function LineChart({
                   stroke={s.color}
                   className="neon-line"
                   style={{ color: s.color }}
-                  strokeWidth={strokeWidth}
+                  strokeWidth={s.width ?? strokeWidth}
                   strokeLinejoin="miter"
                   strokeLinecap="butt"
                   strokeDasharray={s.dashed ? '4 4' : undefined}
                   initial={reduce ? false : { pathLength: 0, opacity: 1 }}
-                  animate={{ pathLength: 1, opacity: dimmed ? 0.25 : 1 }}
+                  animate={{ pathLength: 1, opacity: dimmed ? 0.25 : (s.opacity ?? 1) }}
                   transition={{
                     pathLength: {
                       duration: 0.8,

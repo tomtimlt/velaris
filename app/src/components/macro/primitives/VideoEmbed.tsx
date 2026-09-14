@@ -1,5 +1,3 @@
-import { useState } from 'react'
-import { Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export interface VideoEmbedProps {
@@ -14,46 +12,25 @@ export interface VideoEmbedProps {
    */
   videoId: string
   title: string
-  /** Render the iframe immediately instead of behind a click-to-play cover. */
-  autoLoad?: boolean
   className?: string
 }
 
 /**
- * Click-to-play YouTube live embed.
+ * YouTube live embed with the native player chrome.
  *
- * The iframe is only mounted after an explicit click: three concurrent live
- * players would otherwise start buffering on page load, and the cover keeps
- * the panel cheap until the user actually wants the stream.
+ * Autoplay is off: the stream only starts when the user hits YouTube's own
+ * play control, so two live players do not start buffering on page load.
  */
-export default function VideoEmbed({
-  videoId,
-  title,
-  autoLoad = false,
-  className,
-}: VideoEmbedProps) {
-  const [playing, setPlaying] = useState(autoLoad)
-
+export default function VideoEmbed({ videoId, title, className }: VideoEmbedProps) {
   return (
     <div className={cn('relative min-h-0 flex-1 bg-bg-app', className)}>
-      {playing ? (
-        <iframe
-          title={title}
-          src={`https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&playsinline=1`}
-          allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
-          allowFullScreen
-          className="absolute inset-0 h-full w-full border-0"
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setPlaying(true)}
-          className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-secondary transition-colors duration-100 hover:bg-bg-panel-raised hover:text-text-primary"
-        >
-          <Play size={20} strokeWidth={1.5} />
-          <span className="text-label-sm">Play {title} live</span>
-        </button>
-      )}
+      <iframe
+        title={title}
+        src={`https://www.youtube.com/embed/${videoId}?autoplay=0&controls=1&playsinline=1&rel=0`}
+        allow="accelerometer; autoplay; encrypted-media; picture-in-picture"
+        allowFullScreen
+        className="absolute inset-0 h-full w-full border-0"
+      />
     </div>
   )
 }

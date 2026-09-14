@@ -10,6 +10,7 @@ import { ASSETS, type Asset } from "./assets";
 import { COT_CATALOG, deriveUsdSeries, fetchCotHistory, type CotPoint, type CotSeries } from "./cot";
 import { fetchHistories } from "./history";
 import { percentileOf } from "./microstructure";
+import { fetchCommunityOutlook, historyOf, lookupSymbol, retailZ, type OutlookBook } from "./myfxbook";
 import { mean } from "./stats/basic";
 
 export { mean };
@@ -90,7 +91,7 @@ const SAFE_FX = new Set(["USDCHF", "USDJPY"]);
 
 const CAT_BLURB: Record<CategoryId, string> = {
   MACRO: "Trend structure and relative currency impulse from price.",
-  POS: "Speculative non-commercial positioning (CFTC).",
+  POS: "Retail community positioning (MyFXBook), else CFTC non-commercial.",
   RISK: "Own realised-vol regime — stretched vol leans defensive.",
   FLOW: "Short-horizon impulse and its acceleration.",
 };
@@ -251,6 +252,19 @@ function buildCategory(
   };
 }
 
+function retailPos(
+  outlook: OutlookBook | null,
+  key: string,
+): { longPct: number; z: number; series: number[] } | null {
+  if (!outlook) return null;
+  const row = lookupSymbol(outlook, key);
+  if (!row) return null;
+  const series = historyOf(outlook.history, key).map((p) => p.longPct);
+  const longPct = row.longPct;
+  const z = series.length >= 8 ? zOf(series, longPct) : retailZ(longPct);
+  return { longPct, z, series: series.length > 0 ? series : [longPct] };
+}
+
 function cotBias(cot: Map<string, CotSeries>, key: string, date: string): number | null {
   const direct = cot.get(key);
   if (direct) {
@@ -279,10 +293,12 @@ function isRiskOff(row: { key: string; klass: TrendClass }): boolean {
 }
 
 export async function computeTrendMatrix(): Promise<TrendMatrix> {
-  const keys = ASSETS.map((a) => a.key);
-  const [histories, cotRaw] = await Promise.all([
+  const universe = ASSETS.filter((a) => !a.extra);
+  const keys = universe.map((a) => a.key);
+  const [histories, cotRaw, outlook] = await Promise.all([
     fetchHistories(keys, "1y", 400),
     fetchCotHistory(Object.keys(COT_CATALOG), 60).catch(() => [] as CotSeries[]),
+    fetchCommunityOutlook().catch(() => null),
   ]);
   const usd = deriveUsdSeries(cotRaw);
   const cot = new Map<string, CotSeries>();
@@ -291,7 +307,7 @@ export async function computeTrendMatrix(): Promise<TrendMatrix> {
 
   const rows: TrendRow[] = [];
 
-  for (const asset of ASSETS) {
+  for (const asset of universe) {
     const h = histories[asset.key];
     if (!h || h.closes.length < 80) continue;
     const { closes, dates } = h;
@@ -336,8 +352,15 @@ export async function computeTrendMatrix(): Promise<TrendMatrix> {
     }
 
     const posFactors: TrendFactor[] = [];
-    const curPos = cotBias(cot, asset.key, date);
-    if (curPos != null && posHist.length >= 8) {
+    const retail = retailPos(outlook, asset.key);
+    const curPos = retail?.longPct ?? cotBias(cot, asset.key, date);
+    if (retail) {
+      posFactors.push(
+        factor("myfxbook", "Retail Position", retail.z, retail.series, retail.longPct, [
+          "MyFXBook long %",
+        ]),
+      );
+    } else if (curPos != null && posHist.length >= 8) {
       const z = zOf(posHist, curPos);
       posFactors.push(
         factor("cot", "COT Position", z, posHist, curPos, [
@@ -384,7 +407,11 @@ export async function computeTrendMatrix(): Promise<TrendMatrix> {
       if (t != null) macroParts.push(scoreFromZ(zOf(r60, t)));
       if (m != null) macroParts.push(scoreFromZ(zOf(r20, m)));
       const macro = macroParts.length ? mean(macroParts) : null;
-      const pos = p != null && posHist.length >= 8 ? scoreFromZ(zOf(posHist, p)) : null;
+      const pos = retail
+        ? scoreFromZ(retail.z)
+        : p != null && posHist.length >= 8
+          ? scoreFromZ(zOf(posHist, p))
+          : null;
       const risk =
         v != null && vols.length >= 8
           ? scoreFromZ((isRiskOff({ key: asset.key, klass }) ? 1 : -1) * zOf(vols, v))

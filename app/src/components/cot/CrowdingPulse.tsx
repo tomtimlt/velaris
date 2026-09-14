@@ -17,7 +17,7 @@ export default function CrowdingPulse({ classes, expanded, onExpand }: CrowdingP
     <div className="min-h-0 flex-1 overflow-auto">
       <table className="w-full border-collapse text-mono-sm">
         <thead className="sticky top-0 z-10 bg-bg-panel">
-          <tr className="border-b border-border text-section-label text-text-secondary">
+          <tr className="text-section-label text-text-secondary">
             <th className="px-3 py-1.5 text-left font-semibold">Class</th>
             <th className="px-3 py-1.5 text-left font-semibold">Risk</th>
             <th className="px-3 py-1.5 text-left font-semibold">Net bias</th>
@@ -32,7 +32,7 @@ export default function CrowdingPulse({ classes, expanded, onExpand }: CrowdingP
                 key={c.klass}
                 onClick={() => onExpand(c.klass)}
                 className={cn(
-                  'cursor-pointer border-b border-border/60 transition-colors duration-100',
+                  'cursor-pointer transition-colors duration-100',
                   active ? 'bg-bg-panel-raised' : 'hover:bg-bg-panel-raised/60',
                 )}
               >

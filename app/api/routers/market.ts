@@ -13,7 +13,7 @@ import {
   type G10Currency,
 } from "../lib/providers";
 import { MACRO_DRIVERS, MACRO_SCENARIOS, EDITORIAL_UPDATED_AT } from "../lib/editorial";
-import { riskFromFx, riskFromYahoo, riskSparkline } from "../lib/risk-sentiment";
+import { loadRiskSentiment } from "../lib/risk-sentiment";
 
 const MIN = 60_000;
 
@@ -219,30 +219,10 @@ export const marketRouter = createRouter({
     return { ...r.data, stale: r.stale, updatedAt: r.updatedAt };
   }),
 
-  /** Risk sentiment 0-100 + components + 30d sparkline. */
+  /** CNN Fear & Greed 0-100 + components + 30d sparkline. */
   riskSentiment: publicQuery.query(async () => {
-    const spark = await cached("riskSpark", 15 * MIN, riskSparkline);
-    try {
-      const r = await cached("riskYahoo", MIN, riskFromYahoo);
-      return {
-        score: r.data.score,
-        components: r.data.components,
-        spark: spark.data,
-        method: "composite" as const,
-        stale: r.stale || spark.stale,
-        updatedAt: r.updatedAt,
-      };
-    } catch {
-      const fx = await cached("riskFx", 5 * MIN, riskFromFx);
-      return {
-        score: fx.data.score,
-        components: fx.data.components,
-        spark: spark.data,
-        method: "fx-basket" as const,
-        stale: fx.stale || spark.stale,
-        updatedAt: fx.updatedAt,
-      };
-    }
+    const r = await cached("riskSentiment:cnn:v1", 5 * MIN, loadRiskSentiment);
+    return { ...r.data, stale: r.stale, updatedAt: r.updatedAt };
   }),
 
   /** Editorial macro drivers + scenarios. */

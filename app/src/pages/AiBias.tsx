@@ -45,7 +45,7 @@ type BiasRow = {
 }
 
 /**
- * Directional scorecard from trend, COT, risk sentiment and the calendar.
+ * Directional scorecard from trend, positioning, risk sentiment and the calendar.
  * Narration is optional and never blocks the board.
  */
 export default function AiBias() {
@@ -138,12 +138,14 @@ export default function AiBias() {
               }}
               width={132}
               contentWidth={220}
+              ghost
             />
           }
           {...shared}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
           bodyClassName="p-0"
+          bare
         >
           <DataTable
             columns={columns}
@@ -155,9 +157,9 @@ export default function AiBias() {
             }}
             expandedKeys={open}
             renderDetail={(r) => (
-              <div className="grid grid-cols-1 gap-px bg-border sm:grid-cols-2 lg:grid-cols-5">
+              <div className="grid grid-cols-1 gap-2 bg-bg-app p-2 sm:grid-cols-2 lg:grid-cols-5">
                 {r.contributions.map((c) => (
-                  <div key={c.id} className="bg-bg-panel px-3 py-2">
+                  <div key={c.id} className="bg-bg-panel-raised px-3 py-2">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-section-label uppercase text-text-secondary">{c.id}</span>
                       <span className={cn('tnum text-value-sm', c.score == null ? 'text-text-muted' : c.score > 0 ? 'text-up' : c.score < 0 ? 'text-down' : 'text-text-primary')}>
@@ -177,11 +179,11 @@ export default function AiBias() {
 
       <GridCell index={1} span="col-span-12 lg:col-span-4" minH="min-h-[480px]">
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <Panel title={focusRow ? `${focusRow.key} · ${stance(focusRow.score)}` : 'Focus'} {...shared} skeleton={<Skeleton className="h-24 w-full" />} className="shrink-0" bodyClassName="p-0">
+          <Panel title={focusRow ? `${focusRow.key} · ${stance(focusRow.score)}` : 'Focus'} {...shared} skeleton={<Skeleton className="h-24 w-full" />} className="shrink-0" bodyClassName="p-0" bare>
             {focusRow ? (
-              <div className="grid grid-cols-2 divide-x divide-y divide-border">
-                <StatCell label="Score" value={signed(focusRow.score)} tone={tone(focusRow.score)} />
-                <StatCell label="Confidence" value={`${focusRow.confidence}%`} />
+              <div className="grid grid-cols-2 gap-3 px-3 py-2">
+                <StatCell className="px-0" label="Score" value={signed(focusRow.score)} tone={tone(focusRow.score)} />
+                <StatCell className="px-0" label="Confidence" value={`${focusRow.confidence}%`} />
               </div>
             ) : (
               <EmptyState message="Select an asset" />
@@ -203,9 +205,10 @@ export default function AiBias() {
             loading={narrative.isLoading}
             skeleton={<Skeleton className="h-24 w-full" />}
             className="min-h-0 flex-1"
+            bare
           >
             {shownText ? (
-              <div className="rounded-lg border border-border p-3 text-body leading-[20px] text-text-primary">
+              <div className="rounded-lg bg-bg-input/40 p-3 text-body leading-[20px] text-text-primary">
                 {shownText}
                 {shownModel && <div className="mt-2 text-mono-sm text-text-muted">{shownModel}</div>}
               </div>

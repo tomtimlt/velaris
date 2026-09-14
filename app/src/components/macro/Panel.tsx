@@ -16,6 +16,8 @@ interface PanelProps {
   onRetry?: () => void
   className?: string
   bodyClassName?: string
+  /** No card border/background — header and content only. */
+  bare?: boolean
   children: ReactNode
 }
 
@@ -33,17 +35,24 @@ export default function Panel({
   onRetry,
   className,
   bodyClassName,
+  bare = false,
   children,
 }: PanelProps) {
   const updated = formatUpdated(updatedAt)
   return (
     <section
       className={cn(
-        'ui-card flex min-h-0 flex-col',
+        'flex min-h-0 flex-col',
+        !bare && 'ui-card',
         className,
       )}
     >
-      <header className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-4 py-2">
+      <header
+        className={cn(
+          'flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2',
+          !bare && 'border-b border-border',
+        )}
+      >
         <h2 className="ui-panel-title shrink-0 whitespace-nowrap">
           {title}
         </h2>

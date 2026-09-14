@@ -166,6 +166,7 @@ export default function MacroScenarios({ className }: { className?: string }) {
       error={query.isError && !query.data}
       onRetry={() => query.refetch()}
       className={className}
+      bare
     >
       <div className="flex flex-col gap-5">
         {scenarios?.map((s, i) => (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backtestWindow, dayIndex } from "./seasonalWindow";
+import { backtestWindow, dateOfDayIndex, dayIndex } from "./seasonalWindow";
 
 /** Daily bars for one calendar month across several years. */
 function series(years: number[], month: string, closesPerYear: number[][]) {
@@ -22,6 +22,18 @@ describe("dayIndex", () => {
 
   it("clamps inside the year", () => {
     expect(dayIndex(12, 31)).toBeLessThanOrEqual(364);
+  });
+
+  it("round-trips through dateOfDayIndex", () => {
+    for (const [month, day] of [
+      [1, 1],
+      [8, 1],
+      [8, 30],
+      [12, 31],
+    ] as const) {
+      const idx = dayIndex(month, day);
+      expect(dateOfDayIndex(idx)).toEqual({ month, day });
+    }
   });
 });
 

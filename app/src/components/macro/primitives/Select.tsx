@@ -1,5 +1,7 @@
 import { Check } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import Dropdown, { DropdownItem, DropdownLabel } from './Dropdown'
+import SearchInput from './SearchInput'
 
 export interface SelectOption<T extends string = string> {
   value: T
@@ -22,6 +24,8 @@ export interface SelectProps<T extends string = string> {
   contentWidth?: number
   disabled?: boolean
   className?: string
+  ghost?: boolean
+  searchable?: boolean
 }
 
 /** Single-choice dropdown. */
@@ -34,9 +38,23 @@ export default function Select<T extends string = string>({
   contentWidth,
   disabled,
   className,
+  ghost,
+  searchable,
 }: SelectProps<T>) {
+  const [query, setQuery] = useState('')
   const current = options.find((o) => o.value === value)
-  const groups = [...new Set(options.map((o) => o.group).filter(Boolean))] as string[]
+  const needle = query.trim().toLowerCase()
+  const filtered = useMemo(
+    () =>
+      needle
+        ? options.filter(
+            (o) =>
+              o.label.toLowerCase().includes(needle) || o.value.toLowerCase().includes(needle),
+          )
+        : options,
+    [options, needle],
+  )
+  const groups = [...new Set(filtered.map((o) => o.group).filter(Boolean))] as string[]
 
   const renderOption = (opt: SelectOption<T>) => (
     <DropdownItem
@@ -58,15 +76,26 @@ export default function Select<T extends string = string>({
       contentWidth={contentWidth}
       disabled={disabled}
       className={className}
+      ghost={ghost}
+      onOpenChange={(open) => {
+        if (!open) setQuery('')
+      }}
     >
-      {groups.length > 0
+      {searchable && (
+        <div className="px-2 pb-1 pt-1" onClick={(e) => e.stopPropagation()}>
+          <SearchInput value={query} onChange={setQuery} placeholder="Search" autoFocus />
+        </div>
+      )}
+      {filtered.length === 0 ? (
+        <div className="px-3 py-2 text-label-sm text-text-muted">No match</div>
+      ) : groups.length > 0
         ? groups.map((g) => (
             <div key={g}>
               <DropdownLabel>{g}</DropdownLabel>
-              {options.filter((o) => o.group === g).map(renderOption)}
+              {filtered.filter((o) => o.group === g).map(renderOption)}
             </div>
           ))
-        : options.map(renderOption)}
+        : filtered.map(renderOption)}
     </Dropdown>
   )
 }

@@ -126,6 +126,7 @@ export default function MacroDrivers({ className }: { className?: string }) {
       error={query.isError && !query.data}
       onRetry={() => query.refetch()}
       className={className}
+      bare
     >
       <div className="flex flex-col gap-4">
         {drivers?.map((driver, i) => <DriverBlock key={driver.id} driver={driver} index={i} />)}

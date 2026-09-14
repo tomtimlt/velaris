@@ -41,7 +41,7 @@ function MarketCard({ market, index }: { market: Market; index: number }) {
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: Math.min(index * 0.05, 0.4), ease: 'easeOut' }}
-      className="ui-card flex flex-col p-3 transition-colors duration-150 hover:border-border-strong"
+      className="flex flex-col bg-bg-input/40 p-3 transition-colors duration-150 hover:bg-bg-input/70"
     >
       <div className="flex items-start justify-between gap-3">
         <span className="line-clamp-2 min-w-0 flex-1 text-body text-text-primary">
@@ -72,7 +72,7 @@ function MarketCard({ market, index }: { market: Market; index: number }) {
         )}
       </div>
 
-      <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
+      <div className="mt-2 flex items-center justify-between pt-2">
         <span className="text-mono-sm uppercase text-text-secondary">
           {market.history.length > 1 ? '30d change' : '24h change'}
         </span>
@@ -109,7 +109,7 @@ export default function PolymarketRadar() {
     <div className="grid grid-cols-12 gap-3 lg:h-full">
       <GridCell index={0} span="col-span-12" minH="min-h-[560px]">
         <Panel
-          title="Prediction Radar"
+          title="Polymarket Radar"
           meta={meta}
           updatedAt={query.data?.updatedAt}
           stale={query.data?.stale}
@@ -118,6 +118,7 @@ export default function PolymarketRadar() {
           error={query.isError && !query.data}
           onRetry={() => query.refetch()}
           className="flex-1"
+          bare
         >
           {markets.length === 0 ? (
             <EmptyState message="No macro markets available right now." />

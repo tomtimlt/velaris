@@ -45,6 +45,8 @@ export const COT_CATALOG: Record<string, CotContractMeta> = {
   AUD: { cftc: "AUSTRALIAN DOLLAR - CHICAGO MERCANTILE EXCHANGE", klass: "forex", label: "Australian Dollar" },
   NZD: { cftc: "NZ DOLLAR - CHICAGO MERCANTILE EXCHANGE", klass: "forex", label: "NZ Dollar" },
   MXN: { cftc: "MEXICAN PESO - CHICAGO MERCANTILE EXCHANGE", klass: "forex", label: "Mexican Peso" },
+  BRL: { cftc: "BRAZILIAN REAL - CHICAGO MERCANTILE EXCHANGE", klass: "forex", label: "Brazilian Real" },
+  ZAR: { cftc: "SO AFRICAN RAND - CHICAGO MERCANTILE EXCHANGE", klass: "forex", label: "SA Rand" },
   GOLD: { cftc: "GOLD - COMMODITY EXCHANGE INC.", klass: "metals", label: "Gold" },
   SILVER: { cftc: "SILVER - COMMODITY EXCHANGE INC.", klass: "metals", label: "Silver" },
   COPPER: { cftc: "COPPER- #1 - COMMODITY EXCHANGE INC.", klass: "metals", label: "Copper" },

@@ -18,28 +18,35 @@ function dataDir() {
 }
 
 export function jsonStore<T extends object>(filename: string, seed: () => T) {
-  const file = join(dataDir(), filename);
+  const file = () => join(dataDir(), filename);
   let cache: T | null = null;
+  let cachePath: string | null = null;
   let queue: Promise<unknown> = Promise.resolve();
 
   async function load(): Promise<T> {
-    if (cache) return cache;
+    const path = file();
+    if (cache && cachePath === path) return cache;
     try {
-      const raw = await readFile(file, "utf8");
+      const raw = await readFile(path, "utf8");
       cache = { ...seed(), ...(JSON.parse(raw) as Partial<T>) };
+      cachePath = path;
     } catch {
       // Missing or unreadable file is the empty state, not an error: a
       // fresh install has nothing saved yet.
       cache = seed();
+      cachePath = path;
     }
     return cache;
   }
 
   async function persist(state: T): Promise<void> {
-    await mkdir(dirname(file), { recursive: true });
-    const tmp = `${file}.${process.pid}.tmp`;
+    const path = file();
+    await mkdir(dirname(path), { recursive: true });
+    const tmp = `${path}.${process.pid}.tmp`;
     await writeFile(tmp, JSON.stringify(state, null, 2), "utf8");
-    await rename(tmp, file);
+    await rename(tmp, path);
+    cache = state;
+    cachePath = path;
   }
 
   /** Runs `fn` against the state and persists it, unless `fn` throws. */

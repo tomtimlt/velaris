@@ -130,6 +130,26 @@ async function computeSeasonality(assetKey: string, years: number) {
     };
   });
 
+  const yearly = [...byYear.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .slice(-8)
+    .map(([year, { idx, ret }]) => {
+      const values = Array.from({ length: 365 }, () => null as number | null);
+      let cum = 0;
+      for (let i = 0; i < idx.length; i++) {
+        cum += ret[i];
+        values[idx[i]] = 100 + cum;
+      }
+      let last = 100;
+      return {
+        year,
+        values: values.map((v) => {
+          if (v != null) last = v;
+          return last;
+        }),
+      };
+    });
+
   // --- Annual performance ---
   const annual = [...byYear.entries()]
     .sort((a, b) => a[0] - b[0])
@@ -167,6 +187,7 @@ async function computeSeasonality(assetKey: string, years: number) {
     label: asset.label,
     years,
     path,
+    yearly,
     annual,
     monthly,
     weekday,
@@ -178,11 +199,15 @@ async function computeSeasonality(assetKey: string, years: number) {
 
 export const seasonalityRouter = createRouter({
   assets: publicQuery.query(() => ({
-    assets: ASSETS.map((a) => ({ key: a.key, label: a.label, klass: a.klass })),
+    assets: ASSETS.filter((a) => a.bucket !== "stock").map((a) => ({
+      key: a.key,
+      label: a.label,
+      klass: a.klass,
+    })),
   })),
 
   profile: publicQuery.input(Input).query(async ({ input }) => {
-    const r = await cached(cacheKey("seasonality", input), 6 * 60 * MIN, () =>
+    const r = await cached(cacheKey("seasonality:v2", input), 6 * 60 * MIN, () =>
       computeSeasonality(input.asset, Number(input.years)),
     );
     return { ...r.data, stale: r.stale, updatedAt: r.updatedAt };

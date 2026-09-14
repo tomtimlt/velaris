@@ -25,6 +25,7 @@ import {
   BellElectric,
   Sparkles,
 } from 'lucide-react'
+import { isBetaTest } from '@/lib/beta'
 
 export interface NavItem {
   path: string
@@ -37,7 +38,7 @@ export interface NavSection {
   items: NavItem[]
 }
 
-export const NAV_SECTIONS: NavSection[] = [
+const ALL_NAV_SECTIONS: NavSection[] = [
   {
     title: 'COMMAND',
     items: [
@@ -67,7 +68,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { path: '/dmx', label: 'DMX', icon: CircleGauge },
       { path: '/cot', label: 'COT', icon: ListChecks },
       { path: '/risk', label: 'Risk', icon: ShieldQuestion },
-      { path: '/polymarket-radar', label: 'Prediction Radar', icon: Crosshair },
+      { path: '/polymarket-radar', label: 'Polymarket Radar', icon: Crosshair },
     ],
   },
   {
@@ -88,6 +89,15 @@ export const NAV_SECTIONS: NavSection[] = [
     ],
   },
 ]
+
+const BETA_HIDDEN = new Set(['/ai-bias'])
+
+export const NAV_SECTIONS: NavSection[] = isBetaTest
+  ? ALL_NAV_SECTIONS.map((section) => ({
+      ...section,
+      items: section.items.filter((item) => !BETA_HIDDEN.has(item.path)),
+    })).filter((section) => section.items.length > 0)
+  : ALL_NAV_SECTIONS
 
 export const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items)
 

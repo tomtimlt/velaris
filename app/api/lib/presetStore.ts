@@ -16,11 +16,11 @@ export type StoredPreset = {
 
 type State = { presets: StoredPreset[] };
 
-function makeId(): string {
+export function makePresetId(): string {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function blankPreset(): StoredPreset {
+export function blankPreset(): StoredPreset {
   return { id: "default", name: "Default", hiddenPaths: [], createdAt: new Date().toISOString() };
 }
 
@@ -43,7 +43,7 @@ export async function listPresets(): Promise<StoredPreset[]> {
 export async function createPreset(name: string, hiddenPaths: string[]): Promise<StoredPreset> {
   return store.mutate((s) => {
     const preset: StoredPreset = {
-      id: makeId(),
+      id: makePresetId(),
       name,
       hiddenPaths,
       createdAt: new Date().toISOString(),

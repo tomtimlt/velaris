@@ -19,6 +19,8 @@ type Row = {
 };
 
 export const WB_INFLATION = "FP.CPI.TOTL.ZG";
+/** CPI index (2010 = 100) — use when a YoY transform will be applied locally. */
+export const WB_CPI_INDEX = "FP.CPI.TOTL";
 export const WB_UNEMPLOYMENT = "SL.UEM.TOTL.ZS";
 export const WB_GDP_GROWTH = "NY.GDP.MKTP.KD.ZG";
 export const WB_DEBT = "GC.DOD.TOTL.GD.ZS";
@@ -44,6 +46,31 @@ export const WB_COUNTRIES: Record<string, string> = {
   AU: "AU",
   NZ: "NZ",
 };
+
+/** Full annual history, oldest first. Throws when the Bank has no observations. */
+export async function fetchWorldBankSeries(
+  country: string,
+  indicator: string,
+): Promise<WorldBankPoint[]> {
+  const raw = await fetchJson<[unknown, Row[] | null]>(
+    `https://api.worldbank.org/v2/country/${country}/indicator/${indicator}?format=json&per_page=80`,
+    { timeoutMs: 15000 },
+  );
+  const points = (raw?.[1] ?? [])
+    .filter(
+      (r): r is Row & { date: string; value: number } =>
+        r?.date != null && typeof r.value === "number",
+    )
+    .map((r) => ({
+      date: r.date.length === 4 ? `${r.date}-01-01` : r.date,
+      value: r.value,
+    }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (points.length === 0) {
+    throw new Error(`World Bank: no observations for ${country}/${indicator}`);
+  }
+  return points;
+}
 
 /** Most recent non-null annual observation for an indicator. */
 export async function fetchWorldBankLatest(

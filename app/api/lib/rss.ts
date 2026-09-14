@@ -137,6 +137,17 @@ export const TICKER_FEEDS: FeedSpec[] = [
   { url: "https://feeds.content.dowjones.io/public/rss/mw_topstories", source: "MarketWatch" },
 ];
 
+/** Central-bank and IFI press — the Articles "Banks" tab. */
+export const BANK_FEEDS: FeedSpec[] = [
+  { url: "https://www.federalreserve.gov/feeds/press_all.xml", source: "Fed" },
+  { url: "https://www.ecb.europa.eu/rss/press.html", source: "ECB" },
+  { url: "https://www.bankofengland.co.uk/rss/news", source: "BoE" },
+  { url: "https://www.bis.org/doclist/all_pressrels.rss", source: "BIS" },
+  { url: "https://www.imf.org/en/News/Rss?language=eng", source: "IMF" },
+  { url: "https://www.rba.gov.au/rss/rss-cb-media-releases.xml", source: "RBA" },
+  { url: "https://www.bankofcanada.ca/content/feed/?post_type=press", source: "BoC" },
+];
+
 /** World desks — denser country coverage than the FX squawk alone. */
 export const WORLD_FEEDS: FeedSpec[] = [
   { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC World" },

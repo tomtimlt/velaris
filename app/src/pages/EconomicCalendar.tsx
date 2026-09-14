@@ -30,6 +30,9 @@ type EventRow = {
   previous: string | null
   period: string | null
   surprise: number | null
+  forecastLow: string | null
+  forecastHigh: string | null
+  shock: number | null
   comment: string | null
   source: string | null
   sourceUrl: string | null
@@ -61,7 +64,7 @@ const SEISMO: Record<number, string> = {
   3: 'M0 8h4l1.5 5 2-10.5 2 8.5 2-6 1.5 3.5h3.5l1.5 6 2-12 2 9.5 2-5.5 1.5 2.5H36',
 }
 const SEISMO_COLOR: Record<number, string> = {
-  1: 'rgb(var(--text-disabled))',
+  1: 'rgb(var(--up))',
   2: 'rgb(var(--warn))',
   3: 'rgb(var(--down))',
 }
@@ -202,10 +205,9 @@ function CalendarSkeleton() {
 }
 
 /**
- * Scheduled macro releases with actual / forecast / previous.
- *
- * Analyst high-low ranges are not published by any key-less source, so the
- * beat/miss marker on the actual carries that information instead.
+ * Scheduled macro releases with actual / forecast / previous, plus the
+ * survey range when we can estimate it. A print inside that band is not a
+ * shock even if it missed the point forecast.
  */
 export default function EconomicCalendar() {
   const [week, setWeek] = useLocalState<Week>('macro:calendar:week', 'thisweek')
@@ -223,22 +225,19 @@ export default function EconomicCalendar() {
 
   const allCurrencies = query.data?.currencies ?? []
   const selectedCurrencies = currencies ?? allCurrencies
+  const todayKey = dayKey(zone, new Date(now).toISOString())
 
   const rows = useMemo(() => {
     const events = (query.data?.events ?? []) as EventRow[]
-    /**
-     * The day filter compares against the *displayed* date rather than the
-     * UTC one: at 00:30 in Paris it is still yesterday in UTC, and "today"
-     * has to mean the day the reader is looking at. Filtering here also
-     * reuses the already-cached week instead of asking two rate-limited
-     * feeds for a single day.
-     */
-    // Reads the ticking clock rather than Date.now(), so the selection rolls
-    // over at midnight on its own instead of holding yesterday until reload.
     const target =
       day === 'all'
         ? null
-        : dayKey(zone, new Date(now + (day === 'tomorrow' ? 86400_000 : 0)).toISOString())
+        : day === 'today'
+          ? todayKey
+          : (() => {
+              const [y, m, d] = todayKey.split('-').map(Number)
+              return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10)
+            })()
 
     return events.filter(
       (e) =>
@@ -246,7 +245,7 @@ export default function EconomicCalendar() {
         (selectedCurrencies.length === 0 || selectedCurrencies.includes(e.country)) &&
         (target === null || dayKey(zone, e.date) === target),
     )
-  }, [query.data, impacts, selectedCurrencies, day, zone, now])
+  }, [query.data, impacts, selectedCurrencies, day, zone, todayKey])
 
   /**
    * The next release is the row that matters most on a live desk, so it is
@@ -327,21 +326,24 @@ export default function EconomicCalendar() {
       align: 'right',
       width: 'w-28',
       cell: (r) => {
-        const dir = surpriseDir(r.surprise)
+        const dir = surpriseDir(r.shock)
+        const inRangeMiss = r.shock === 0 && r.surprise != null && r.surprise !== 0
         return r.actual ? (
           <span
             className={cn(
               'inline-flex items-center gap-1.5 tnum font-semibold',
-              r.surprise === 1 ? 'text-up' : r.surprise === -1 ? 'text-down' : 'text-text-primary',
+              r.shock === 1 ? 'text-up' : r.shock === -1 ? 'text-down' : 'text-text-primary',
             )}
             title={
-              dir === 'up'
-                ? 'Beat forecast'
-                : dir === 'down'
-                  ? 'Missed forecast'
-                  : dir === 'flat'
-                    ? 'In line with forecast'
-                    : undefined
+              inRangeMiss
+                ? 'Missed the point forecast but inside the survey range'
+                : dir === 'up'
+                  ? 'Above the survey high'
+                  : dir === 'down'
+                    ? 'Below the survey low'
+                    : dir === 'flat'
+                      ? 'Inside the expected range'
+                      : undefined
             }
           >
             {dir && <ArrowMark dir={dir} size={11} />}
@@ -361,6 +363,24 @@ export default function EconomicCalendar() {
       cell: (r) => <span className="tnum text-text-secondary">{r.forecast ?? '—'}</span>,
     },
     {
+      key: 'range',
+      header: 'Range',
+      align: 'right',
+      width: 'w-32',
+      hideOnMobile: true,
+      cell: (r) =>
+        r.forecastLow && r.forecastHigh ? (
+          <span
+            className="tnum text-text-secondary"
+            title="Estimated survey range around consensus. Inside the band is not shocking."
+          >
+            {r.forecastLow}–{r.forecastHigh}
+          </span>
+        ) : (
+          <span className="text-text-muted">—</span>
+        ),
+    },
+    {
       key: 'previous',
       header: 'Previous',
       align: 'right',
@@ -373,41 +393,22 @@ export default function EconomicCalendar() {
   const countdown = next ? formatCountdown(Date.parse(next.date), now) : null
 
   const meta = (
-    <span className="flex items-center gap-2">
-      {countdown && (
-        <span className="hidden items-center gap-1.5 lg:flex">
-          <span className="relative flex h-1.5 w-1.5 shrink-0">
-            <span className="absolute inset-0 animate-pulse-dot rounded-full bg-warn" />
-            <span className="relative block h-1.5 w-1.5 rounded-full bg-warn" />
-          </span>
-          <span className="text-section-label uppercase text-text-secondary">Next</span>
-          <Tag tone={next?.impact === 'High' ? 'down' : 'neutral'}>{next?.country}</Tag>
-          <span className="max-w-[180px] truncate text-mono-sm text-text-primary">
-            {next?.title}
-          </span>
-          <motion.span
-            animate={reduce ? undefined : { opacity: [1, 0.45, 1] }}
-            transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
-            className="tnum text-mono-sm font-semibold text-warn"
-          >
-            {countdown}
-          </motion.span>
-        </span>
-      )}
+    <span className="flex flex-nowrap items-center gap-2">
       {query.data?.source === 'forexfactory' && (
         <Tag tone="warn" title="Fallback source — it publishes no released values">
           No actuals
         </Tag>
       )}
-      <Select options={WEEKS} value={week} onChange={setWeek} width={116} />
-      <Select options={DAYS} value={day} onChange={setDay} width={116} />
-      <Select options={ZONES} value={zone} onChange={setZone} width={104} />
+      <Select options={WEEKS} value={week} onChange={setWeek} width={116} ghost />
+      <Select options={DAYS} value={day} onChange={setDay} width={116} ghost />
+      <Select options={ZONES} value={zone} onChange={setZone} width={104} ghost />
       <MultiSelect
         options={IMPACTS.map((i) => ({ value: i, label: i }))}
         value={impacts}
         onChange={setImpacts}
         noun="IMPACT"
         width={116}
+        ghost
       />
       {allCurrencies.length > 0 && (
         <MultiSelect
@@ -416,6 +417,7 @@ export default function EconomicCalendar() {
           onChange={setCurrencies}
           noun="CCY"
           width={116}
+          ghost
         />
       )}
     </span>
@@ -435,7 +437,28 @@ export default function EconomicCalendar() {
           onRetry={() => query.refetch()}
           className="flex-1"
           bodyClassName="p-0"
+          bare
         >
+          {next && (
+            <div className="flex h-8 shrink-0 items-center gap-2 overflow-hidden border-b border-border px-4">
+              <span className="relative flex h-1.5 w-1.5 shrink-0">
+                <span className="absolute inset-0 animate-pulse-dot rounded-full bg-warn" />
+                <span className="relative block h-1.5 w-1.5 rounded-full bg-warn" />
+              </span>
+              <span className="text-section-label uppercase text-text-secondary">Next</span>
+              <Tag tone={next.impact === 'High' ? 'down' : 'neutral'}>{next.country}</Tag>
+              <span className="min-w-0 flex-1 truncate text-mono-sm text-text-primary">
+                {next.title}
+              </span>
+              <motion.span
+                animate={reduce ? undefined : { opacity: [1, 0.45, 1] }}
+                transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
+                className="tnum w-[11.5rem] shrink-0 text-right text-mono-sm font-semibold text-warn"
+              >
+                {countdown ?? '—'}
+              </motion.span>
+            </div>
+          )}
           <div ref={tableRef} className="flex min-h-0 flex-1 flex-col">
             <DataTable
             renderDetail={(r) =>

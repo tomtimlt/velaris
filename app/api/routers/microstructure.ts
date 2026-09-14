@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { createRouter, publicQuery } from "../middleware";
 import { cached, cacheKey } from "../lib/http";
-import { ASSETS } from "../lib/assets";
+import { coreAssets } from "../lib/assets";
 import { computeNetwork, computeVolRegime } from "../lib/microstructure";
 
 const MIN = 60_000;
@@ -20,7 +20,7 @@ const NetworkInput = z.object({
 
 export const microstructureRouter = createRouter({
   assets: publicQuery.query(() => ({
-    assets: ASSETS.map((a) => ({ key: a.key, label: a.label, klass: a.klass })),
+    assets: coreAssets().map((a) => ({ key: a.key, label: a.label, klass: a.klass })),
   })),
 
   volRegime: publicQuery.query(async () => {

@@ -79,6 +79,7 @@ export default function StatLab() {
                 onChange={setAsset}
                 width={132}
                 contentWidth={220}
+                ghost
               />
               <Select
                 options={[{ value: '', label: 'No benchmark' }, ...options]}
@@ -86,6 +87,7 @@ export default function StatLab() {
                 onChange={setVs}
                 width={148}
                 contentWidth={220}
+                ghost
               />
               <SegmentedControl<Range>
                 options={RANGES.map((r) => ({ value: r, label: r }))}
@@ -107,21 +109,23 @@ export default function StatLab() {
           skeleton={<Skeleton className="h-24 w-full" />}
           className="flex-1"
           bodyClassName="p-0"
+          bare
         >
           {s && data ? (
-            <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-4 lg:grid-cols-8">
-              <StatCell label="Mean" value={pct(s.mean)} />
-              <StatCell label="Vol" value={pct(s.vol)} />
-              <StatCell label="Skew" value={s.skew.toFixed(2)} />
-              <StatCell label="Kurt" value={s.kurt.toFixed(2)} />
-              <StatCell label="Hurst" value={s.hurst.toFixed(2)} />
-              <StatCell label="Half-life" value={s.halfLife == null ? '—' : s.halfLife.toFixed(1)} />
+            <div className="grid grid-cols-2 gap-3 px-3 py-2 sm:grid-cols-4 lg:grid-cols-8">
+              <StatCell className="px-0" label="Mean" value={pct(s.mean)} />
+              <StatCell className="px-0" label="Vol" value={pct(s.vol)} />
+              <StatCell className="px-0" label="Skew" value={s.skew.toFixed(2)} />
+              <StatCell className="px-0" label="Kurt" value={s.kurt.toFixed(2)} />
+              <StatCell className="px-0" label="Hurst" value={s.hurst.toFixed(2)} />
+              <StatCell className="px-0" label="Half-life" value={s.halfLife == null ? '—' : s.halfLife.toFixed(1)} />
               <StatCell
+                className="px-0"
                 label="ADF t"
                 value={data.adf.tStat.toFixed(2)}
                 tone={data.adf.rejected.p5 ? 'up' : 'neutral'}
               />
-              <StatCell label="ADF 5%" value={data.adf.critical.p5.toFixed(2)} />
+              <StatCell className="px-0" label="ADF 5%" value={data.adf.critical.p5.toFixed(2)} />
             </div>
           ) : (
             <EmptyState message="Pick an asset" />
@@ -136,15 +140,16 @@ export default function StatLab() {
           skeleton={<Skeleton className="h-24 w-full" />}
           className="flex-1"
           bodyClassName="p-0"
+          bare
         >
           {data?.ols ? (
-            <div className="grid grid-cols-2 divide-x divide-y divide-border sm:grid-cols-3">
-              <StatCell label="Intercept" value={data.ols.intercept.toFixed(4)} />
-              <StatCell label="Beta" value={data.ols.beta.toFixed(4)} />
-              <StatCell label="R²" value={data.ols.r2.toFixed(3)} />
-              <StatCell label="t(β)" value={data.ols.t[1]?.toFixed(2) ?? '—'} />
-              <StatCell label="p(β)" value={data.ols.p[1]?.toFixed(3) ?? '—'} />
-              <StatCell label="n" value={String(data.ols.n)} />
+            <div className="grid grid-cols-2 gap-3 px-3 py-2 sm:grid-cols-3">
+              <StatCell className="px-0" label="Intercept" value={data.ols.intercept.toFixed(4)} />
+              <StatCell className="px-0" label="Beta" value={data.ols.beta.toFixed(4)} />
+              <StatCell className="px-0" label="R²" value={data.ols.r2.toFixed(3)} />
+              <StatCell className="px-0" label="t(β)" value={data.ols.t[1]?.toFixed(2) ?? '—'} />
+              <StatCell className="px-0" label="p(β)" value={data.ols.p[1]?.toFixed(3) ?? '—'} />
+              <StatCell className="px-0" label="n" value={String(data.ols.n)} />
             </div>
           ) : (
             <EmptyState message="Choose a second asset to run OLS" />
@@ -153,7 +158,7 @@ export default function StatLab() {
       </GridCell>
 
       <GridCell index={2} span="col-span-12 lg:col-span-8" minH="min-h-[280px]" className="h-full">
-        <Panel title="Price" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
+        <Panel title="Price" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
           {data && data.closes.length > 1 ? (
             <LineChart
               series={[{ key: asset, color: CHART.accent, values: data.closes, area: true }]}
@@ -168,14 +173,14 @@ export default function StatLab() {
 
       <GridCell index={3} span="col-span-12 lg:col-span-4" minH="min-h-[280px]" className="h-full">
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <Panel title="Return distribution" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="min-h-0 flex-1">
+          <Panel title="Return distribution" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="min-h-0 flex-1" bare>
             {data ? (
               <BarChart data={data.histogram} signed={false} color={CHART.accent} showLabels={false} className="min-h-0" />
             ) : (
               <EmptyState message="No histogram" />
             )}
           </Panel>
-          <Panel title="Rolling correlation 21" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="min-h-0 flex-1">
+          <Panel title="Rolling correlation 21" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="min-h-0 flex-1" bare>
             {data?.rollingCorr && data.vsDates ? (
               <LineChart
                 series={[
@@ -201,7 +206,7 @@ export default function StatLab() {
       </GridCell>
 
       <GridCell index={4} span="col-span-12 lg:col-span-6" minH="min-h-[240px]" className="h-full">
-        <Panel title="ACF" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
+        <Panel title="ACF" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
           {data ? (
             <BarChart
               data={data.acf.filter((d) => d.lag > 0).map((d) => ({ label: String(d.lag), value: d.value }))}
@@ -217,7 +222,7 @@ export default function StatLab() {
       </GridCell>
 
       <GridCell index={5} span="col-span-12 lg:col-span-6" minH="min-h-[240px]" className="h-full">
-        <Panel title="PACF" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
+        <Panel title="PACF" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
           {data ? (
             <BarChart
               data={data.pacf.filter((d) => d.lag > 0).map((d) => ({ label: String(d.lag), value: d.value }))}

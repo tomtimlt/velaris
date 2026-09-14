@@ -1,4 +1,6 @@
 import { createRouter, publicQuery } from "./middleware";
+import { authRouter } from "./routers/auth";
+import { adminRouter } from "./routers/admin";
 import { presetsRouter } from "./routers/presets";
 import { marketRouter } from "./routers/market";
 import { alertsRouter } from "./routers/alerts";
@@ -25,6 +27,8 @@ import { riskRouter } from "./routers/risk";
 
 export const appRouter = createRouter({
   ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),
+  auth: authRouter,
+  admin: adminRouter,
   presets: presetsRouter,
   market: marketRouter,
   alerts: alertsRouter,

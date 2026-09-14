@@ -12,8 +12,11 @@ import { CHART } from '@/components/macro/chart/palette'
 import { dateLabel } from '@/components/macro/chart/format'
 import { formatSigned } from '@/components/macro/utils'
 
-const METHOD_TITLE =
-  '60% CFTC leg positioning, 40% 20-session price momentum scaled by realised volatility'
+const METHOD_TITLE: Record<string, string> = {
+  myfxbook: 'MyFXBook community outlook — long/short lots of connected retail accounts',
+  'cot-momentum':
+    '60% CFTC leg positioning, 40% 20-session price momentum scaled by realised volatility',
+}
 
 function dirOf(value: number, band: number): ArrowDir {
   if (value > band) return 'up'
@@ -24,11 +27,12 @@ function dirOf(value: number, band: number): ArrowDir {
 export default function Dmx() {
   const [pair, setPair] = useLocalState('macro:dmx:pair', 'AUDCHF')
   const contracts = trpc.positioning.contracts.useQuery()
-  const query = trpc.positioning.dmx.useQuery({ pair }, { refetchInterval: pausedOnError(30 * 60_000) })
+  const query = trpc.positioning.dmx.useQuery({ pair }, { refetchInterval: pausedOnError(15 * 60_000) })
 
   const options = (contracts.data?.dmx ?? [pair]).map((p) => ({ value: p, label: p }))
   const data = query.data
 
+  const method = data?.method ?? 'myfxbook'
   const bias = data ? data.positioningBias - 50 : 0
   const mom = data ? data.momentum : 0
   const biasDir = data ? dirOf(bias, 2) : 'flat'
@@ -36,10 +40,18 @@ export default function Dmx() {
 
   const meta = (
     <span className="flex items-center gap-2">
-      <Tag tone="neutral" title={METHOD_TITLE}>
-        COT + momentum
+      <Tag tone="neutral" title={METHOD_TITLE[method]}>
+        {method === 'myfxbook' ? 'MyFXBook' : 'COT + momentum'}
       </Tag>
-      <Select options={options} value={pair} onChange={setPair} width={116} contentWidth={200} />
+      <Select
+        options={options}
+        value={pair}
+        onChange={setPair}
+        width={132}
+        contentWidth={240}
+        searchable
+        ghost
+      />
     </span>
   )
 
@@ -58,6 +70,7 @@ export default function Dmx() {
       <GridCell index={0} span="col-span-12" minH="min-h-0">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
+            bare
             label="Net Bias"
             value={
               <span
@@ -68,10 +81,11 @@ export default function Dmx() {
                 {data ? formatSigned(bias, 1) : '—'}
               </span>
             }
-            caption="COT legs, centred on 50"
+            caption={method === 'myfxbook' ? 'MyFXBook retail, centred on 50' : 'COT legs, centred on 50'}
             trailing={data ? <ArrowMark dir={biasDir} size={16} /> : undefined}
           />
           <StatCard
+            bare
             label="Momentum"
             value={
               <span
@@ -86,11 +100,13 @@ export default function Dmx() {
             trailing={data ? <ArrowMark dir={momDir} size={16} /> : undefined}
           />
           <StatCard
+            bare
             label="Long"
             value={<span className="text-up">{data ? `${data.long.toFixed(0)}%` : '—'}</span>}
-            caption="Composite direction"
+            caption={method === 'myfxbook' ? 'Retail long share' : 'Composite direction'}
           />
           <StatCard
+            bare
             label="Short"
             value={<span className="text-down">{data ? `${data.short.toFixed(0)}%` : '—'}</span>}
             caption="100 − long"
@@ -98,13 +114,45 @@ export default function Dmx() {
         </div>
       </GridCell>
 
-      <GridCell index={1} span="col-span-12" minH="min-h-[420px]">
+      {method === 'myfxbook' && data && (data.longLots != null || data.longPositions != null) && (
+        <GridCell index={1} span="col-span-12" minH="min-h-0">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatCard
+              bare
+              label="Long lots"
+              value={data.longLots?.toLocaleString('en-US', { maximumFractionDigits: 0 }) ?? '—'}
+              caption="MyFXBook connected accounts"
+            />
+            <StatCard
+              bare
+              label="Short lots"
+              value={data.shortLots?.toLocaleString('en-US', { maximumFractionDigits: 0 }) ?? '—'}
+              caption="Retail short volume"
+            />
+            <StatCard
+              bare
+              label="Long positions"
+              value={data.longPositions?.toLocaleString('en-US') ?? '—'}
+              caption="Open long accounts"
+            />
+            <StatCard
+              bare
+              label="Short positions"
+              value={data.shortPositions?.toLocaleString('en-US') ?? '—'}
+              caption="Open short accounts"
+            />
+          </div>
+        </GridCell>
+      )}
+
+      <GridCell index={2} span="col-span-12" minH="min-h-[420px]">
         <Panel
           title="Direction"
           meta={meta}
           {...shared}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
+          bare
         >
           <LineChart
             series={[

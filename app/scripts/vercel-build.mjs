@@ -11,6 +11,7 @@ const vite = spawnSync("npx", ["vite", "build"], {
   cwd: root,
   stdio: "inherit",
   shell: true,
+  env: { ...process.env, VITE_BETA_TEST: "1" },
 });
 if (vite.status !== 0) process.exit(vite.status ?? 1);
 

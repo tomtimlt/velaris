@@ -10,7 +10,6 @@ import { Meter } from '@/components/macro/primitives/Bars'
 import { StatCell } from '@/components/macro/primitives/StatCard'
 import DataTable, { type Column } from '@/components/macro/primitives/DataTable'
 import LineChart from '@/components/macro/chart/LineChart'
-import BarChart from '@/components/macro/chart/BarChart'
 import { CHART } from '@/components/macro/chart/palette'
 import { formatCountdown, pausedOnError, useLocalState, useTicker } from '@/components/macro/hooks'
 import { formatSigned } from '@/components/macro/utils'
@@ -97,6 +96,7 @@ export default function InterestRates() {
       value={bank}
       onChange={setBank}
       width={84}
+      ghost
     />
   )
 
@@ -202,8 +202,9 @@ export default function InterestRates() {
           skeleton={<RatesSkeleton />}
           className="flex-1"
           bodyClassName="p-0"
+          bare
         >
-          <div className="grid grid-cols-2 divide-x divide-y divide-border border-b border-border sm:grid-cols-4 sm:divide-y-0">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatCell label="Base case" value={next?.baseCase ?? '—'} />
             <StatCell
               label="Expected"
@@ -234,7 +235,7 @@ export default function InterestRates() {
 
       {/* Yield curve */}
       <GridCell index={1} span="col-span-12 lg:col-span-7">
-        <Panel title="Yield Curve" {...panelState} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
+        <Panel title="Yield Curve" {...panelState} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
           <LineChart
             series={[
               {
@@ -257,28 +258,58 @@ export default function InterestRates() {
 
       {/* Future meetings */}
       <GridCell index={2} span="col-span-12 lg:col-span-7">
-        <Panel title="Future Meetings" {...panelState} skeleton={<RatesSkeleton />} className="flex-1" bodyClassName="p-0">
+        <Panel title="Future Meetings" {...panelState} skeleton={<RatesSkeleton />} className="flex-1" bodyClassName="p-0" bare>
           <DataTable columns={columns} rows={meetings} rowKey={(m) => m.date} />
         </Panel>
       </GridCell>
 
-      {/* Forward path */}
+      {/* Expected policy path */}
       <GridCell index={3} span="col-span-12 lg:col-span-5">
         <Panel
-          title="Implied Policy Path"
+          title="Expected Policy Path"
           {...panelState}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
+          bare
         >
-          <BarChart
-            data={(data?.forward ?? []).map((f) => ({ label: fmtMeeting(f.date).slice(0, 6), value: f.rate }))}
-            signed={false}
-            color={CHART.accent}
-            showValues
-            format={(v) => `${v.toFixed(2)}%`}
-            maxLabels={9}
-            className="min-h-[200px]"
-          />
+          {(() => {
+            const today = data?.pathToday ?? []
+            const week = data?.pathWeek ?? []
+            const month = data?.pathMonth ?? []
+            const dates = [...new Set([...today, ...week, ...month].map((p) => p.date))].sort()
+            const asOf = today[0]?.date
+            const valuesOf = (pts: { date: string; rate: number }[]) => {
+              const map = new Map(pts.map((p) => [p.date, p.rate]))
+              let last = pts[0]?.rate ?? 0
+              return dates.map((d) => {
+                const v = map.get(d)
+                if (v != null) last = v
+                return last
+              })
+            }
+            return (
+              <LineChart
+                series={[
+                  today.length
+                    ? { key: 'Today', color: CHART.accent, values: valuesOf(today), width: 2 }
+                    : null,
+                  week.length
+                    ? { key: '1 week ago', color: CHART.warn, values: valuesOf(week), dashed: true }
+                    : null,
+                  month.length
+                    ? { key: '1 month ago', color: CHART.isolate, values: valuesOf(month), dashed: true }
+                    : null,
+                ].filter((s): s is NonNullable<typeof s> => s != null)}
+                xLabels={dates.map((d) => (d === asOf ? 'Now' : fmtMeeting(d)))}
+                maxXLabels={8}
+                yFormat={(v) => `${v.toFixed(2)}%`}
+                valueFormat={(v) => `${v.toFixed(2)}%`}
+                zeroLine={false}
+                endMarkers
+                className="min-h-[200px]"
+              />
+            )
+          })()}
         </Panel>
       </GridCell>
     </div>

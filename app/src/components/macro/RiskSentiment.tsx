@@ -2,6 +2,7 @@ import { trpc } from '@/providers/trpc'
 import { cn } from '@/lib/utils'
 import Panel from './Panel'
 import Skeleton from './Skeleton'
+import Tag from './primitives/Tag'
 import { useFlash, useMeasure } from './utils'
 import { pausedOnError, useAnimatedNumber } from './hooks'
 import Sparkline from './chart/Sparkline'
@@ -11,6 +12,13 @@ type Component = { name: string; score: number; detail: string }
 
 /** Short labels for the component strip. */
 const SHORT_LABELS: Record<string, string> = {
+  'Market momentum': 'MOM',
+  'Stock price strength': 'STR',
+  'Stock price breadth': 'BRD',
+  'Put and call options': 'P/C',
+  'Junk bond demand': 'JUNK',
+  'Market volatility': 'VIX',
+  'Safe haven demand': 'SAFE',
   'S&P 500 momentum': 'SPX',
   'VIX level': 'VIX',
   'VIX change': 'VIX 1D',
@@ -20,32 +28,45 @@ const SHORT_LABELS: Record<string, string> = {
   'Risk FX basket': 'FX BASKET',
 }
 
-function zoneOf(score: number): { label: string; color: string } {
-  if (score <= 34) return { label: 'RISK OFF', color: 'text-down' }
-  if (score <= 64) return { label: 'NEUTRAL', color: 'text-text-primary' }
-  return { label: 'RISK ON', color: 'text-up' }
+const ZONE_TICKS = [25, 45, 55, 75]
+
+const CNN_RATINGS = new Set(['extreme fear', 'fear', 'neutral', 'greed', 'extreme greed'])
+
+function ratingOf(score: number, rating?: string): string {
+  const cleaned = (rating ?? '').trim().toLowerCase().replace(/_/g, ' ')
+  if (CNN_RATINGS.has(cleaned)) return cleaned
+  if (score <= 24) return 'extreme fear'
+  if (score <= 44) return 'fear'
+  if (score <= 55) return 'neutral'
+  if (score <= 75) return 'greed'
+  return 'extreme greed'
+}
+
+function zoneOf(score: number, rating?: string): { label: string; color: string } {
+  const r = ratingOf(score, rating)
+  const label = r.toUpperCase()
+  if (r.includes('fear')) return { label, color: 'text-down' }
+  if (r.includes('greed')) return { label, color: 'text-up' }
+  return { label, color: 'text-text-primary' }
 }
 
 function ComponentStat({ component }: { component: Component }) {
-  const flash = useFlash(component.detail)
-  const sign = component.detail.trim().startsWith('+')
-    ? 'up'
-    : component.detail.trim().startsWith('-')
-      ? 'down'
-      : null
+  const flash = useFlash(`${component.score}:${component.detail}`)
+  const zone = zoneOf(component.score, component.detail)
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 px-2">
+    <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1">
       <span className="text-mono-sm uppercase text-text-secondary">
         {SHORT_LABELS[component.name] ?? component.name}
       </span>
       <span
+        title={component.detail}
         className={cn(
           'tnum px-1 text-value-sm',
-          sign === 'up' ? 'text-up' : sign === 'down' ? 'text-down' : 'text-text-primary',
-          flash && (sign === 'up' ? 'bg-up-dim' : sign === 'down' ? 'bg-down-dim' : 'bg-bg-input'),
+          zone.color,
+          flash && (zone.color === 'text-up' ? 'bg-up-dim' : zone.color === 'text-down' ? 'bg-down-dim' : 'bg-bg-input'),
         )}
       >
-        {component.detail}
+        {component.score}
       </span>
     </div>
   )
@@ -64,11 +85,18 @@ function RiskSkeleton() {
   )
 }
 
-/** RISK SENTIMENT panel. Data: trpc.market.riskSentiment (60s). */
+function sourceTag(method?: string) {
+  if (method === 'cnn') return <Tag tone="neutral">CNN</Tag>
+  if (method === 'fx-basket') return <Tag tone="warn">FX</Tag>
+  if (method === 'composite') return <Tag tone="warn">Yahoo</Tag>
+  return null
+}
+
+/** RISK SENTIMENT panel. Data: CNN Fear & Greed via trpc.market.riskSentiment. */
 export default function RiskSentiment({ className }: { className?: string }) {
   const query = trpc.market.riskSentiment.useQuery(undefined, { refetchInterval: pausedOnError(60_000) })
   const display = useAnimatedNumber(query.data?.score)
-  const zone = zoneOf(display)
+  const zone = zoneOf(display, query.data?.rating)
 
   const [gaugeRef, { width: gaugeWidth }] = useMeasure<HTMLDivElement>()
   const markerX = (display / 100) * Math.max(gaugeWidth, 0) - 2
@@ -76,6 +104,7 @@ export default function RiskSentiment({ className }: { className?: string }) {
   return (
     <Panel
       title="Risk Sentiment"
+      meta={sourceTag(query.data?.method)}
       updatedAt={query.data?.updatedAt}
       stale={query.data?.stale}
       loading={query.isLoading}
@@ -83,6 +112,7 @@ export default function RiskSentiment({ className }: { className?: string }) {
       error={query.isError && !query.data}
       onRetry={() => query.refetch()}
       className={className}
+      bare
     >
       {/* Score readout */}
       <div className="flex flex-col items-center">
@@ -92,7 +122,7 @@ export default function RiskSentiment({ className }: { className?: string }) {
         <span className={cn('mt-0.5 text-section-label uppercase', zone.color)}>{zone.label}</span>
       </div>
 
-      {/* Gauge track — functional gradient down → warn → up */}
+      {/* Gauge track — CNN fear → greed */}
       <div ref={gaugeRef} className="relative mt-4 h-3 w-full">
         <div
           className="absolute inset-0"
@@ -100,8 +130,13 @@ export default function RiskSentiment({ className }: { className?: string }) {
             background: `linear-gradient(90deg, ${CHART.down} 0%, ${CHART.warn} 50%, ${CHART.up} 100%)`,
           }}
         />
-        <span className="absolute -top-0.5 h-4 w-px bg-border-strong" style={{ left: '35%' }} />
-        <span className="absolute -top-0.5 h-4 w-px bg-border-strong" style={{ left: '65%' }} />
+        {ZONE_TICKS.map((t) => (
+          <span
+            key={t}
+            className="absolute -top-0.5 h-4 w-px bg-border-strong"
+            style={{ left: `${t}%` }}
+          />
+        ))}
         {gaugeWidth > 0 && (
           <div
             className="absolute -top-1 left-0 h-5 w-1 border border-border-strong bg-white"
@@ -112,9 +147,9 @@ export default function RiskSentiment({ className }: { className?: string }) {
 
       {/* Zone scale */}
       <div className="tnum mt-1.5 flex w-full justify-between text-mono-sm text-text-secondary">
-        <span>0 RISK OFF</span>
+        <span>0 FEAR</span>
         <span>50 NEUTRAL</span>
-        <span>100 RISK ON</span>
+        <span>100 GREED</span>
       </div>
 
       {/* 30d history */}
@@ -127,7 +162,7 @@ export default function RiskSentiment({ className }: { className?: string }) {
       </div>
 
       {/* Component strip */}
-      <div className="mt-4 flex divide-x divide-border border-t border-border pt-3">
+      <div className="mt-4 flex pt-3">
         {query.data?.components.map((c) => <ComponentStat key={c.name} component={c} />)}
       </div>
     </Panel>

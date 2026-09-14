@@ -2,13 +2,10 @@ import { motion } from 'framer-motion'
 import MacroDrivers from '@/components/macro/MacroDrivers'
 import MacroScenarios from '@/components/macro/MacroScenarios'
 import RiskSentiment from '@/components/macro/RiskSentiment'
-import CurrencyStrength from '@/components/macro/CurrencyStrength'
 
 /**
  * Macro Overview (`/`) — macro-overview.md §1.
- * 2×2 grid on desktop (Drivers / Scenarios top, Risk Sentiment / Currency
- * Strength bottom, ~52/48 split), single column stack on smaller screens.
- * Panels fade in with 4px rise, staggered 60ms (design.md §6).
+ * Drivers / Scenarios on top, Risk Sentiment across the bottom.
  */
 export default function MacroOverview() {
   const entrance = (i: number) => ({
@@ -35,16 +32,9 @@ export default function MacroOverview() {
 
       <motion.div
         {...entrance(2)}
-        className="col-span-12 flex min-h-[340px] min-w-0 flex-col lg:col-span-5 lg:min-h-0"
+        className="col-span-12 flex min-h-[340px] min-w-0 flex-col lg:min-h-0"
       >
         <RiskSentiment className="flex-1" />
-      </motion.div>
-
-      <motion.div
-        {...entrance(3)}
-        className="col-span-12 flex min-h-[340px] min-w-0 flex-col lg:col-span-7 lg:min-h-0"
-      >
-        <CurrencyStrength className="flex-1" />
       </motion.div>
     </div>
   )

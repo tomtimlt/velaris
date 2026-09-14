@@ -1,13 +1,14 @@
 /**
  * Sovereign yield curves + central-bank meeting calendars.
  *
- * US curve: FRED CSV (DGS* constant-maturity series).
+ * US curve: Treasury Daily Par Yield Curve XML (FRED DGS* as fallback —
+ * St. Louis blocks most Vercel egress, so FRED alone 500s in production).
  * Euro curve: ECB Data Portal, AAA-rated euro area government spot rates.
  * UK/JP: FRED long/short benchmarks — only two tenors are published key-less,
  * so those curves are coarser and the client says so.
  */
-import { fetchText } from "./http";
-import { fetchFredSeries } from "./fred";
+import { fetchJson, fetchText, mapLimit } from "./http";
+import { fetchAsxRbaOdds } from "./asx";
 
 export type CurvePoint = {
   /** Tenor in years. */
@@ -67,11 +68,93 @@ const EA_TENORS: { key: string; tenor: number; label: string }[] = [
   { key: "SR_30Y", tenor: 30, label: "30Y" },
 ];
 
-/** Last observation of an ECB yield-curve series. */
-async function ecbLatest(key: string): Promise<number | null> {
+const TREASURY_FIELDS: { tag: string; tenor: number; label: string }[] = [
+  { tag: "BC_1MONTH", tenor: 1 / 12, label: "1M" },
+  { tag: "BC_3MONTH", tenor: 0.25, label: "3M" },
+  { tag: "BC_6MONTH", tenor: 0.5, label: "6M" },
+  { tag: "BC_1YEAR", tenor: 1, label: "1Y" },
+  { tag: "BC_2YEAR", tenor: 2, label: "2Y" },
+  { tag: "BC_3YEAR", tenor: 3, label: "3Y" },
+  { tag: "BC_5YEAR", tenor: 5, label: "5Y" },
+  { tag: "BC_7YEAR", tenor: 7, label: "7Y" },
+  { tag: "BC_10YEAR", tenor: 10, label: "10Y" },
+  { tag: "BC_20YEAR", tenor: 20, label: "20Y" },
+  { tag: "BC_30YEAR", tenor: 30, label: "30Y" },
+];
+
+function xmlField(block: string, tag: string): string | null {
+  const open = new RegExp(`<d:${tag}(\\s[^>]*)?>`);
+  const m = open.exec(block);
+  if (!m) return null;
+  if (/\bnull="true"/.test(m[1] ?? "")) return null;
+  const start = m.index + m[0].length;
+  const close = `</d:${tag}>`;
+  const end = block.indexOf(close, start);
+  if (end < 0) return null;
+  const raw = block.slice(start, end).trim();
+  return raw.length > 0 ? raw : null;
+}
+
+/**
+ * Latest daily par curve from a Treasury Atom feed. Entries are not reliably
+ * ordered, so the newest NEW_DATE wins.
+ */
+export function parseTreasuryYieldXml(xml: string): CurvePoint[] {
+  return pickTreasuryCurve(xml, null);
+}
+
+/** Closest published curve on or before `asOf` (ISO day). */
+export function parseTreasuryYieldXmlOn(xml: string, asOf: string): CurvePoint[] {
+  return pickTreasuryCurve(xml, asOf);
+}
+
+function pickTreasuryCurve(xml: string, asOf: string | null): CurvePoint[] {
+  const blocks = xml.split(/<m:properties>/).slice(1);
+  let best: { date: string; points: CurvePoint[] } | null = null;
+  for (const block of blocks) {
+    const rawDate = xmlField(block, "NEW_DATE");
+    if (!rawDate) continue;
+    const date = rawDate.slice(0, 10);
+    if (asOf && date > asOf) continue;
+    const points: CurvePoint[] = [];
+    for (const f of TREASURY_FIELDS) {
+      const raw = xmlField(block, f.tag);
+      const value = raw == null ? NaN : Number(raw);
+      if (Number.isFinite(value)) points.push({ tenor: f.tenor, label: f.label, yield: value });
+    }
+    if (points.length >= 3 && (!best || date >= best.date)) best = { date, points };
+  }
+  if (!best) throw new Error("Treasury: US curve unavailable");
+  return best.points;
+}
+
+function yearMonthUtc(d: Date): string {
+  return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+async function fetchUsTreasuryCurve(): Promise<CurvePoint[]> {
+  const now = new Date();
+  const months = [now, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))];
+  let lastErr: unknown;
+  for (const d of months) {
+    try {
+      const xml = await fetchText(
+        `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=${yearMonthUtc(d)}`,
+        { timeoutMs: 12000 },
+      );
+      return parseTreasuryYieldXml(xml);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("Treasury: US curve unavailable");
+}
+
+/** Last observation of an ECB SDMX CSV series. */
+async function ecbCsvLatest(path: string): Promise<number | null> {
   try {
     const csv = await fetchText(
-      `https://data-api.ecb.europa.eu/service/data/YC/B.U2.EUR.4F.G_N_A.SV_C_YM.${key}?lastNObservations=1&format=csvdata`,
+      `https://data-api.ecb.europa.eu/service/data/${path}?lastNObservations=1&format=csvdata`,
       { timeoutMs: 12000 },
     );
     const lines = csv.trim().split(/\r?\n/);
@@ -85,13 +168,57 @@ async function ecbLatest(key: string): Promise<number | null> {
   }
 }
 
+async function ecbLatest(key: string): Promise<number | null> {
+  return ecbCsvLatest(`YC/B.U2.EUR.4F.G_N_A.SV_C_YM.${key}`);
+}
+
+/**
+ * Latest FRED observation without pulling the full history. `cosd` keeps the
+ * CSV to a year, which is enough even for lagging monthly OECD series.
+ */
 async function fredLatest(series: string): Promise<number | null> {
   try {
-    const points = await fetchFredSeries(series);
-    return points[points.length - 1]?.value ?? null;
+    const start = new Date(Date.now() - 400 * 86400_000).toISOString().slice(0, 10);
+    const csv = await fetchText(
+      `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${encodeURIComponent(series)}&cosd=${start}`,
+      { timeoutMs: 12000 },
+    );
+    const lines = csv.trim().split(/\r?\n/);
+    for (let i = lines.length - 1; i >= 1; i--) {
+      const raw = lines[i].split(",")[1]?.trim();
+      if (!raw || raw === ".") continue;
+      const value = Number(raw);
+      if (Number.isFinite(value)) return value;
+    }
+    return null;
   } catch {
     return null;
   }
+}
+
+async function fetchFedTargetUpper(): Promise<number | null> {
+  try {
+    const raw = await fetchJson<{ refRates?: { type?: string; targetRateTo?: number }[] }>(
+      "https://markets.newyorkfed.org/api/rates/all/latest.json",
+      { timeoutMs: 12000 },
+    );
+    const effr = raw.refRates?.find((r) => r.type === "EFFR");
+    return typeof effr?.targetRateTo === "number" ? effr.targetRateTo : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Log-interpolated curve between a short (3M) and long (10Y) benchmark. */
+export function interpolateTwoPointCurve(short: number, long: number): CurvePoint[] {
+  return [0.25, 1, 2, 5, 10].map((tenor) => {
+    const k = Math.log(tenor / 0.25) / Math.log(10 / 0.25);
+    return {
+      tenor,
+      label: tenor < 1 ? `${tenor * 12}M` : `${tenor}Y`,
+      yield: short + (long - short) * Math.min(1, Math.max(0, k)),
+    };
+  });
 }
 
 /** Current curve for a bank's currency area. */
@@ -105,11 +232,15 @@ export async function fetchCurve(bank: Bank): Promise<CurvePoint[]> {
   }
 
   if (bank === "FED") {
-    const values = await Promise.all(US_TENORS.map((t) => fredLatest(t.series)));
-    const points = US_TENORS.map((t, i) => ({ tenor: t.tenor, label: t.label, yield: values[i] }))
-      .filter((p): p is CurvePoint => p.yield != null);
-    if (points.length < 3) throw new Error("FRED: US curve unavailable");
-    return points;
+    try {
+      return await fetchUsTreasuryCurve();
+    } catch {
+      const values = await mapLimit(US_TENORS, 3, (t) => fredLatest(t.series));
+      const points = US_TENORS.map((t, i) => ({ tenor: t.tenor, label: t.label, yield: values[i] }))
+        .filter((p): p is CurvePoint => p.yield != null);
+      if (points.length < 3) throw new Error("US curve unavailable");
+      return points;
+    }
   }
 
   // UK / JP — only a short and a long benchmark are published key-less.
@@ -134,19 +265,23 @@ export async function fetchCurve(bank: Bank): Promise<CurvePoint[]> {
   if (!short || !long) throw new Error(`${bank}: no curve series`);
   const [s, l] = await Promise.all([fredLatest(short), fredLatest(long)]);
   if (s == null || l == null) throw new Error(`${bank}: curve unavailable`);
-  // Log-interpolated between the two published points.
-  return [0.25, 1, 2, 5, 10].map((tenor) => {
-    const k = Math.log(tenor / 0.25) / Math.log(10 / 0.25);
-    return {
-      tenor,
-      label: tenor < 1 ? `${tenor * 12}M` : `${tenor}Y`,
-      yield: s + (l - s) * Math.min(1, Math.max(0, k)),
-    };
-  });
+  return interpolateTwoPointCurve(s, l);
 }
 
 /** Current policy rate for a bank. */
 export async function fetchPolicyRate(bank: Bank): Promise<number | null> {
+  if (bank === "FED") {
+    const fed = await fetchFedTargetUpper();
+    if (fed != null) return fed;
+  }
+  if (bank === "ECB") {
+    const dfr = await ecbCsvLatest("FM/D.U2.EUR.4F.KR.DFR.LEV");
+    if (dfr != null) return dfr;
+  }
+  if (bank === "RBA") {
+    const asx = await fetchAsxRbaOdds();
+    if (asx?.cashRate != null) return asx.cashRate;
+  }
   const meta = BANKS.find((b) => b.value === bank);
   return meta ? fredLatest(meta.policyRate) : null;
 }
@@ -203,10 +338,112 @@ export const MEETINGS: Record<Bank, string[]> = {
   ],
 };
 
-/** Upcoming meetings from today, oldest first. */
-export function upcomingMeetings(bank: Bank, count = 9): string[] {
-  const today = new Date().toISOString().slice(0, 10);
+/** Upcoming meetings from `asOf` (default today), oldest first. */
+export function upcomingMeetings(bank: Bank, count = 9, asOf?: string): string[] {
+  const today = asOf ?? new Date().toISOString().slice(0, 10);
   return MEETINGS[bank].filter((d) => d >= today).slice(0, count);
+}
+
+export function impliedForward(
+  policyRate: number,
+  odds: { date: string; expectedBps: number }[],
+): { date: string; rate: number }[] {
+  let running = policyRate;
+  return odds.map((o) => {
+    running += o.expectedBps / 100;
+    return { date: o.date, rate: running };
+  });
+}
+
+async function fredAsOf(series: string, asOf: string): Promise<number | null> {
+  try {
+    const start = new Date(Date.parse(asOf) - 400 * 86400_000).toISOString().slice(0, 10);
+    const csv = await fetchText(
+      `https://fred.stlouisfed.org/graph/fredgraph.csv?id=${encodeURIComponent(series)}&cosd=${start}&coed=${asOf}`,
+      { timeoutMs: 12000 },
+    );
+    const lines = csv.trim().split(/\r?\n/);
+    for (let i = lines.length - 1; i >= 1; i--) {
+      const [date, raw] = lines[i].split(",");
+      if (!date || date > asOf) continue;
+      const trimmed = raw?.trim();
+      if (!trimmed || trimmed === ".") continue;
+      const value = Number(trimmed);
+      if (Number.isFinite(value)) return value;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchUsTreasuryCurveAsOf(asOf: string): Promise<CurvePoint[]> {
+  const d = new Date(`${asOf}T12:00:00Z`);
+  const months = [d, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1))];
+  let lastErr: unknown;
+  for (const m of months) {
+    try {
+      const xml = await fetchText(
+        `https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=${yearMonthUtc(m)}`,
+        { timeoutMs: 12000 },
+      );
+      return parseTreasuryYieldXmlOn(xml, asOf);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("Treasury: US curve unavailable");
+}
+
+/** Curve-implied policy path as it stood on `asOf`. */
+export async function historicalImpliedPath(
+  bank: Bank,
+  asOf: string,
+): Promise<{ date: string; rate: number }[] | null> {
+  try {
+    const meetings = upcomingMeetings(bank, 9, asOf);
+    if (meetings.length === 0) return null;
+    let curve: CurvePoint[];
+    let rate: number | null = null;
+    if (bank === "FED") {
+      curve = await fetchUsTreasuryCurveAsOf(asOf);
+      rate = await fredAsOf("DFEDTARU", asOf);
+    } else {
+      const SHORT: Partial<Record<Bank, string>> = {
+        ECB: "IR3TIB01EZM156N",
+        BOE: "IR3TIB01GBM156N",
+        BOJ: "IR3TIB01JPM156N",
+        RBA: "IR3TIB01AUM156N",
+        BOC: "IR3TIB01CAM156N",
+        SNB: "IR3TIB01CHM156N",
+        RBNZ: "IR3TIB01NZM156N",
+      };
+      const LONG: Partial<Record<Bank, string>> = {
+        ECB: "IRLTLT01EZM156N",
+        BOE: "IRLTLT01GBM156N",
+        BOJ: "IRLTLT01JPM156N",
+        RBA: "IRLTLT01AUM156N",
+        BOC: "IRLTLT01CAM156N",
+        SNB: "IRLTLT01CHM156N",
+        RBNZ: "IRLTLT01NZM156N",
+      };
+      const meta = BANKS.find((b) => b.value === bank);
+      rate = meta ? await fredAsOf(meta.policyRate, asOf) : null;
+      const shortId = SHORT[bank];
+      const longId = LONG[bank];
+      if (!shortId || !longId) return null;
+      const [s, l] = await Promise.all([fredAsOf(shortId, asOf), fredAsOf(longId, asOf)]);
+      if (s == null || l == null) return null;
+      curve = interpolateTwoPointCurve(s, l);
+    }
+    if (rate == null) rate = curve[0]?.yield ?? null;
+    if (rate == null) return null;
+    const asOfMs = Date.parse(`${asOf}T12:00:00Z`);
+    const odds = curveImpliedOdds(curve, rate, meetings, asOfMs);
+    return impliedForward(rate, odds);
+  } catch {
+    return null;
+  }
 }
 
 /**

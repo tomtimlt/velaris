@@ -22,8 +22,8 @@ export default function Bandeau({
     data.regime === 'RISK-ON' ? '#10B981' : data.regime === 'RISK-OFF' ? '#DC2626' : '#3B82F6'
 
   return (
-    <div className="grid grid-cols-12 gap-0 ui-card">
-      <div className="col-span-12 flex flex-col justify-center border-b border-border px-4 py-3 lg:col-span-2 lg:border-b-0 lg:border-r">
+    <div className="grid grid-cols-12 gap-3">
+      <div className="col-span-12 flex flex-col justify-center px-4 py-3 lg:col-span-2">
         <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-text-secondary">Regime</div>
         <div className="text-xl font-bold uppercase tracking-wide" style={{ color: regimeColor }}>
           {data.regime}
@@ -36,7 +36,7 @@ export default function Bandeau({
         </div>
       </div>
 
-      <div className="col-span-12 flex flex-wrap items-stretch gap-0 border-b border-border lg:col-span-7 lg:border-b-0 lg:border-r">
+      <div className="col-span-12 flex flex-wrap items-stretch gap-1 lg:col-span-7">
         {data.classes.map((c) => {
           const active = classFilter === c.klass
           return (
@@ -45,7 +45,7 @@ export default function Bandeau({
               type="button"
               onClick={() => onClass(active ? null : c.klass)}
               className={cn(
-                'flex min-w-[110px] flex-1 flex-col items-start border-r border-border px-3 py-3 text-left last:border-r-0',
+                'flex min-w-[110px] flex-1 flex-col items-start rounded-md px-3 py-3 text-left',
                 active ? 'bg-bg-input' : 'hover:bg-bg-input/60',
               )}
             >
@@ -66,9 +66,9 @@ export default function Bandeau({
         })}
       </div>
 
-      <div className="col-span-12 grid grid-cols-2 gap-0 lg:col-span-3">
+      <div className="col-span-12 grid grid-cols-2 gap-3 lg:col-span-3">
         <MoverList title="Top Bull" items={data.topBull} onOpen={onOpen} />
-        <MoverList title="Top Bear" items={data.topBear} onOpen={onOpen} bear />
+        <MoverList title="Top Bear" items={data.topBear} onOpen={onOpen} />
       </div>
     </div>
   )
@@ -78,15 +78,13 @@ function MoverList({
   title,
   items,
   onOpen,
-  bear,
 }: {
   title: string
   items: TrendMatrix['topBull']
   onOpen: (key: string) => void
-  bear?: boolean
 }) {
   return (
-    <div className={cn('px-3 py-2', !bear && 'border-r border-border')}>
+    <div className="px-3 py-2">
       <div className="text-[10px] font-semibold uppercase tracking-[0.08em] text-text-secondary">{title}</div>
       <div className="mt-1 flex flex-col gap-0.5">
         {items.map((m) => (

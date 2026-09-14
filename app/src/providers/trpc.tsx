@@ -4,6 +4,8 @@ import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-
 import superjson from "superjson";
 import type { AppRouter } from "../../api/router";
 import type { ReactNode } from "react";
+import { readAdminKey } from "@/lib/admin";
+import { readBetaSession } from "@/lib/beta";
 
 export const trpc = createTRPCReact<AppRouter>();
 
@@ -35,8 +37,14 @@ const trpcClient = trpc.createClient({
       url: "/api/trpc",
       transformer: superjson,
       fetch(input, init) {
+        const headers = new Headers(init?.headers)
+        const userId = readBetaSession()
+        if (userId) headers.set("x-user-id", userId)
+        const adminKey = readAdminKey()
+        if (adminKey) headers.set("x-admin-key", adminKey)
         return globalThis.fetch(input, {
           ...(init ?? {}),
+          headers,
           credentials: "include",
         });
       },

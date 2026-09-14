@@ -16,7 +16,8 @@ import {
 interface CotDrawerProps {
   row: CotTableRow
   reportDate: string
-  onClose: () => void
+  onClose?: () => void
+  embedded?: boolean
 }
 
 const NL = '#3D6B9A'
@@ -41,7 +42,7 @@ function linePath(
   return d.trim()
 }
 
-function InstrumentChart({ row }: { row: CotTableRow }) {
+function InstrumentChart({ row, tall }: { row: CotTableRow; tall?: boolean }) {
   const [ref, { width, height }] = useMeasure<HTMLDivElement>()
   const hist = row.history
   const n = hist.length
@@ -71,7 +72,7 @@ function InstrumentChart({ row }: { row: CotTableRow }) {
   }
 
   return (
-    <div ref={ref} className="h-[180px] w-full">
+    <div ref={ref} className={tall ? 'h-[280px] w-full' : 'h-[180px] w-full'}>
       {ready && (
         <svg width={width} height={height}>
           <rect x={pad.left} y={y(100)} width={w} height={y(90) - y(100)} fill="rgba(255,51,51,0.14)" />
@@ -99,7 +100,7 @@ function InstrumentChart({ row }: { row: CotTableRow }) {
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'up' | 'down' | 'muted' }) {
   return (
-    <div className="border border-border px-2 py-1.5">
+    <div className="bg-bg-input/40 px-2 py-1.5">
       <div className="text-section-label text-text-secondary">{label}</div>
       <div
         className={cn(
@@ -116,11 +117,16 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: 'up
   )
 }
 
-export default function CotDrawer({ row, reportDate, onClose }: CotDrawerProps) {
+export default function CotDrawer({ row, reportDate, onClose, embedded }: CotDrawerProps) {
   const oiTone = row.oiTrend === 'EXPANDING' ? 'up' : row.oiTrend === 'CONTRACTING' ? 'down' : 'muted'
   return (
-    <aside className="ui-card flex h-full w-[320px] shrink-0 flex-col">
-      <header className="flex shrink-0 items-start justify-between gap-2 border-b border-border px-3 py-2">
+    <aside
+      className={cn(
+        'flex h-full shrink-0 flex-col',
+        embedded ? 'w-full' : 'ui-glass-soft w-[320px]',
+      )}
+    >
+      <header className="flex shrink-0 items-start justify-between gap-2 px-3 py-2">
         <div>
           <div className="text-label-sm font-semibold text-text-primary">
             {row.key} <span className="text-text-secondary">— {row.label}</span>
@@ -129,6 +135,7 @@ export default function CotDrawer({ row, reportDate, onClose }: CotDrawerProps) 
             {CLASS_LABEL[row.klass]} · Report {reportDate}
           </div>
         </div>
+        {onClose && !embedded && (
         <button
           type="button"
           onClick={onClose}
@@ -137,6 +144,7 @@ export default function CotDrawer({ row, reportDate, onClose }: CotDrawerProps) 
         >
           <X className="h-3.5 w-3.5" />
         </button>
+        )}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -150,7 +158,7 @@ export default function CotDrawer({ row, reportDate, onClose }: CotDrawerProps) 
             Percentile
           </span>
         </div>
-        <InstrumentChart row={row} />
+        <InstrumentChart row={row} tall={embedded} />
 
         <div className="mt-3 grid grid-cols-3 gap-1.5">
           <Stat label="Percentile" value={String(row.percentile)} />

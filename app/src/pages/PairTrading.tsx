@@ -135,13 +135,14 @@ export default function PairTrading() {
           onRetry={() => detail.refetch()}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
+          bare
         >
           {d && d.dates.length > 1 ? (
             <div className="flex min-h-0 flex-1 flex-col gap-3">
-              <div className="grid shrink-0 grid-cols-3 divide-x divide-border rounded-lg border border-border">
-                <StatCell label="Hedge β" value={d.beta.toFixed(3)} />
-                <StatCell label="Trades" value={String(d.trades)} />
-                <StatCell label="Win rate" value={`${(d.winRate * 100).toFixed(0)}%`} />
+              <div className="grid shrink-0 grid-cols-3 gap-3">
+                <StatCell className="bg-bg-input/40" label="Hedge β" value={d.beta.toFixed(3)} />
+                <StatCell className="bg-bg-input/40" label="Trades" value={String(d.trades)} />
+                <StatCell className="bg-bg-input/40" label="Win rate" value={`${(d.winRate * 100).toFixed(0)}%`} />
               </div>
               <LineChart
                 series={[
@@ -204,6 +205,7 @@ export default function PairTrading() {
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
           bodyClassName="p-0"
+          bare
         >
           <DataTable
             columns={columns}

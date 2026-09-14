@@ -13,9 +13,9 @@ import { tagsFor, type Tag } from "./assetTags";
 export type Session = "asia" | "europe" | "us";
 
 export const SESSION_LABEL: Record<Session, string> = {
-  asia: "Asia session",
-  europe: "European session",
-  us: "US session",
+  asia: "Asia",
+  europe: "London",
+  us: "NYC",
 };
 
 /**
@@ -62,6 +62,8 @@ export type Recap = {
   items: RecapItem[];
   tags: Tag[];
   count: number;
+  /** Extractive brief of the session's lead headlines. */
+  brief: string;
 };
 
 /** Session ordering within a day, newest-first for display. */
@@ -69,6 +71,16 @@ const ORDER: Record<Session, number> = { asia: 0, europe: 1, us: 2 };
 
 const MAX_TAGS = 5;
 const MAX_ITEMS = 12;
+
+/** Two-to-four sentence brief from the session's lead headlines. */
+export function sessionBrief(items: { title: string }[]): string {
+  const titles = items
+    .slice(0, 4)
+    .map((i) => i.title.replace(/\s+/g, " ").replace(/[.…]+$/g, "").trim())
+    .filter(Boolean);
+  if (titles.length === 0) return "";
+  return `${titles.map((t) => t.replace(/[.!?]$/, "")).join(". ")}.`;
+}
 
 
 /**
@@ -130,6 +142,7 @@ export function buildRecaps(
       })),
       tags: [...tags.values()].slice(0, MAX_TAGS),
       count: sorted.length,
+      brief: sessionBrief(sorted),
     });
   }
 

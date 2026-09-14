@@ -73,7 +73,7 @@ export default function DataTable<Row>({
     <div className={cn('min-h-0 flex-1 overflow-auto', className)}>
       <table className="w-full border-collapse">
         <thead className="sticky top-0 z-10 bg-bg-panel">
-          <tr className="border-b border-border">
+          <tr>
             {columns.map((c) => (
               <th
                 key={c.key}
@@ -96,7 +96,7 @@ export default function DataTable<Row>({
                 <tr>
                   <td
                     colSpan={columns.length}
-                    className="sticky top-9 z-[9] border-y border-border bg-bg-panel-raised px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-primary"
+                    className="sticky top-9 z-[9] bg-bg-panel-raised px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-text-primary"
                   >
                     {renderGroupHeader ? renderGroupHeader(block.group) : block.group}
                   </td>
@@ -112,7 +112,7 @@ export default function DataTable<Row>({
                       data-rowkey={key}
                       onClick={() => onRowClick?.(row)}
                       className={cn(
-                        'border-b border-border/60 transition-colors duration-100',
+                        'transition-colors duration-100',
                         onRowClick && 'cursor-pointer',
                         'hover:bg-bg-panel-raised',
                         rowClassName?.(row),
@@ -133,7 +133,7 @@ export default function DataTable<Row>({
                     </tr>
                     {detail && (
                       <tr data-detail-for={key}>
-                        <td colSpan={columns.length} className="border-b border-border bg-bg-app p-0">
+                        <td colSpan={columns.length} className="bg-bg-app p-0">
                           {detail}
                         </td>
                       </tr>

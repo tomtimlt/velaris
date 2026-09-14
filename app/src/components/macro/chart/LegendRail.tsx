@@ -56,7 +56,7 @@ export default function LegendRail({
     <motion.div
       layoutScroll
       className={cn(
-        'flex w-full shrink-0 flex-row flex-wrap border-t border-border lg:w-[148px] lg:min-h-0 lg:flex-col lg:flex-nowrap lg:overflow-y-auto lg:border-l lg:border-t-0',
+        'flex w-full shrink-0 flex-row flex-wrap lg:w-[148px] lg:min-h-0 lg:flex-col lg:flex-nowrap lg:overflow-y-auto',
         className,
       )}
     >
