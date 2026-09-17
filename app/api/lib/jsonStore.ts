@@ -47,7 +47,16 @@ function enqueue<R>(path: string, job: () => Promise<R>): Promise<R> {
   return run;
 }
 
-export function jsonStore<T extends object>(filename: string, seed: () => T) {
+export type JsonStoreOptions<T extends object> = {
+  /** Re-read disk after `fn` and combine so a stale snapshot cannot wipe data. */
+  merge?: (latest: T, local: T) => T;
+};
+
+export function jsonStore<T extends object>(
+  filename: string,
+  seed: () => T,
+  options: JsonStoreOptions<T> = {}
+) {
   const file = () => join(dataDir(), filename);
 
   async function readFromDisk(): Promise<T> {
@@ -79,8 +88,14 @@ export function jsonStore<T extends object>(filename: string, seed: () => T) {
   function mutate<R>(fn: (state: T) => R | Promise<R>): Promise<R> {
     return enqueue(file(), async () => {
       const state = await readFromDisk();
+      const before = JSON.stringify(state);
       const result = await fn(state);
-      await persist(state);
+      const latest = options.merge ? await readFromDisk() : state;
+      const next = options.merge ? options.merge(latest, state) : state;
+      if (JSON.stringify(next) === before && JSON.stringify(state) === before) {
+        return result;
+      }
+      await persist(next);
       return result;
     });
   }

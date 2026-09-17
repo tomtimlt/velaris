@@ -7,7 +7,7 @@
  * cannot interleave two graphs. A missing blob (404) is empty state; any
  * other error throws so a 503 cannot persist `seed()` and wipe UUIDs.
  */
-import { jsonStore } from "./jsonStore";
+import { jsonStore, type JsonStoreOptions } from "./jsonStore";
 import { env } from "./env";
 
 type Store<T extends object> = ReturnType<typeof jsonStore<T>>;
@@ -32,15 +32,17 @@ function enqueue<R>(key: string, job: () => Promise<R>): Promise<R> {
 
 export function durableStore<T extends object>(
   filename: string,
-  seed: () => T
+  seed: () => T,
+  options: JsonStoreOptions<T> = {}
 ): Store<T> {
-  if (!env.blobToken) return jsonStore(filename, seed);
-  return blobJsonStore(filename, seed);
+  if (!env.blobToken) return jsonStore(filename, seed, options);
+  return blobJsonStore(filename, seed, options);
 }
 
 function blobJsonStore<T extends object>(
   pathname: string,
-  seed: () => T
+  seed: () => T,
+  options: JsonStoreOptions<T>
 ): Store<T> {
   const queueKey = `blob:${pathname}`;
 
@@ -80,8 +82,14 @@ function blobJsonStore<T extends object>(
   function mutate<R>(fn: (state: T) => R | Promise<R>): Promise<R> {
     return enqueue(queueKey, async () => {
       const state = await load();
+      const before = JSON.stringify(state);
       const result = await fn(state);
-      await persist(state);
+      const latest = options.merge ? await load() : state;
+      const next = options.merge ? options.merge(latest, state) : state;
+      if (JSON.stringify(next) === before && JSON.stringify(state) === before) {
+        return result;
+      }
+      await persist(next);
       return result;
     });
   }

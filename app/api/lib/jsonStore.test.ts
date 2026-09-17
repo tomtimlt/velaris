@@ -101,4 +101,25 @@ describe("jsonStore", () => {
     await expect(store.load()).rejects.toThrow();
     await expect(store.mutate(s => void s.items.push("x"))).rejects.toThrow();
   });
+
+  it("does not persist a no-op mutation over an existing file", async () => {
+    const writer = jsonStore<State>("noop.json", () => ({ items: [] }));
+    await writer.mutate(s => void s.items.push("kept"));
+
+    const stale = jsonStore<State>("noop.json", () => ({ items: [] }));
+    await stale.mutate(() => undefined);
+
+    expect((await writer.load()).items).toEqual(["kept"]);
+  });
+
+  it("merges a local mutation onto a newer disk snapshot", async () => {
+    const merge = (latest: State, local: State): State => ({
+      items: [...new Set([...latest.items, ...local.items])],
+    });
+    const a = jsonStore<State>("merge.json", () => ({ items: [] }), { merge });
+    const b = jsonStore<State>("merge.json", () => ({ items: [] }), { merge });
+    await a.mutate(s => void s.items.push("disk"));
+    await b.mutate(s => void s.items.push("local"));
+    expect((await a.load()).items.sort()).toEqual(["disk", "local"]);
+  });
 });

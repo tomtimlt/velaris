@@ -32,6 +32,10 @@ export function adminConfigured(): boolean {
   return env.adminKey.length > 0;
 }
 
+export function accountsDurable(): boolean {
+  return env.blobToken.length > 0;
+}
+
 /** True when this process is the hosted beta (UUID accounts are required). */
 export function uuidAuthRequired(): boolean {
   return Boolean(process.env.VERCEL) || process.env.REQUIRE_UUID_AUTH === "1";

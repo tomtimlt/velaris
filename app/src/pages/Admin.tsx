@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Check, Copy, Plus } from "lucide-react";
 import { trpc } from "@/providers/trpc";
@@ -16,14 +16,25 @@ function formatWhen(iso: string | null): string {
 export default function AdminPage() {
   const [key, setKey] = useState(() => readAdminKey() ?? "");
   const [unlocked, setUnlocked] = useState(false);
+  const [durable, setDurable] = useState(true);
+  const lastGoodRows = useRef<
+    {
+      id: string;
+      createdAt: string;
+      lastLoginAt: string | null;
+      lastSeenAt: string | null;
+      connected: boolean;
+    }[]
+  >([]);
   const [gateError, setGateError] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
   const [lastMinted, setLastMinted] = useState<string | null>(null);
 
   const unlock = trpc.admin.unlock.useMutation({
-    onSuccess: () => {
+    onSuccess: data => {
       writeAdminKey(key);
       setUnlocked(true);
+      setDurable(data.durable);
       setGateError("");
     },
     onError: err => {
@@ -94,7 +105,10 @@ export default function AdminPage() {
     unlock.mutate({ key: key.trim() });
   };
 
-  const rows = users.data ?? [];
+  const fetched = users.data ?? [];
+  if (fetched.length > 0) lastGoodRows.current = fetched;
+  const dropped = fetched.length === 0 && lastGoodRows.current.length > 0;
+  const rows = dropped ? lastGoodRows.current : fetched;
   const connected = useMemo(() => rows.filter(u => u.connected).length, [rows]);
 
   if (!unlocked) {
@@ -189,6 +203,20 @@ export default function AdminPage() {
       {users.error ? (
         <p className="mx-auto mt-4 max-w-5xl text-mono-sm text-down">
           {users.error.message}
+        </p>
+      ) : null}
+      {!durable ? (
+        <p className="mx-auto mt-4 max-w-5xl rounded-md border border-warn/40 bg-warn/10 px-4 py-3 text-mono-sm text-warn">
+          UUID invites are stored on this serverless instance only. Another
+          request can show an empty table. Add{" "}
+          <code className="font-mono">BLOB_READ_WRITE_TOKEN</code> from a Vercel
+          Blob store so accounts survive.
+        </p>
+      ) : null}
+      {dropped ? (
+        <p className="mx-auto mt-4 max-w-5xl rounded-md border border-warn/40 bg-warn/10 px-4 py-3 text-mono-sm text-warn">
+          A later read returned no users. Showing the last good list — do not
+          generate replacements until Blob is connected.
         </p>
       ) : null}
 

@@ -158,6 +158,14 @@ describe("accountStore", () => {
     expect((await listUserRows()).map(row => row.id)).toEqual([minted.id]);
   });
 
+  it("heartbeat on an unknown id does not wipe minted users", async () => {
+    const minted = await createUser();
+    expect(await heartbeatUser("00000000-0000-4000-8000-000000000000")).toBe(
+      false
+    );
+    expect((await listUserRows()).map(row => row.id)).toEqual([minted.id]);
+  });
+
   it("heartbeat refreshes lastSeenAt", async () => {
     const user = await createUser();
     await loginUser(user.id);
