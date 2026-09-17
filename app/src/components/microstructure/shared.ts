@@ -57,7 +57,7 @@ export function cellBackground(pct: number): string {
   }
   if (pct > 65) {
     const t = (pct - 65) / 35
-    return `rgba(255,51,51,${(0.1 + t * 0.3).toFixed(3)})`
+    return `rgb(var(--down) / ${(0.1 + t * 0.3).toFixed(3)})`
   }
   return 'rgba(255,255,255,0.02)'
 }
@@ -71,7 +71,7 @@ export function bandTextColor(band: VolBand): string {
     case 'elevated':
       return '#FF7A66'
     case 'stretched':
-      return '#DC2626'
+      return 'rgb(var(--down))'
     default:
       return '#9A9AA8'
   }
@@ -79,7 +79,7 @@ export function bandTextColor(band: VolBand): string {
 
 /** Signed partial-correlation color: green co-movement, red hedge. */
 export function rhoColor(v: number): string {
-  return v >= 0 ? '#10B981' : '#DC2626'
+  return v >= 0 ? 'rgb(var(--up))' : 'rgb(var(--down))'
 }
 
 export function formatRho(v: number): string {

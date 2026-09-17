@@ -11,6 +11,7 @@ import type Highcharts from "highcharts/highstock";
 import type { Bars, ChartState } from "./types";
 import { compactNumber } from "@/components/macro/chart/format";
 import { formatSigned } from "@/components/macro/utils";
+import { barTimestamp } from "./barTime";
 
 export type OhlcPoint = Highcharts.Point & {
   open?: number;
@@ -30,14 +31,17 @@ export function isLineType(t: ChartState["chartType"]): boolean {
   return t === "line" || t === "area" || t === "baseline" || t === "column";
 }
 
-function approximationFor(t: ChartState["chartType"]): "ohlc" | "average" {
-  return isLineType(t) ? "average" : "ohlc";
-}
-
 export function toSeriesArrays(view: Bars) {
-  const ts = view.dates.map((d) => Date.parse(d));
+  const ts = view.dates.map(barTimestamp);
   const ohlc = ts.map(
-    (t, i) => [t, view.opens[i], view.highs[i], view.lows[i], view.closes[i]] as [number, number, number, number, number],
+    (t, i) =>
+      [t, view.opens[i], view.highs[i], view.lows[i], view.closes[i]] as [
+        number,
+        number,
+        number,
+        number,
+        number,
+      ]
   );
   const line = ts.map((t, i) => [t, view.closes[i]] as [number, number]);
   // Plain [x, y]: direction is painted after each redraw, because a per-point
@@ -55,8 +59,10 @@ export function priceLabelFormat(digits: number): string {
   return `{value:.${digits}f}`;
 }
 
-const VOLUME_LABEL_FORMAT = "{#if value ge 1000000}{(divide value 1000000):.1f}M{else}{value}{/if}";
-const VOLUME_CROSSHAIR_FORMAT = "{#if value ge 1000000}{(divide value 1000000):.2f} M{else}{value}{/if}";
+const VOLUME_LABEL_FORMAT =
+  "{#if value ge 1000000}{(divide value 1000000):.1f}M{else}{value}{/if}";
+const VOLUME_CROSSHAIR_FORMAT =
+  "{#if value ge 1000000}{(divide value 1000000):.2f} M{else}{value}{/if}";
 
 function crosshair(labelFormat: string) {
   return {
@@ -67,7 +73,10 @@ function crosshair(labelFormat: string) {
   };
 }
 
-export function priceAxisOptions(digits: number, hasVolume: boolean): Record<string, unknown> {
+export function priceAxisOptions(
+  digits: number,
+  hasVolume: boolean
+): Record<string, unknown> {
   return {
     id: PRICE_AXIS_ID,
     opposite: true,
@@ -105,7 +114,7 @@ export function volumeSeriesOptions(data: unknown[]): Record<string, unknown> {
     showInLegend: false,
     enableMouseTracking: false,
     colorIndex: 7,
-    dataGrouping: { enabled: true, approximation: "sum" },
+    dataGrouping: { enabled: false, approximation: "sum" },
   };
 }
 
@@ -113,7 +122,7 @@ export function priceSeriesOptions(
   view: Bars,
   state: ChartState,
   digits: number,
-  hover: (index: number | null) => void,
+  hover: (index: number | null) => void
 ): Record<string, unknown> {
   const { ohlc, line } = toSeriesArrays(view);
   const options: Record<string, unknown> = {
@@ -125,9 +134,14 @@ export function priceSeriesOptions(
     colorIndex: 0,
     lastPrice: {
       enabled: true,
-      label: { enabled: true, align: "right", x: -4, format: `{y:.${digits}f}` },
+      label: {
+        enabled: true,
+        align: "right",
+        x: -4,
+        format: `{y:.${digits}f}`,
+      },
     },
-    dataGrouping: { enabled: true, approximation: approximationFor(state.chartType) },
+    dataGrouping: { enabled: false },
     point: {
       events: {
         mouseOver: function (this: Highcharts.Point) {
@@ -145,15 +159,19 @@ export function buildOptions(
   state: ChartState,
   cellId: string,
   ctx: FormatCtx,
-  hover: (index: number | null) => void,
+  hover: (index: number | null) => void
 ): Highcharts.Options {
   const { volume } = toSeriesArrays(view);
   const hasVolume = wantsVolume(view, state);
 
-  const series: Record<string, unknown>[] = [priceSeriesOptions(view, state, ctx.digits, hover)];
+  const series: Record<string, unknown>[] = [
+    priceSeriesOptions(view, state, ctx.digits, hover),
+  ];
   if (hasVolume) series.push(volumeSeriesOptions(volume));
 
-  const yAxis: Record<string, unknown>[] = [priceAxisOptions(ctx.digits, hasVolume)];
+  const yAxis: Record<string, unknown>[] = [
+    priceAxisOptions(ctx.digits, hasVolume),
+  ];
   if (hasVolume) yAxis.push(volumeAxisOptions());
 
   return {
@@ -204,10 +222,14 @@ export function buildOptions(
         const d = ctx.digits;
         const fmt = (v: number) => v.toFixed(d);
         const context = this as {
-          points?: Array<{ point: OhlcPoint; series: Highcharts.Series; y?: number | null }>;
+          points?: Array<{
+            point: OhlcPoint;
+            series: Highcharts.Series;
+            y?: number | null;
+          }>;
         };
         const pts = context.points ?? [];
-        const price = pts.find((p) => p.series.options.id === "price");
+        const price = pts.find(p => p.series.options.id === "price");
         if (!price) return "";
         const o = price.point.open ?? price.point.close ?? 0;
         const h = price.point.high ?? price.point.close ?? 0;
@@ -217,9 +239,14 @@ export function buildOptions(
         const cls = up ? "hcx-up" : "hcx-down";
         const chg = cl - o;
         const pct = o !== 0 ? (chg / o) * 100 : 0;
-        const vol = pts.find((p) => p.series.options.id === "volume");
+        const vol = pts.find(p => p.series.options.id === "volume");
         // chart.time honours the selected timezone; Highcharts.dateFormat does not.
-        const stamp = price.series.chart.time.dateFormat("%e %b %Y %H:%M", price.point.x);
+        // Daily bars are calendar dates — hide the dummy noon timestamp.
+        const daily = !view.dates.some(d => d.includes("T"));
+        const stamp = price.series.chart.time.dateFormat(
+          daily ? "%e %b %Y" : "%e %b %Y %H:%M",
+          price.point.x
+        );
         return [
           '<div class="hcx-tt">',
           `<span class="hcx-tt-head">${stamp}</span>`,
@@ -229,14 +256,20 @@ export function buildOptions(
           `<span>L</span><span class="hcx-down">${fmt(l)}</span>`,
           `<span>C</span><span class="${cls}">${fmt(cl)}</span>`,
           `<span>&#916;</span><span class="${cls}">${formatSigned(chg, d)} (${formatSigned(pct, 2)}%)</span>`,
-          vol ? `<span>V</span><span class="hcx-vol">${compactNumber(vol.y ?? 0)}</span>` : "",
+          vol
+            ? `<span>V</span><span class="hcx-vol">${compactNumber(vol.y ?? 0)}</span>`
+            : "",
           `</div>`,
           "</div>",
         ].join("");
       },
     },
     plotOptions: {
-      series: { animation: false, crisp: false },
+      series: {
+        animation: false,
+        crisp: false,
+        dataGrouping: { enabled: false },
+      },
       candlestick: { lineWidth: 1 },
       ohlc: { lineWidth: 1 },
     },
@@ -257,7 +290,8 @@ export function buildOptions(
 export function paintVolumeDirection(chart: Highcharts.Chart): void {
   const price = chart.get("price");
   const volume = chart.get("volume");
-  if (!price || !volume || !("points" in price) || !("points" in volume)) return;
+  if (!price || !volume || !("points" in price) || !("points" in volume))
+    return;
   const direction = new Map<number, boolean>();
   for (const p of (price as Highcharts.Series).points) {
     const point = p as OhlcPoint;

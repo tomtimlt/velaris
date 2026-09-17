@@ -9,8 +9,15 @@
 import { resolveSymbol } from "./assets";
 import { fetchHistories } from "./history";
 import type { History } from "./providers";
-import { describe, shouldFire, type Alert, type PriceSnapshot, type Trigger } from "./alerts";
+import {
+  describe,
+  shouldFire,
+  type Alert,
+  type PriceSnapshot,
+  type Trigger,
+} from "./alerts";
 import { commitPoll, listAlerts } from "./alertStore";
+import { commitUserPoll, listAllUserAlerts } from "./accountStore";
 
 const POLL_MS = 60_000;
 
@@ -28,7 +35,10 @@ const RANGE_DAYS = 5;
  * minute should leave every alert on it untouched, not compare against a
  * stale or invented price.
  */
-export function snapshotFrom(h: History | null, windowHours: number): PriceSnapshot | null {
+export function snapshotFrom(
+  h: History | null,
+  windowHours: number
+): PriceSnapshot | null {
   if (!h || h.closes.length === 0) return null;
 
   const current = h.closes[h.closes.length - 1];
@@ -63,20 +73,31 @@ function triggerFor(alert: Alert, price: number, now: Date): Trigger {
   };
 }
 
-/** One evaluation pass over every active alert. Returns how many fired. */
-export async function pollOnce(): Promise<number> {
-  const alerts = (await listAlerts()).filter((a) => a.active);
-  if (alerts.length === 0) return 0;
+type Verdict = {
+  updates: { id: string; patch: Partial<Alert> }[];
+  triggers: Trigger[];
+};
 
-  const keys = [...new Set(alerts.map((a) => a.assetKey))];
+/**
+ * Judges one batch of active alerts against fresh prices. No storage: the
+ * caller decides where the verdicts land, which is what lets the same
+ * evaluation run once for the shared local list and once per account.
+ */
+async function evaluateBatch(alerts: Alert[], now: Date): Promise<Verdict> {
+  const active = alerts.filter(a => a.active);
+  if (active.length === 0) return { updates: [], triggers: [] };
+
+  const keys = [...new Set(active.map(a => a.assetKey))];
   const histories = await fetchHistories(keys, RANGE, RANGE_DAYS, true);
 
-  const now = new Date();
-  const updates: { id: string; patch: Partial<Alert> }[] = [];
+  const updates: Verdict["updates"] = [];
   const triggers: Trigger[] = [];
 
-  for (const alert of alerts) {
-    const snap = snapshotFrom(histories[alert.assetKey] ?? null, alert.windowHours);
+  for (const alert of active) {
+    const snap = snapshotFrom(
+      histories[alert.assetKey] ?? null,
+      alert.windowHours
+    );
     if (!snap) continue;
 
     const fires = shouldFire(alert, snap, now.getTime());
@@ -92,8 +113,31 @@ export async function pollOnce(): Promise<number> {
     updates.push({ id: alert.id, patch });
   }
 
-  await commitPoll(updates, triggers);
-  return triggers.length;
+  return { updates, triggers };
+}
+
+/**
+ * One evaluation pass over every active alert — the shared local list plus
+ * every account's own — each committed back to wherever it came from.
+ * Returns how many fired in total.
+ */
+export async function pollOnce(): Promise<number> {
+  const now = new Date();
+  let fired = 0;
+
+  const shared = await evaluateBatch(await listAlerts(), now);
+  await commitPoll(shared.updates, shared.triggers);
+  fired += shared.triggers.length;
+
+  for (const { userId, alerts } of await listAllUserAlerts()) {
+    const verdict = await evaluateBatch(alerts, now);
+    if (verdict.updates.length > 0 || verdict.triggers.length > 0) {
+      await commitUserPoll(userId, verdict.updates, verdict.triggers);
+    }
+    fired += verdict.triggers.length;
+  }
+
+  return fired;
 }
 
 /**
@@ -114,8 +158,11 @@ export function startAlertPoller(): void {
   const tick = () => {
     // A poll that throws must not kill the interval: a source being down for
     // a minute should cost one cycle, not every future one.
-    pollOnce().catch((err) => {
-      console.error("[alerts] poll failed:", err instanceof Error ? err.message : err);
+    pollOnce().catch(err => {
+      console.error(
+        "[alerts] poll failed:",
+        err instanceof Error ? err.message : err
+      );
     });
   };
 

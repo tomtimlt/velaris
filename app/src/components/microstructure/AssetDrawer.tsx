@@ -71,7 +71,7 @@ function VolConeChart({ cone }: { cone: VolCone }) {
           </g>
         ))}
 
-        <path d={bandPath('hi', 'p75', 'p90')} fill="rgba(255,51,51,0.10)" />
+        <path d={bandPath('hi', 'p75', 'p90')} fill="rgb(var(--down) / 0.10)" />
         <path d={bandPath('hi', 'p50', 'p75')} fill="rgba(255,255,255,0.05)" />
         <path d={bandPath('hi', 'p25', 'p50')} fill="rgba(255,255,255,0.08)" />
         <path d={bandPath('hi', 'p10', 'p25')} fill="rgba(51,153,255,0.12)" />

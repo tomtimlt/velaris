@@ -34,13 +34,11 @@ import {
   VOLUME_AXIS_ID,
   type FormatCtx,
 } from "./chartOptions";
+import { barTimestamp, followLatest, visibleWindow } from "./barTime";
 import { installMagnet } from "./magnet";
 import { applyPosition } from "./position";
 import { watchAnnotations } from "./persistence";
 import { toolByClassName } from "./toolCatalogue";
-
-/** Bars shown when a chart first opens; the rest stays reachable by zooming out. */
-const INITIAL_VISIBLE_BARS = 220;
 
 export type ChartEngine = {
   chartRef: React.RefObject<Highcharts.Chart | null>;
@@ -65,12 +63,21 @@ function hasBars(b: Bars | null): b is Bars {
 }
 
 export function useChartEngine(args: Args): ChartEngine {
-  const { state, bars, digits, cellId, magnetOn, onAnnotationsChanged, onHoverIndex } = args;
+  const {
+    state,
+    bars,
+    digits,
+    cellId,
+    magnetOn,
+    onAnnotationsChanged,
+    onHoverIndex,
+  } = args;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<Highcharts.Chart | null>(null);
   const [activeTool, setActiveTool] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const live = useRef({ bars, state, magnetOn });
+  const viewKeyRef = useRef<string | null>(null);
   // Read by the tooltip formatter on every hover, so precision is never stale.
   const fmtCtx = useRef<FormatCtx>({ digits });
 
@@ -92,27 +99,34 @@ export function useChartEngine(args: Args): ChartEngine {
     if (!hasBars(seed)) return;
 
     fmtCtx.current.digits = digits;
-    const chart = Highcharts.stockChart(host, buildOptions(seed, live.current.state, cellId, fmtCtx.current, onHoverIndex));
+    const chart = Highcharts.stockChart(
+      host,
+      buildOptions(
+        seed,
+        live.current.state,
+        cellId,
+        fmtCtx.current,
+        onHoverIndex
+      )
+    );
     chartRef.current = chart;
 
     // The built-in popup is composed unconditionally by annotations-advanced;
     // stubbing it keeps the un-themed light dialog from ever rendering.
-    (chart as unknown as { navigationBindings?: { popup?: unknown } }).navigationBindings!.popup = {
+    (
+      chart as unknown as { navigationBindings?: { popup?: unknown } }
+    ).navigationBindings!.popup = {
       showForm() {},
       closePopup() {},
       indicators: {},
       annotations: {},
     };
 
-    // Open on a readable window instead of a decade squeezed into monthly candles,
-    // with ~8 bars of breathing room after the last candle (TV-style).
-    // ponytail: initial pad only — user pan/zoom can consume it; re-pad on range reset if annoying.
-    const ts = seed.dates.map((d) => Date.parse(d));
-    if (ts.length > INITIAL_VISIBLE_BARS) {
-      const min = ts[ts.length - INITIAL_VISIBLE_BARS];
-      const barMs = (ts[ts.length - 1] - min) / (INITIAL_VISIBLE_BARS - 1);
-      chart.xAxis[0].setExtremes(min, ts[ts.length - 1] + barMs * 8, true, false);
-    }
+    // Open on the last ~220 bars with room after the newest candle.
+    const ts = seed.dates.map(barTimestamp);
+    const view = visibleWindow(ts);
+    if (view) chart.xAxis[0].setExtremes(view.min, view.max, true, false);
+    viewKeyRef.current = seriesKey(live.current.state);
 
     setReady(true);
 
@@ -120,17 +134,29 @@ export function useChartEngine(args: Args): ChartEngine {
     ro.observe(host);
 
     // Volume bars take their colour from the price bar they sit under.
-    const offPaint = Highcharts.addEvent(chart, "redraw", () => paintVolumeDirection(chart));
+    const offPaint = Highcharts.addEvent(chart, "redraw", () =>
+      paintVolumeDirection(chart)
+    );
     paintVolumeDirection(chart);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const target = (chart as any).navigationBindings;
-    const offSelect = Highcharts.addEvent(target, "selectButton", (e: { button: HTMLElement }) => {
-      setActiveTool(matchToolClass(e.button));
-    });
-    const offDeselect = Highcharts.addEvent(target, "deselectButton", () => setActiveTool(null));
+    const offSelect = Highcharts.addEvent(
+      target,
+      "selectButton",
+      (e: { button: HTMLElement }) => {
+        setActiveTool(matchToolClass(e.button));
+      }
+    );
+    const offDeselect = Highcharts.addEvent(target, "deselectButton", () =>
+      setActiveTool(null)
+    );
 
-    const cleanupMagnet = installMagnet(chart, () => live.current.bars, () => live.current.magnetOn);
+    const cleanupMagnet = installMagnet(
+      chart,
+      () => live.current.bars,
+      () => live.current.magnetOn
+    );
     const cleanupAnnotations = watchAnnotations(chart, onAnnotationsChanged);
 
     return () => {
@@ -142,6 +168,7 @@ export function useChartEngine(args: Args): ChartEngine {
       cleanupAnnotations();
       chart.destroy();
       chartRef.current = null;
+      viewKeyRef.current = null;
       setReady(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -158,14 +185,24 @@ export function useChartEngine(args: Args): ChartEngine {
           labels: { format: priceLabelFormat(digits) },
           crosshair: { label: { format: priceLabelFormat(digits) } },
         } as Highcharts.YAxisOptions,
-        false,
+        false
       );
     }
     const price = chart.get("price");
     if (price instanceof Highcharts.Series) {
       price.update(
-        { lastPrice: { enabled: true, label: { enabled: true, align: "right", x: -4, format: `{y:.${digits}f}` } } } as unknown as Highcharts.SeriesOptionsType,
-        false,
+        {
+          lastPrice: {
+            enabled: true,
+            label: {
+              enabled: true,
+              align: "right",
+              x: -4,
+              format: `{y:.${digits}f}`,
+            },
+          },
+        } as unknown as Highcharts.SeriesOptionsType,
+        false
       );
     }
     chart.redraw();
@@ -181,8 +218,17 @@ export function useChartEngine(args: Args): ChartEngine {
     if (want === hasSeries) return;
 
     if (want) {
-      chart.addAxis(volumeAxisOptions() as Highcharts.YAxisOptions, false, false);
-      chart.addSeries(volumeSeriesOptions(toSeriesArrays(bars).volume) as unknown as Highcharts.SeriesOptionsType, false);
+      chart.addAxis(
+        volumeAxisOptions() as Highcharts.YAxisOptions,
+        false,
+        false
+      );
+      chart.addSeries(
+        volumeSeriesOptions(
+          toSeriesArrays(bars).volume
+        ) as unknown as Highcharts.SeriesOptionsType,
+        false
+      );
     } else {
       if (hasSeries) (existing as Highcharts.Series).remove(false);
       const axis = chart.get(VOLUME_AXIS_ID);
@@ -190,7 +236,10 @@ export function useChartEngine(args: Args): ChartEngine {
     }
     const priceAxis = chart.get(PRICE_AXIS_ID);
     if (priceAxis && "update" in priceAxis) {
-      (priceAxis as Highcharts.Axis).update({ height: want ? "78%" : "100%" } as Highcharts.YAxisOptions, false);
+      (priceAxis as Highcharts.Axis).update(
+        { height: want ? "78%" : "100%" } as Highcharts.YAxisOptions,
+        false
+      );
     }
     chart.redraw();
   }, [bars, state, ready]);
@@ -202,15 +251,35 @@ export function useChartEngine(args: Args): ChartEngine {
     const { ohlc, line, volume } = toSeriesArrays(bars);
     const price = chart.get("price");
     if (price instanceof Highcharts.Series) {
-      price.setData((isLineType(state.chartType) ? line : ohlc) as Highcharts.PointOptionsType[], false);
-      price.update({ name: state.label } as Highcharts.SeriesOptionsType, false);
+      price.setData(
+        (isLineType(state.chartType)
+          ? line
+          : ohlc) as Highcharts.PointOptionsType[],
+        false
+      );
+      price.update(
+        { name: state.label } as Highcharts.SeriesOptionsType,
+        false
+      );
     }
     const vol = chart.get("volume");
     if (vol instanceof Highcharts.Series) {
       vol.setData(volume as unknown as Highcharts.PointOptionsType[], false);
     }
+    const ts = bars.dates.map(barTimestamp);
+    const key = seriesKey(state);
+    const reset = viewKeyRef.current !== key;
+    if (reset) viewKeyRef.current = key;
+    applyXWindow(chart, ts, reset);
     chart.redraw();
-  }, [bars, state.chartType, state.label, ready]);
+  }, [
+    bars,
+    state.chartType,
+    state.label,
+    state.symbol,
+    state.timeframe,
+    ready,
+  ]);
 
   // Chart type: a single price series, updated in place.
   useEffect(() => {
@@ -219,8 +288,10 @@ export function useChartEngine(args: Args): ChartEngine {
     const price = chart.get("price");
     if (!(price instanceof Highcharts.Series)) return;
     price.update(
-      { type: state.chartType === "hlc" ? "ohlc" : state.chartType } as Highcharts.SeriesOptionsType,
-      false,
+      {
+        type: state.chartType === "hlc" ? "ohlc" : state.chartType,
+      } as Highcharts.SeriesOptionsType,
+      false
     );
     chart.redraw();
   }, [state.chartType, ready]);
@@ -237,13 +308,22 @@ export function useChartEngine(args: Args): ChartEngine {
           type: state.scale.mode === "log" ? "logarithmic" : "linear",
           reversed: state.scale.invert,
         } as Highcharts.YAxisOptions,
-        false,
+        false
       );
     }
     const price = chart.get("price");
     if (price instanceof Highcharts.Series) {
-      const compare = state.scale.mode === "percent" || state.scale.mode === "indexed100" ? "percent" : undefined;
-      price.update({ compare, compareStart: state.scale.mode === "indexed100" } as unknown as Highcharts.SeriesOptionsType, false);
+      const compare =
+        state.scale.mode === "percent" || state.scale.mode === "indexed100"
+          ? "percent"
+          : undefined;
+      price.update(
+        {
+          compare,
+          compareStart: state.scale.mode === "indexed100",
+        } as unknown as Highcharts.SeriesOptionsType,
+        false
+      );
     }
     chart.redraw();
   }, [state.scale.mode, state.scale.invert, ready]);
@@ -251,7 +331,9 @@ export function useChartEngine(args: Args): ChartEngine {
   useEffect(() => {
     const chart = chartRef.current;
     if (!chart || !ready) return;
-    (chart.time as unknown as { update: (o: { timezone: string }) => void }).update({ timezone: state.timezone });
+    (
+      chart.time as unknown as { update: (o: { timezone: string }) => void }
+    ).update({ timezone: state.timezone });
     chart.redraw();
   }, [state.timezone, ready]);
 
@@ -289,4 +371,24 @@ function matchToolClass(el: HTMLElement): string | null {
     node = node.parentElement;
   }
   return null;
+}
+
+function seriesKey(state: ChartState): string {
+  return `${state.symbol}|${state.timeframe}`;
+}
+
+function applyXWindow(
+  chart: Highcharts.Chart,
+  ts: number[],
+  reset: boolean
+): void {
+  const axis = chart.xAxis[0];
+  if (reset) {
+    const view = visibleWindow(ts);
+    if (view) axis.setExtremes(view.min, view.max, false, false);
+    return;
+  }
+  const extremes = axis.getExtremes();
+  const next = followLatest(ts, { min: extremes.min, max: extremes.max });
+  if (next) axis.setExtremes(next.min, next.max, false, false);
 }

@@ -11,7 +11,8 @@ import { trpc } from "@/providers/trpc";
 import Skeleton from "@/components/macro/Skeleton";
 import EmptyState from "@/components/macro/primitives/EmptyState";
 import type { Bars, ChartState, LayoutMode, PosDir } from "./types";
-import { defaultChartState } from "./types";
+import { defaultChartState, sanitizeChartState } from "./types";
+import { chartRefreshMs } from "@/lib/chartTimeframes";
 import { useChartEngine } from "./useChartEngine";
 import { ToolBindingBridge, type ToolBridge } from "./ToolBindingBridge";
 import { applyPosition, placePosition, positionStats } from "./position";
@@ -21,8 +22,16 @@ import ChartLegend from "./panels/ChartLegend";
 import StatusBar from "./panels/StatusBar";
 import SymbolSearch, { type SymbolPick } from "./toolbar/SymbolSearch";
 import IndicatorDialog from "./toolbar/IndicatorDialog";
-import { buildIndicatorInstance, addIndicator, removeIndicator } from "./indicatorActions";
-import { serializeAnnotations, restoreAnnotations, restoreIndicators } from "./persistence";
+import {
+  buildIndicatorInstance,
+  addIndicator,
+  removeIndicator,
+} from "./indicatorActions";
+import {
+  serializeAnnotations,
+  restoreAnnotations,
+  restoreIndicators,
+} from "./persistence";
 import { indicatorByType } from "./indicatorCatalogue";
 import { useUndoStack } from "./undo";
 import { compactNumber } from "@/components/macro/chart/format";
@@ -35,15 +44,23 @@ type Props = {
   onLayoutChange?: (mode: LayoutMode) => void;
 };
 
-
 /** Formatted outputs of an indicator series at the hovered point. */
-function readIndicator(chart: Highcharts.Chart | null, seriesId: string, index: number | null): string[] {
+function readIndicator(
+  chart: Highcharts.Chart | null,
+  seriesId: string,
+  index: number | null
+): string[] {
   if (!chart || !seriesId) return [];
   const series = chart.get(seriesId);
   if (!series || !("points" in series)) return [];
   const points = (series as Highcharts.Series).points;
   if (!points?.length) return [];
-  const p = points[index != null && index >= 0 && index < points.length ? index : points.length - 1];
+  const p =
+    points[
+      index != null && index >= 0 && index < points.length
+        ? index
+        : points.length - 1
+    ];
   if (!p) return [];
   const raw = p as unknown as Record<string, number | undefined>;
   // Multi-output studies (MACD, Bollinger…) expose y plus extra numeric keys.
@@ -59,16 +76,29 @@ function readIndicator(chart: Highcharts.Chart | null, seriesId: string, index: 
   return out.slice(0, 3);
 }
 
-export default function ChartWorkspace({ cellId, initial, onStateChange, showLayout, onLayoutChange }: Props) {
-  const [state, setState] = useState<ChartState>(() => initial ?? defaultChartState());
+export default function ChartWorkspace({
+  cellId,
+  initial,
+  onStateChange,
+  showLayout,
+  onLayoutChange,
+}: Props) {
+  const [state, setState] = useState<ChartState>(() =>
+    sanitizeChartState(initial ?? defaultChartState())
+  );
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
-  const [magnetOn, setMagnetOn] = useLocalState(`macro:chart:magnet:${cellId}`, false);
+  const [magnetOn, setMagnetOn] = useLocalState(
+    `macro:chart:magnet:${cellId}`,
+    false
+  );
   const [symbolOpen, setSymbolOpen] = useState(false);
   const [indicatorOpen, setIndicatorOpen] = useState(false);
   const [armed, setArmed] = useState<PosDir | null>(null);
   const bridgeRef = useRef<ToolBridge | null>(null);
   const restoredFor = useRef<Highcharts.Chart | null>(null);
-  const engineRef = useRef<{ chartRef: React.RefObject<Highcharts.Chart | null> } | null>(null);
+  const engineRef = useRef<{
+    chartRef: React.RefObject<Highcharts.Chart | null>;
+  } | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const live = useRef({ state, bars: null as Bars | null });
 
@@ -79,10 +109,8 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
   const query = trpc.chart.bars.useQuery(
     { asset: state.symbol, timeframe: state.timeframe },
     {
-      refetchInterval: pausedOnError(
-        state.timeframe === "1D" || state.timeframe === "1W" || state.timeframe === "1M" ? 10 * 60_000 : 60_000,
-      ),
-    },
+      refetchInterval: pausedOnError(chartRefreshMs(state.timeframe)),
+    }
   );
 
   const bars = useMemo<Bars | null>(() => {
@@ -105,7 +133,7 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
   }, [bars]);
 
   const updateState = useCallback((patch: Partial<ChartState>) => {
-    setState((prev) => ({ ...prev, ...patch }));
+    setState(prev => ({ ...prev, ...patch }));
   }, []);
 
   // Publishing from inside the state updater called setState on the parent
@@ -122,7 +150,6 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
     }
     publishRef.current?.(state);
   }, [state]);
-
 
   // Stable identity: the engine captures this once, at chart creation.
   const annotationsChanged = useCallback(() => {
@@ -150,11 +177,14 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
 
   // The chart is an external store with no subscribe API: mirror the indicator
   // readouts into React after each commit so the legend can render them.
-  const [indicatorValues, setIndicatorValues] = useState<Record<string, string[]>>({});
+  const [indicatorValues, setIndicatorValues] = useState<
+    Record<string, string[]>
+  >({});
   useEffect(() => {
     const chart = engine.chartRef.current;
     const next: Record<string, string[]> = {};
-    for (const inst of state.indicators) next[inst.uid] = readIndicator(chart, inst.seriesId, hoverIndex);
+    for (const inst of state.indicators)
+      next[inst.uid] = readIndicator(chart, inst.seriesId, hoverIndex);
     setIndicatorValues(next);
     // eslint-disable-next-line react-hooks/refs
   }, [hoverIndex, state.indicators, engine.chartRef, engine.ready]);
@@ -166,7 +196,8 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
     if (!chart || !engine.ready || restoredFor.current === chart) return;
     restoredFor.current = chart;
     const saved = live.current.state;
-    if (saved.annotations.length > 0) restoreAnnotations(chart, saved.annotations);
+    if (saved.annotations.length > 0)
+      restoreAnnotations(chart, saved.annotations);
     if (saved.indicators.length > 0) {
       const withIds = restoreIndicators(chart, saved.indicators);
       updateState({ indicators: withIds });
@@ -177,20 +208,28 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
 
   const { push, undo, redo, canUndo, canRedo } = useUndoStack(
     () => ({
-      annotations: (engine.chartRef.current as unknown as { annotations?: unknown[] })?.annotations ?? [],
+      annotations:
+        (engine.chartRef.current as unknown as { annotations?: unknown[] })
+          ?.annotations ?? [],
       indicators: state.indicators,
     }),
-    (snap) => {
-      const chart = engine.chartRef.current as unknown as { annotations?: unknown[]; addAnnotation: (o: unknown, r?: boolean) => void; redraw: () => void };
+    snap => {
+      const chart = engine.chartRef.current as unknown as {
+        annotations?: unknown[];
+        addAnnotation: (o: unknown, r?: boolean) => void;
+        redraw: () => void;
+      };
       if (!chart) return;
       while ((chart.annotations?.length ?? 0) > 0) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (engine.chartRef.current as any).removeAnnotation((chart.annotations as unknown[])[0]);
+        (engine.chartRef.current as any).removeAnnotation(
+          (chart.annotations as unknown[])[0]
+        );
       }
       for (const a of snap.annotations) chart.addAnnotation(a, false);
       updateState({ indicators: snap.indicators });
       chart.redraw();
-    },
+    }
   );
 
   // Position pointer handling.
@@ -204,7 +243,10 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       const inPlot =
-        x >= chart.plotLeft && x <= chart.plotLeft + chart.plotWidth && y >= chart.plotTop && y <= chart.plotTop + chart.plotHeight;
+        x >= chart.plotLeft &&
+        x <= chart.plotLeft + chart.plotWidth &&
+        y >= chart.plotTop &&
+        y <= chart.plotTop + chart.plotHeight;
       return inPlot ? chart.yAxis[0].toValue(y) : null;
     };
 
@@ -212,13 +254,22 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
 
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
-      if ((chart as unknown as { navigationBindings?: { selectedButton?: unknown } }).navigationBindings?.selectedButton) return;
+      if (
+        (
+          chart as unknown as {
+            navigationBindings?: { selectedButton?: unknown };
+          }
+        ).navigationBindings?.selectedButton
+      )
+        return;
       const value = valueAt(e);
       if (value == null) return;
 
       const pos = live.current.state.position;
       if (pos) {
-        const span = Math.abs((chart.yAxis[0].max ?? 0) - (chart.yAxis[0].min ?? 0)) * 0.02;
+        const span =
+          Math.abs((chart.yAxis[0].max ?? 0) - (chart.yAxis[0].min ?? 0)) *
+          0.02;
         const cands: Array<["entry" | "stop" | "target", number]> = [
           ["entry", pos.entry],
           ["stop", pos.stop],
@@ -278,9 +329,11 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
   }, [engine.ready, engine.chartRef, digits, armed, updateState]);
 
   const handleClearAll = useCallback(() => {
-    const chart = engine.chartRef.current as unknown as
-      | { annotations?: unknown[]; removeAnnotation: (a: unknown) => void; redraw: () => void }
-      | null;
+    const chart = engine.chartRef.current as unknown as {
+      annotations?: unknown[];
+      removeAnnotation: (a: unknown) => void;
+      redraw: () => void;
+    } | null;
     if (chart) {
       while ((chart.annotations?.length ?? 0) > 0) {
         chart.removeAnnotation((chart.annotations as unknown[])[0]);
@@ -320,7 +373,9 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
           toast.info("Settings dialog — not yet implemented");
           break;
         case "screenshot": {
-          const chart = engine.chartRef.current as unknown as { exportChartLocal?: (opts: unknown) => void };
+          const chart = engine.chartRef.current as unknown as {
+            exportChartLocal?: (opts: unknown) => void;
+          };
           if (chart?.exportChartLocal) {
             chart.exportChartLocal({
               type: "image/png",
@@ -342,7 +397,15 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
           break;
       }
     },
-    [engine.chartRef, engine.hostRef, onLayoutChange, redo, state.symbol, state.timeframe, undo],
+    [
+      engine.chartRef,
+      engine.hostRef,
+      onLayoutChange,
+      redo,
+      state.symbol,
+      state.timeframe,
+      undo,
+    ]
   );
 
   const handlePickSymbol = (pick: SymbolPick) => {
@@ -362,17 +425,17 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
   };
 
   const handleRemoveIndicator = (uid: string) => {
-    const inst = state.indicators.find((i) => i.uid === uid);
+    const inst = state.indicators.find(i => i.uid === uid);
     const chart = engine.chartRef.current;
     if (inst && chart) removeIndicator(chart, inst.seriesId);
-    updateState({ indicators: state.indicators.filter((i) => i.uid !== uid) });
+    updateState({ indicators: state.indicators.filter(i => i.uid !== uid) });
     push();
   };
 
   const handleToggleIndicator = (uid: string) => {
     const chart = engine.chartRef.current;
     updateState({
-      indicators: state.indicators.map((i) => {
+      indicators: state.indicators.map(i => {
         if (i.uid !== uid) return i;
         const s = chart?.get(i.seriesId);
         if (s instanceof Highcharts.Series) s.setVisible(!i.visible, false);
@@ -402,7 +465,7 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
           // eslint-disable-next-line react-hooks/refs
           activeTool={engine.activeTool}
           magnetOn={magnetOn}
-          onToggleMagnet={() => setMagnetOn((v) => !v)}
+          onToggleMagnet={() => setMagnetOn(v => !v)}
           onClearTool={handleClearAll}
         />
 
@@ -424,9 +487,17 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
           )}
 
           {/* eslint-disable-next-line react-hooks/refs */}
-          <div ref={engine.hostRef} className={cn("hcx absolute inset-0", armed && "hcx-armed")} />
+          <div
+            ref={engine.hostRef}
+            className={cn("hcx absolute inset-0", armed && "hcx-armed")}
+          />
 
-          {bars && bars.closes.length < 2 && <EmptyState message="No bars for this window" className="absolute inset-0" />}
+          {bars && bars.closes.length < 2 && (
+            <EmptyState
+              message="No bars for this window"
+              className="absolute inset-0"
+            />
+          )}
 
           <ChartLegend
             state={state}
@@ -435,7 +506,9 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
             digits={digits}
             indicatorValues={indicatorValues}
             onToggleIndicator={handleToggleIndicator}
-            onEditIndicator={() => toast.info("Indicator settings — coming soon")}
+            onEditIndicator={() =>
+              toast.info("Indicator settings — coming soon")
+            }
             onRemoveIndicator={handleRemoveIndicator}
           />
 
@@ -447,14 +520,22 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
 
           {state.position && (
             <div className="absolute bottom-3 right-3 z-10 flex items-center gap-3 ui-glass rounded-xl px-3 py-2 font-mono text-[11px]">
-              <span className={cn("font-bold", state.position.dir === "long" ? "text-up" : "text-down")}>
+              <span
+                className={cn(
+                  "font-bold",
+                  state.position.dir === "long" ? "text-up" : "text-down"
+                )}
+              >
                 {state.position.dir.toUpperCase()}
               </span>
               <span className="text-text-secondary">
-                E {state.position.entry.toFixed(digits)} · SL {state.position.stop.toFixed(digits)} · TP{" "}
+                E {state.position.entry.toFixed(digits)} · SL{" "}
+                {state.position.stop.toFixed(digits)} · TP{" "}
                 {state.position.target.toFixed(digits)}
               </span>
-              <span className="text-accent">R/R {positionStats(state.position).rr.toFixed(2)}</span>
+              <span className="text-accent">
+                R/R {positionStats(state.position).rr.toFixed(2)}
+              </span>
               <button
                 type="button"
                 onClick={() => updateState({ position: null })}
@@ -470,7 +551,11 @@ export default function ChartWorkspace({ cellId, initial, onStateChange, showLay
 
       <StatusBar state={state} bars={bars} onChange={updateState} />
 
-      <SymbolSearch open={symbolOpen} onOpenChange={setSymbolOpen} onPick={handlePickSymbol} />
+      <SymbolSearch
+        open={symbolOpen}
+        onOpenChange={setSymbolOpen}
+        onPick={handlePickSymbol}
+      />
       <IndicatorDialog
         open={indicatorOpen}
         onOpenChange={setIndicatorOpen}

@@ -19,7 +19,7 @@ export default function Bandeau({
   onOpen: (key: string) => void
 }) {
   const regimeColor =
-    data.regime === 'RISK-ON' ? '#10B981' : data.regime === 'RISK-OFF' ? '#DC2626' : '#3B82F6'
+    data.regime === 'RISK-ON' ? 'rgb(var(--up))' : data.regime === 'RISK-OFF' ? 'rgb(var(--down))' : '#3B82F6'
 
   return (
     <div className="grid grid-cols-12 gap-3">

@@ -12,8 +12,13 @@ import {
   listUserPresets,
   updateUserPreset,
 } from "../lib/accountStore";
-import { uuidAuthRequired } from "../lib/env";
-import { createPreset, deletePreset, listPresets, updatePreset } from "../lib/presetStore";
+import { scoped } from "../lib/scope";
+import {
+  createPreset,
+  deletePreset,
+  listPresets,
+  updatePreset,
+} from "../lib/presetStore";
 
 const NameInput = z.object({
   name: z.string().trim().min(1).max(40),
@@ -23,12 +28,6 @@ const HiddenInput = z.object({
   id: z.string(),
   hiddenPaths: z.array(z.string()),
 });
-
-function scoped(ctx: { userId: string | null }): string | null {
-  if (ctx.userId) return ctx.userId;
-  if (uuidAuthRequired()) throw new TRPCError({ code: "UNAUTHORIZED" });
-  return null;
-}
 
 export const presetsRouter = createRouter({
   list: publicQuery.query(async ({ ctx }) => {
@@ -41,7 +40,11 @@ export const presetsRouter = createRouter({
     .mutation(async ({ ctx, input }) => {
       const userId = scoped(ctx);
       if (!userId) return createPreset(input.name, input.hiddenPaths);
-      const created = await createUserPreset(userId, input.name, input.hiddenPaths);
+      const created = await createUserPreset(
+        userId,
+        input.name,
+        input.hiddenPaths
+      );
       if (!created) throw new TRPCError({ code: "UNAUTHORIZED" });
       return created;
     }),
@@ -57,22 +60,33 @@ export const presetsRouter = createRouter({
       return updated;
     }),
 
-  setHidden: publicMutation.input(HiddenInput).mutation(async ({ ctx, input }) => {
-    const userId = scoped(ctx);
-    const updated = userId
-      ? await updateUserPreset(userId, input.id, { hiddenPaths: input.hiddenPaths })
-      : await updatePreset(input.id, { hiddenPaths: input.hiddenPaths });
-    if (!updated) throw new TRPCError({ code: "NOT_FOUND" });
-    return updated;
-  }),
-
-  remove: publicMutation.input(z.object({ id: z.string() })).mutation(async ({ ctx, input }) => {
-    try {
+  setHidden: publicMutation
+    .input(HiddenInput)
+    .mutation(async ({ ctx, input }) => {
       const userId = scoped(ctx);
-      const removed = userId ? await deleteUserPreset(userId, input.id) : await deletePreset(input.id);
-      return { removed };
-    } catch {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "At least one preset must remain." });
-    }
-  }),
+      const updated = userId
+        ? await updateUserPreset(userId, input.id, {
+            hiddenPaths: input.hiddenPaths,
+          })
+        : await updatePreset(input.id, { hiddenPaths: input.hiddenPaths });
+      if (!updated) throw new TRPCError({ code: "NOT_FOUND" });
+      return updated;
+    }),
+
+  remove: publicMutation
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      try {
+        const userId = scoped(ctx);
+        const removed = userId
+          ? await deleteUserPreset(userId, input.id)
+          : await deletePreset(input.id);
+        return { removed };
+      } catch {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "At least one preset must remain.",
+        });
+      }
+    }),
 });

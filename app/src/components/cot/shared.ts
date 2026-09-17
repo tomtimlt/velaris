@@ -97,8 +97,8 @@ export function riskStyle(tag: RiskTag): string {
 }
 
 export function biasColor(v: number): string {
-  if (v > 0.05) return '#10B981'
-  if (v < -0.05) return '#DC2626'
+  if (v > 0.05) return 'rgb(var(--up))'
+  if (v < -0.05) return 'rgb(var(--down))'
   return '#A3A3A3'
 }
 

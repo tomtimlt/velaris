@@ -15,8 +15,11 @@ import {
   Redo2,
 } from "lucide-react";
 import type { ChartState, LayoutMode } from "../types";
-import type { Timeframe } from "@/../api/lib/timeframes";
-import Dropdown, { DropdownItem, DropdownLabel } from "@/components/macro/primitives/Dropdown";
+import { sanitizeTimeframe, type Timeframe } from "@/lib/chartTimeframes";
+import Dropdown, {
+  DropdownItem,
+  DropdownLabel,
+} from "@/components/macro/primitives/Dropdown";
 import { useLocalState } from "@/components/macro/hooks";
 
 export type ToolbarAction =
@@ -44,7 +47,7 @@ type Props = {
 };
 
 const TF_SECTIONS: { label: string; items: Timeframe[] }[] = [
-  { label: "Minutes", items: ["1m", "5m", "15m", "30m"] },
+  { label: "Minutes", items: ["5m", "15m", "30m"] },
   { label: "Hours", items: ["1h", "4h"] },
   { label: "Days", items: ["1D", "1W", "1M"] },
 ];
@@ -58,8 +61,20 @@ const CHART_TYPES = [
   { value: "area", label: "Area" },
 ] as { value: ChartState["chartType"]; label: string }[];
 
-export default function TopToolbar({ state, onChange, onAction, canUndo, canRedo, showLayout }: Props) {
-  const [favTf] = useLocalState<Timeframe[]>("macro:chart:fav-tf", ["15m", "1h", "1D"]);
+export default function TopToolbar({
+  state,
+  onChange,
+  onAction,
+  canUndo,
+  canRedo,
+  showLayout,
+}: Props) {
+  const [favTf] = useLocalState<Timeframe[]>("macro:chart:fav-tf", [
+    "15m",
+    "1h",
+    "1D",
+  ]);
+  const favs = [...new Set(favTf.map(tf => sanitizeTimeframe(tf)))];
 
   return (
     <div className="flex h-10 shrink-0 items-center gap-1 border-b border-border bg-bg-panel px-2">
@@ -72,11 +87,15 @@ export default function TopToolbar({ state, onChange, onAction, canUndo, canRedo
       </button>
 
       <Dropdown label={state.timeframe} width={72}>
-        {TF_SECTIONS.map((section) => (
+        {TF_SECTIONS.map(section => (
           <div key={section.label}>
             <DropdownLabel>{section.label}</DropdownLabel>
-            {section.items.map((tf) => (
-              <DropdownItem key={tf} active={state.timeframe === tf} onSelect={() => onChange({ timeframe: tf })}>
+            {section.items.map(tf => (
+              <DropdownItem
+                key={tf}
+                active={state.timeframe === tf}
+                onSelect={() => onChange({ timeframe: tf })}
+              >
                 {tf}
               </DropdownItem>
             ))}
@@ -84,13 +103,15 @@ export default function TopToolbar({ state, onChange, onAction, canUndo, canRedo
         ))}
       </Dropdown>
 
-      {favTf.map((tf) => (
+      {favs.map(tf => (
         <button
           key={tf}
           type="button"
           onClick={() => onChange({ timeframe: tf })}
           className={`flex h-7 items-center rounded-md px-2 text-[12px] font-medium ${
-            state.timeframe === tf ? "bg-accent/15 text-accent" : "text-text-secondary hover:bg-bg-input hover:text-text-primary"
+            state.timeframe === tf
+              ? "bg-accent/15 text-accent"
+              : "text-text-secondary hover:bg-bg-input hover:text-text-primary"
           }`}
         >
           {tf}
@@ -99,9 +120,18 @@ export default function TopToolbar({ state, onChange, onAction, canUndo, canRedo
 
       <span className="mx-1 h-5 w-px bg-border" />
 
-      <Dropdown label={CHART_TYPES.find((t) => t.value === state.chartType)?.label ?? "Candles"} width={110}>
-        {CHART_TYPES.map((t) => (
-          <DropdownItem key={t.value} active={state.chartType === t.value} onSelect={() => onChange({ chartType: t.value })}>
+      <Dropdown
+        label={
+          CHART_TYPES.find(t => t.value === state.chartType)?.label ?? "Candles"
+        }
+        width={110}
+      >
+        {CHART_TYPES.map(t => (
+          <DropdownItem
+            key={t.value}
+            active={state.chartType === t.value}
+            onSelect={() => onChange({ chartType: t.value })}
+          >
             {t.label}
           </DropdownItem>
         ))}
@@ -182,8 +212,13 @@ export default function TopToolbar({ state, onChange, onAction, canUndo, canRedo
             { value: "2h", label: "2 Horizontal" },
             { value: "3", label: "3" },
             { value: "4", label: "4" },
-          ].map((m) => (
-            <DropdownItem key={m.value} onSelect={() => onAction({ type: "layout", mode: m.value as LayoutMode })}>
+          ].map(m => (
+            <DropdownItem
+              key={m.value}
+              onSelect={() =>
+                onAction({ type: "layout", mode: m.value as LayoutMode })
+              }
+            >
               {m.label}
             </DropdownItem>
           ))}

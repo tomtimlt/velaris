@@ -205,10 +205,10 @@ function NetworkGraph({
       >
         <defs>
           <marker id="leadArrowUp" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-            <path d="M0,0 L7,3.5 L0,7 Z" fill="#10B981" />
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="rgb(var(--up))" />
           </marker>
           <marker id="leadArrowDown" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
-            <path d="M0,0 L7,3.5 L0,7 Z" fill="#DC2626" />
+            <path d="M0,0 L7,3.5 L0,7 Z" fill="rgb(var(--down))" />
           </marker>
           <filter id="labelHalo" x="-30%" y="-30%" width="160%" height="160%">
             <feMorphology operator="dilate" radius="1.2" in="SourceAlpha" result="dilated" />

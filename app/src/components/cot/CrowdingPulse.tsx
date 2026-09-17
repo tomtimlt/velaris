@@ -67,7 +67,7 @@ export default function CrowdingPulse({ classes, expanded, onExpand }: CrowdingP
                         <span
                           key={p.key}
                           className="tnum"
-                          style={{ color: p.side === 'long' ? '#10B981' : '#DC2626' }}
+                          style={{ color: p.side === 'long' ? 'rgb(var(--up))' : 'rgb(var(--down))' }}
                         >
                           {p.side === 'long' ? '▲' : '▼'} {p.key} {p.percentile}p
                         </span>

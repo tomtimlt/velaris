@@ -1,114 +1,102 @@
 import { useEffect } from 'react'
-import type { GeoJSONSource, MapLayerMouseEvent } from 'maplibre-gl'
+import type { GeoJSONSource } from 'maplibre-gl'
 import type { PmEvent } from '../shared'
-import { flyTo, useMonitorMap } from '../mapContext'
-import {
-  addClusterBubbleLayers,
-  bindClusterExpand,
-  ensureClusteredSource,
-  offsetAround,
-  setLayersVisible,
-  UNCLUSTERED,
-} from './clustered'
+import { useMonitorMap } from '../mapContext'
+import { zoneIdForQuestion, zoneRing } from '../zoneShapes'
+import { wipeLayersAndSource } from './clustered'
 
-const LEGACY = ['pm-fill', 'pm-arc'] as const
-const PM_LAYERS = ['pm-clusters', 'pm-cluster-count', 'pm-ring', 'pm-core'] as const
-const ALL_IDS = [...LEGACY, ...PM_LAYERS] as const
+const LEGACY = ['pm-fill', 'pm-arc', 'pm-clusters', 'pm-cluster-count', 'pm-ring', 'pm-core'] as const
+const PM_LAYERS = ['pm-country-fill', 'pm-country-line', 'pm-water-fill', 'pm-water-line'] as const
 
+const PM_COLOR = '#B9FF66'
+
+/**
+ * Markets are drawn as the ground they are about: a country gets its own
+ * borders (straight off the countries source, so they are the real ones), a
+ * strait gets its traced channel. Nothing here is clickable — the country
+ * click in MapCanvas already owns that gesture, and a market polygon sitting
+ * on top of a country would eat it.
+ */
 function ensure(map: NonNullable<ReturnType<typeof useMonitorMap>['map']>) {
   for (const id of LEGACY) {
     if (map.getLayer(id)) map.removeLayer(id)
   }
-  ensureClusteredSource(map, 'pm', 'pm-clusters', ALL_IDS, { radius: 58, maxZoom: 5 })
-  addClusterBubbleLayers(map, {
-    source: 'pm',
-    clusterId: 'pm-clusters',
-    countId: 'pm-cluster-count',
-    color: '#7C3AED',
-    stroke: '#C4B5FD',
-  })
-  if (!map.getLayer('pm-ring')) {
+  if (map.getSource('pm')) wipeLayersAndSource(map, 'pm', [])
+
+  if (!map.getLayer('pm-country-fill')) {
     map.addLayer({
-      id: 'pm-ring',
-      type: 'circle',
-      source: 'pm',
-      filter: UNCLUSTERED,
-      paint: {
-        'circle-radius': ['interpolate', ['linear'], ['get', 'p'], 0, 8, 100, 16],
-        'circle-color': 'transparent',
-        'circle-opacity': 0.12,
-        'circle-stroke-width': 2,
-        'circle-stroke-color': '#A78BFA',
-        'circle-stroke-opacity': 0.85,
-        'circle-pitch-alignment': 'map',
-      },
+      id: 'pm-country-fill',
+      type: 'fill',
+      source: 'countries',
+      filter: ['in', ['get', 'iso2'], ['literal', []]],
+      paint: { 'fill-color': PM_COLOR, 'fill-opacity': 0.14 },
     })
   }
-  if (!map.getLayer('pm-core')) {
+  if (!map.getLayer('pm-country-line')) {
     map.addLayer({
-      id: 'pm-core',
-      type: 'circle',
-      source: 'pm',
-      filter: UNCLUSTERED,
-      paint: {
-        'circle-radius': ['interpolate', ['linear'], ['get', 'p'], 0, 3.2, 100, 6.5],
-        'circle-color': '#7C3AED',
-        'circle-opacity': 0.95,
-        'circle-pitch-alignment': 'map',
-      },
+      id: 'pm-country-line',
+      type: 'line',
+      source: 'countries',
+      filter: ['in', ['get', 'iso2'], ['literal', []]],
+      paint: { 'line-color': PM_COLOR, 'line-width': 1.6, 'line-opacity': 0.8 },
+    })
+  }
+  if (!map.getSource('pm-water')) {
+    map.addSource('pm-water', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+    map.addLayer({
+      id: 'pm-water-fill',
+      type: 'fill',
+      source: 'pm-water',
+      paint: { 'fill-color': PM_COLOR, 'fill-opacity': 0.16 },
+    })
+    map.addLayer({
+      id: 'pm-water-line',
+      type: 'line',
+      source: 'pm-water',
+      paint: { 'line-color': PM_COLOR, 'line-width': 1.6, 'line-opacity': 0.85 },
     })
   }
 }
 
-export function usePmLayer(
-  enabled: boolean,
-  events: PmEvent[] | undefined,
-  fly: boolean,
-  onSelect: (id: string) => void,
-) {
+function setVisible(map: NonNullable<ReturnType<typeof useMonitorMap>['map']>, visible: boolean) {
+  for (const id of PM_LAYERS) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', visible ? 'visible' : 'none')
+  }
+}
+
+export function usePmLayer(enabled: boolean, events: PmEvent[] | undefined) {
   const { map, ready } = useMonitorMap()
 
   useEffect(() => {
     if (!map || !ready) return
     if (!enabled) {
-      setLayersVisible(map, PM_LAYERS, false)
+      setVisible(map, false)
       return
     }
     ensure(map)
-    setLayersVisible(map, PM_LAYERS, true)
-    const counts = new Map<string, number>()
-    const features = (events ?? []).map((ev) => {
-      const key = ev.countries[0]?.iso2 ?? `${ev.lon.toFixed(1)},${ev.lat.toFixed(1)}`
-      const i = counts.get(key) ?? 0
-      counts.set(key, i + 1)
-      const [lon, lat] = offsetAround(i, ev.lon, ev.lat)
-      return {
-        type: 'Feature' as const,
-        properties: { id: ev.id, p: Math.min(100, Math.max(0, ev.probability)) },
-        geometry: { type: 'Point' as const, coordinates: [lon, lat] },
-      }
-    })
-    const src = map.getSource('pm') as GeoJSONSource | undefined
-    src?.setData({ type: 'FeatureCollection', features })
-  }, [map, ready, enabled, events])
+    setVisible(map, true)
 
-  useEffect(() => {
-    if (!map || !ready) return
-    ensure(map)
-    const onClick = (e: MapLayerMouseEvent) => {
-      const id = e.features?.[0]?.properties?.id as string | undefined
-      if (!id) return
-      onSelect(id)
-      const ev = (events ?? []).find((x) => x.id === id)
-      if (fly && ev) flyTo(map, ev.lon, ev.lat)
+    const isos = new Set<string>()
+    const zoneIds = new Set<string>()
+    for (const ev of events ?? []) {
+      const zoneId = zoneIdForQuestion(ev.question)
+      if (zoneId) zoneIds.add(zoneId)
+      for (const c of ev.countries) isos.add(c.iso2)
     }
-    map.on('click', 'pm-core', onClick)
-    map.on('click', 'pm-ring', onClick)
-    const unbind = bindClusterExpand(map, ['pm-clusters', 'pm-cluster-count'], 'pm')
-    return () => {
-      map.off('click', 'pm-core', onClick)
-      map.off('click', 'pm-ring', onClick)
-      unbind()
-    }
-  }, [map, ready, fly, onSelect, events])
+
+    const isoFilter = ['in', ['get', 'iso2'], ['literal', [...isos]]] as never
+    map.setFilter('pm-country-fill', isoFilter)
+    map.setFilter('pm-country-line', isoFilter)
+
+    const water = [...zoneIds]
+      .map((id) => ({ id, ring: zoneRing(id) }))
+      .filter((z): z is { id: string; ring: [number, number][] } => z.ring != null)
+      .map((z) => ({
+        type: 'Feature' as const,
+        properties: { id: z.id },
+        geometry: { type: 'Polygon' as const, coordinates: [z.ring] },
+      }))
+    const src = map.getSource('pm-water') as GeoJSONSource | undefined
+    src?.setData({ type: 'FeatureCollection', features: water })
+  }, [map, ready, enabled, events])
 }

@@ -75,8 +75,8 @@ function InstrumentChart({ row, tall }: { row: CotTableRow; tall?: boolean }) {
     <div ref={ref} className={tall ? 'h-[280px] w-full' : 'h-[180px] w-full'}>
       {ready && (
         <svg width={width} height={height}>
-          <rect x={pad.left} y={y(100)} width={w} height={y(90) - y(100)} fill="rgba(255,51,51,0.14)" />
-          <rect x={pad.left} y={y(10)} width={w} height={y(0) - y(10)} fill="rgba(255,51,51,0.14)" />
+          <rect x={pad.left} y={y(100)} width={w} height={y(90) - y(100)} fill="rgb(var(--down) / 0.14)" />
+          <rect x={pad.left} y={y(10)} width={w} height={y(0) - y(10)} fill="rgb(var(--down) / 0.14)" />
           {[0, 50, 100].map((t) => (
             <g key={t}>
               <line x1={pad.left} x2={pad.left + w} y1={y(t)} y2={y(t)} stroke="#1E1E24" />

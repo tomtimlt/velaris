@@ -16,7 +16,7 @@ const SEV_COLOR: Record<string, string> = {
   ELEVATED: '#C8A000',
   MEDIUM: '#FF8A1F',
   HIGH: '#FF8A1F',
-  CRITICAL: '#DC2626',
+  CRITICAL: 'rgb(var(--down))',
 }
 
 export default function TrendDrawer({

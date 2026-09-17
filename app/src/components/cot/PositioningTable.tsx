@@ -76,7 +76,7 @@ function PercentileBar({ pct }: { pct: number }) {
       className="relative h-3 w-full min-w-[88px]"
       style={{
         background:
-          'linear-gradient(to right, #DC2626 0%, #DC2626 10%, #F59E0B 10%, #F59E0B 25%, #525252 25%, #525252 75%, #F59E0B 75%, #F59E0B 90%, #DC2626 90%, #DC2626 100%)',
+          'linear-gradient(to right, rgb(var(--down)) 0%, rgb(var(--down)) 10%, #F59E0B 10%, #F59E0B 25%, #525252 25%, #525252 75%, #F59E0B 75%, #F59E0B 90%, rgb(var(--down)) 90%, rgb(var(--down)) 100%)',
       }}
       title={`p${pct}`}
     >

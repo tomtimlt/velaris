@@ -3,53 +3,101 @@
 @tailwind utilities;
 
 @layer base {
+  /* Positivus palette (Figma: zaIDk4qBMYaDIYKva6oHYO) — lime accent, black/white
+     surfaces. Light is the default root; `.dark` swaps the same tokens for night. */
   :root {
-    /* Dark violet surfaces, deeper purple accent, Archivo — neon glow, flat base. */
-    --bg-app: 10 8 18;
-    --bg-panel: 15 13 24;
-    --bg-panel-raised: 24 21 38;
-    --bg-input: 21 18 33;
-    --border: 38 34 58;
-    --border-strong: 58 52 92;
-    --text-primary: 240 239 247;
-    --text-secondary: 150 147 172;
-    --text-muted: 110 107 132;
-    --text-disabled: 66 64 86;
-    --accent: 139 92 246;
-    --accent-hover: 167 139 250;
-    --accent-solid: 109 40 217;
-    --accent-solid-hover: 124 58 237;
-    --up: 46 229 157;
+    --bg-app: 255 255 255;
+    --bg-panel: 255 255 255;
+    --bg-panel-raised: 243 243 243;
+    --bg-input: 243 243 243;
+    --border: 224 224 227;
+    --border-strong: 25 26 33;
+    --text-primary: 25 26 33;
+    --text-secondary: 106 108 116;
+    --text-muted: 148 150 157;
+    --text-disabled: 199 200 205;
+    --accent: 90 145 27;
+    --accent-hover: 74 122 18;
+    --accent-solid: 90 145 27;
+    --accent-solid-hover: 74 122 18;
+    --up: 90 145 27;
+    --down: 214 40 57;
+    --warn: 180 130 10;
+    --ccy-usd: 90 145 27;
+    --ccy-eur: 90 145 27;
+    --ccy-chf: 100 110 128;
+    --ccy-cad: 194 100 20;
+    --ccy-jpy: 190 60 130;
+    --ccy-gbp: 20 130 150;
+    --ccy-aud: 180 130 10;
+    --ccy-nzd: 79 84 190;
+    --chart-grid: #ECECEE;
+    --chart-axis: #C7C8CE;
+    --chart-axis-text: #6A6C74;
+    --chart-marker: #191A21;
+    --chart-neutral: #8A8C94;
+    --chart-up: #5A911B;
+    --chart-down: #D62839;
+    --chart-warn: #B4820A;
+    --chart-accent: #5A911B;
+    --chart-isolate: #4A7A12;
+    --chart-plot-bg: #FFFFFF;
+    --series-1: #5A911B;
+    --series-2: #7CB518;
+    --series-3: #B4820A;
+    --series-4: #D62839;
+    --series-5: #1482A0;
+    --series-6: #C26414;
+    --series-7: #4A7A12;
+    --series-8: #6A6C74;
+    --radius: 8px;
+  }
+
+  .dark {
+    --bg-app: 15 16 20;
+    --bg-panel: 25 26 33;
+    --bg-panel-raised: 36 38 47;
+    --bg-input: 30 32 40;
+    --border: 46 48 58;
+    --border-strong: 68 71 84;
+    --text-primary: 243 243 243;
+    --text-secondary: 158 160 168;
+    --text-muted: 116 118 126;
+    --text-disabled: 74 76 84;
+    --accent: 185 255 102;
+    --accent-hover: 201 255 138;
+    --accent-solid: 106 168 43;
+    --accent-solid-hover: 124 189 54;
+    --up: 185 255 102;
     --down: 255 77 94;
     --warn: 255 197 61;
-    --ccy-usd: 46 229 157;
-    --ccy-eur: 139 92 246;
+    --ccy-usd: 185 255 102;
+    --ccy-eur: 185 255 102;
     --ccy-chf: 148 163 184;
     --ccy-cad: 251 146 60;
     --ccy-jpy: 244 114 182;
     --ccy-gbp: 103 232 249;
     --ccy-aud: 255 197 61;
     --ccy-nzd: 129 140 248;
-    --chart-grid: #17132A;
-    --chart-axis: #3A3358;
-    --chart-axis-text: #9A93B8;
-    --chart-marker: #F2EFFA;
-    --chart-neutral: #8A82A8;
-    --chart-up: #2EE59D;
+    --chart-grid: #1B1C24;
+    --chart-axis: #383A46;
+    --chart-axis-text: #9A9CA6;
+    --chart-marker: #F3F3F3;
+    --chart-neutral: #8A8C96;
+    --chart-up: #B9FF66;
     --chart-down: #FF4D5E;
     --chart-warn: #FFC53D;
-    --chart-accent: #8B5CF6;
-    --chart-isolate: #A78BFA;
-    --chart-plot-bg: #0A0812;
-    --series-1: #8B5CF6;
-    --series-2: #2EE59D;
+    --chart-accent: #B9FF66;
+    --chart-isolate: #D4FF9E;
+    --chart-plot-bg: #0F1014;
+    --series-1: #B9FF66;
+    --series-2: #8FD13F;
     --series-3: #FFC53D;
     --series-4: #FF4D5E;
     --series-5: #67E8F9;
     --series-6: #FB923C;
-    --series-7: #A78BFA;
+    --series-7: #D4FF9E;
     --series-8: #94A3B8;
-    --radius: 8px;
   }
 
   html {
@@ -113,11 +161,45 @@
     backdrop-filter: blur(14px) saturate(140%);
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
   }
+
+  /* Floating command island — glass HUD, lime rim at night. */
+  .command-island {
+    border: 1px solid rgb(25 26 33 / 0.08);
+    background:
+      linear-gradient(
+        135deg,
+        rgb(255 255 255 / 0.72),
+        rgb(255 255 255 / 0.42) 42%,
+        rgb(var(--bg-panel) / 0.78)
+      );
+    -webkit-backdrop-filter: blur(22px) saturate(170%);
+    backdrop-filter: blur(22px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.65),
+      0 10px 36px rgb(25 26 33 / 0.08);
+  }
+
+  .dark .command-island {
+    border-color: rgb(var(--accent) / 0.2);
+    background:
+      linear-gradient(
+        135deg,
+        rgb(255 255 255 / 0.09),
+        rgb(255 255 255 / 0.02) 40%,
+        rgb(var(--bg-panel) / 0.58)
+      );
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.1),
+      0 0 0 1px rgb(var(--accent) / 0.08),
+      0 18px 50px rgb(0 0 0 / 0.55),
+      0 0 72px rgb(var(--accent) / 0.07);
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .ui-glass,
-  .ui-glass-soft {
+  .ui-glass-soft,
+  .command-island {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
     background: rgb(var(--bg-panel) / 0.96);
@@ -145,26 +227,26 @@
   filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 40%, transparent));
 }
 
-/* Filled accent buttons, tiles, active segments — purple halo. */
-[class~="bg-accent-solid"],
-.ui-segment-active {
+/* Filled accent buttons, tiles, active segments — lime halo (night only). */
+.dark [class~="bg-accent-solid"],
+.dark .ui-segment-active {
   box-shadow:
     0 0 14px rgb(var(--accent-solid) / 0.55),
     inset 0 1px 0 rgb(255 255 255 / 0.2);
 }
 
-/* Accent / P&L text and icons bloom softly. */
-.text-accent { text-shadow: 0 0 12px rgb(var(--accent) / 0.55); }
-.text-up { text-shadow: 0 0 10px rgb(var(--up) / 0.45); }
-.text-down { text-shadow: 0 0 10px rgb(var(--down) / 0.45); }
-.text-warn { text-shadow: 0 0 10px rgb(var(--warn) / 0.45); }
+/* Accent / P&L text and icons bloom softly — flat by day, glows by night. */
+.dark .text-accent { text-shadow: 0 0 12px rgb(var(--accent) / 0.55); }
+.dark .text-up { text-shadow: 0 0 10px rgb(var(--up) / 0.45); }
+.dark .text-down { text-shadow: 0 0 10px rgb(var(--down) / 0.45); }
+.dark .text-warn { text-shadow: 0 0 10px rgb(var(--warn) / 0.45); }
 
-/* Cards react: border lights up, faint outer glow on hover. */
+/* Cards react: border lights up, faint outer glow on hover (night only). */
 .ui-card {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.ui-card:hover {
+.dark .ui-card:hover {
   border-color: rgb(var(--accent) / 0.35);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.06),
@@ -172,62 +254,36 @@
     0 8px 32px rgb(0 0 0 / 0.55);
 }
 
-/* Live dots keep their own colour halo. */
-[class~="bg-up"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--up) / 0.9); }
-[class~="bg-down"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--down) / 0.9); }
-[class~="bg-warn"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--warn) / 0.9); }
-[class~="bg-accent"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--accent) / 0.9); }
+/* Live dots keep their own colour halo (night only — flat by day). */
+.dark [class~="bg-up"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--up) / 0.9); }
+.dark [class~="bg-down"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--down) / 0.9); }
+.dark [class~="bg-warn"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--warn) / 0.9); }
+.dark [class~="bg-accent"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--accent) / 0.9); }
 
-/* Monitor + Macro World keep a dedicated retro console chrome — same neon
-   lavender palette, monospace typeface, hard edges. */
+/* Monitor + Macro World keep a dedicated retro console chrome — hard edges,
+   monospace typeface. Colour tokens (accent, up/down, series…) inherit from
+   :root/.dark; only the console's own surfaces are overridden here. */
 .theme-bloomberg {
-  --bg-app: 6 5 11;
-  --bg-panel: 13 11 21;
-  --bg-panel-raised: 22 19 36;
-  --bg-input: 19 16 31;
-  --border: 36 32 56;
-  --border-strong: 56 50 90;
-  --text-primary: 240 239 247;
-  --text-secondary: 150 147 172;
-  --text-muted: 110 107 132;
-  --text-disabled: 66 64 86;
-  --accent: 139 92 246;
-  --accent-hover: 167 139 250;
-  --accent-solid: 109 40 217;
-  --accent-solid-hover: 124 58 237;
-  --up: 46 229 157;
-  --down: 255 77 94;
-  --warn: 255 197 61;
-  --ccy-usd: 46 229 157;
-  --ccy-eur: 139 92 246;
-  --ccy-chf: 148 163 184;
-  --ccy-cad: 251 146 60;
-  --ccy-jpy: 244 114 182;
-  --ccy-gbp: 103 232 249;
-  --ccy-aud: 255 197 61;
-  --ccy-nzd: 129 140 248;
-  --chart-grid: #17132A;
-  --chart-axis: #3A3358;
-  --chart-axis-text: #9A93B8;
-  --chart-marker: #F2EFFA;
-  --chart-neutral: #8A82A8;
-  --chart-up: #2EE59D;
-  --chart-down: #FF4D5E;
-  --chart-warn: #FFC53D;
-  --chart-accent: #8B5CF6;
-  --chart-isolate: #A78BFA;
-  --chart-plot-bg: #08060F;
-  --series-1: #8B5CF6;
-  --series-2: #2EE59D;
-  --series-3: #FFC53D;
-  --series-4: #FF4D5E;
-  --series-5: #67E8F9;
-  --series-6: #FB923C;
-  --series-7: #A78BFA;
-  --series-8: #94A3B8;
+  --bg-app: 247 247 245;
+  --bg-panel: 255 255 255;
+  --bg-panel-raised: 236 236 238;
+  --bg-input: 240 240 240;
+  --border: 218 218 221;
+  --border-strong: 25 26 33;
+  --chart-plot-bg: #FFFFFF;
   --radius: 0px;
   font-size: 13px;
   font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.dark .theme-bloomberg {
+  --bg-app: 8 9 12;
+  --bg-panel: 19 20 25;
+  --bg-panel-raised: 30 32 39;
+  --bg-input: 24 26 32;
+  --border: 42 44 53;
+  --border-strong: 62 65 76;
+  --chart-plot-bg: #08090C;
 }
 
 .theme-bloomberg,
@@ -360,7 +416,7 @@
 
 .hcx .highcharts-crosshair,
 .hcx .hcx-cross {
-  stroke: rgb(255 255 255 / 0.55);
+  stroke: rgb(var(--text-primary) / 0.55);
   stroke-width: 1px;
   stroke-dasharray: 4 3;
 }
@@ -416,22 +472,22 @@
   stroke: var(--chart-accent);
 }
 
-/* Neon bloom on Highcharts lines, areas and markers — candlesticks are left
-   alone on purpose: a filter over thousands of points tanks scroll perf. */
-.hcx .highcharts-line-series .highcharts-graph,
-.hcx .highcharts-spline-series .highcharts-graph,
-.hcx .highcharts-area-series .highcharts-graph,
-.hcx .highcharts-navigator-series {
+/* Neon bloom on Highcharts lines, areas and markers — night only, candlesticks
+   are left alone on purpose: a filter over thousands of points tanks scroll perf. */
+.dark .hcx .highcharts-line-series .highcharts-graph,
+.dark .hcx .highcharts-spline-series .highcharts-graph,
+.dark .hcx .highcharts-area-series .highcharts-graph,
+.dark .hcx .highcharts-navigator-series {
   filter: drop-shadow(0 0 3px rgb(var(--accent) / 0.4));
 }
 
-.hcx .highcharts-area-series .highcharts-area {
+.dark .hcx .highcharts-area-series .highcharts-area {
   filter: drop-shadow(0 0 6px rgb(var(--accent) / 0.22));
 }
 
-.hcx .highcharts-markers .highcharts-point,
-.hcx .highcharts-tooltip text,
-.hcx .highcharts-crosshair-label text {
+.dark .hcx .highcharts-markers .highcharts-point,
+.dark .hcx .highcharts-tooltip text,
+.dark .hcx .highcharts-crosshair-label text {
   text-shadow: 0 0 6px rgb(var(--accent) / 0.4);
 }
 
@@ -615,7 +671,7 @@
 @supports not selector(::-webkit-scrollbar) {
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(56 52 82) transparent;
+    scrollbar-color: rgb(var(--border-strong)) transparent;
   }
 }
 
@@ -636,16 +692,16 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgb(56 52 82);
+  background: rgb(var(--border-strong));
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(124 106 240);
+  background: rgb(var(--accent));
 }
 
 ::-webkit-scrollbar-thumb:active {
-  background: rgb(106 88 220);
+  background: rgb(var(--accent-hover));
 }
 
 ::-webkit-scrollbar-corner {
@@ -657,5 +713,28 @@
 }
 
 .theme-bloomberg ::-webkit-scrollbar-thumb:hover {
-  background: #7C3AED;
+  background: rgb(var(--accent));
+}
+
+/* TradingView web components inherit these into closed shadow DOM. */
+.tv-forex-host {
+  --tv-widget-font-family: Archivo, system-ui, sans-serif;
+  --tv-widget-background-color: rgb(var(--bg-panel));
+  --tv-widget-popup-background-color: rgb(var(--bg-panel));
+  --tv-widget-hover-background-color: rgb(var(--bg-panel-raised));
+  --tv-widget-text-color: rgb(var(--text-primary));
+  --tv-widget-text-secondary-color: rgb(var(--text-secondary));
+  --tv-widget-text-tertiary-color: rgb(var(--text-muted));
+  --tv-widget-price-text-color: rgb(var(--text-primary));
+  --tv-widget-border-color: rgb(var(--border));
+  --tv-widget-attribution-border-color: rgb(var(--border));
+  --tv-widget-positive-color: rgb(var(--up));
+  --tv-widget-negative-color: rgb(var(--down));
+  --tv-widget-accent-color: rgb(var(--accent));
+  --tv-widget-link-color: rgb(var(--accent));
+  --tv-widget-focus-outline-color: rgb(var(--accent));
+  --tv-widget-tooltip-background-color: rgb(var(--bg-panel-raised));
+  --tv-widget-tooltip-text-color: rgb(var(--text-primary));
+  --tv-widget-scrollbar-color: rgb(var(--text-muted));
+  --tv-widget-legend-text-color: rgb(var(--text-secondary));
 }

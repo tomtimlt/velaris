@@ -1,21 +1,27 @@
-import devServer from "@hono/vite-dev-server"
-import path from "path"
-const __dirname = import.meta.dirname
-import react from "@vitejs/plugin-react"
-import { loadEnv } from "vite"
-import { defineConfig } from "vitest/config"
-import { inspectAttr } from 'plugin-inspect-react-code'
+import devServer from "@hono/vite-dev-server";
+import path from "path";
+const __dirname = import.meta.dirname;
+import react from "@vitejs/plugin-react";
+import { loadEnv } from "vite";
+import { defineConfig } from "vitest/config";
+import { inspectAttr } from "plugin-inspect-react-code";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const fileEnv = loadEnv(mode, path.resolve(__dirname), "")
+  const fileEnv = loadEnv(mode, path.resolve(__dirname), "");
   for (const [key, value] of Object.entries(fileEnv)) {
-    if (process.env[key] === undefined) process.env[key] = value
+    if (process.env[key] === undefined) process.env[key] = value;
   }
 
   return {
     plugins: [
-      devServer({ entry: "api/boot.ts", exclude: [/^\/(?!api\/).*$/] }),
+      devServer({
+        entry: "api/boot.ts",
+        // `/api/trpc` is Hono. `/api/lib/*.ts` is source the client imports
+        // (heatmap catalogue); without this exclude Hono 404s those modules
+        // and the whole app fails to mount.
+        exclude: [/^\/(?!api\/).*$/, /^\/api\/lib\/.+\.(ts|tsx)$/],
+      }),
       inspectAttr(),
       react(),
     ],
@@ -25,7 +31,7 @@ export default defineConfig(({ mode }) => {
       allowedHosts: true,
     },
     worker: {
-      format: 'es',
+      format: "es",
     },
     resolve: {
       alias: {
@@ -47,5 +53,5 @@ export default defineConfig(({ mode }) => {
         "src/**/*.spec.ts",
       ],
     },
-  }
-})
+  };
+});

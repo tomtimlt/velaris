@@ -1,11 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { aggregateOhlc } from "./timeframes";
+import {
+  aggregateOhlc,
+  chartRefreshMs,
+  sanitizeTimeframe,
+  TIMEFRAMES,
+} from "./timeframes";
 import type { Ohlc } from "./providers";
 
 function makeOhlc(n: number): Ohlc {
   return {
     symbol: "X",
-    dates: Array.from({ length: n }, (_, i) => `2026-01-${String(i + 1).padStart(2, "0")}`),
+    dates: Array.from(
+      { length: n },
+      (_, i) => `2026-01-${String(i + 1).padStart(2, "0")}`
+    ),
     opens: Array.from({ length: n }, (_, i) => i + 1),
     highs: Array.from({ length: n }, (_, i) => i + 2),
     lows: Array.from({ length: n }, (_, i) => i),
@@ -40,5 +48,33 @@ describe("aggregateOhlc", () => {
     expect(a.highs).toEqual([5, 8]);
     expect(a.lows).toEqual([0, 4]);
     expect(a.volumes).toEqual([10, 18]);
+  });
+});
+
+describe("TIMEFRAMES", () => {
+  it("does not offer 1m", () => {
+    expect(TIMEFRAMES).not.toContain("1m");
+  });
+});
+
+describe("sanitizeTimeframe", () => {
+  it("maps 1m onto 5m", () => {
+    expect(sanitizeTimeframe("1m")).toBe("5m");
+  });
+
+  it("keeps a supported timeframe", () => {
+    expect(sanitizeTimeframe("1D")).toBe("1D");
+    expect(sanitizeTimeframe("15m")).toBe("15m");
+  });
+
+  it("falls back to 1D for unknown values", () => {
+    expect(sanitizeTimeframe("tick")).toBe("1D");
+  });
+});
+
+describe("chartRefreshMs", () => {
+  it("polls intraday faster than daily", () => {
+    expect(chartRefreshMs("5m")).toBe(20_000);
+    expect(chartRefreshMs("1D")).toBe(30_000);
   });
 });

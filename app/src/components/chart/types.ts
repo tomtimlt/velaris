@@ -4,7 +4,7 @@
  * Highcharts-specific shapes (annotations, yAxis options) are kept as unknown
  * JSON so the rest of the app does not depend on the chart library's internals.
  */
-import type { Timeframe } from "@/../api/lib/timeframes";
+import { sanitizeTimeframe, type Timeframe } from "@/lib/chartTimeframes";
 
 export type ChartType =
   | "candlestick"
@@ -92,4 +92,8 @@ export function defaultChartState(): ChartState {
     showSessions: false,
     timezone: "Europe/Paris",
   };
+}
+
+export function sanitizeChartState(s: ChartState): ChartState {
+  return { ...s, timeframe: sanitizeTimeframe(s.timeframe) };
 }

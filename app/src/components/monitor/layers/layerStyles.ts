@@ -1,9 +1,14 @@
-import type { ExpressionSpecification } from 'maplibre-gl'
-import { IMPORTANCE_COLOR, MIL_COLOR, POP_COLORS, QUAKE_COLOR } from '../shared'
+import type { ExpressionSpecification } from "maplibre-gl";
+import {
+  IMPORTANCE_COLOR,
+  MIL_COLOR,
+  POP_COLORS,
+  QUAKE_COLOR,
+} from "../shared";
 
 export const POP_FILL_MATCH: ExpressionSpecification = [
-  'match',
-  ['coalesce', ['feature-state', 'popBand'], -1],
+  "match",
+  ["coalesce", ["feature-state", "popBand"], -1],
   0,
   POP_COLORS[0],
   1,
@@ -16,23 +21,50 @@ export const POP_FILL_MATCH: ExpressionSpecification = [
   POP_COLORS[4],
   5,
   POP_COLORS[5],
-  '#15122A',
-]
+  "#1B1C22",
+];
 
-export const COUNTRY_FILL: ExpressionSpecification = [
-  'case',
-  ['boolean', ['feature-state', 'locked'], false],
-  '#2A2350',
-  ['boolean', ['feature-state', 'hover'], false],
-  '#201A40',
-  ['!=', ['coalesce', ['feature-state', 'popBand'], -1], -1],
-  POP_FILL_MATCH,
-  '#15122A',
-]
+/** Base map chrome — everything that isn't a data overlay. Swaps with day/night. */
+export const MAP_THEME = {
+  dark: {
+    background: "#0B0C0F",
+    fillDefault: "#1B1C22",
+    fillHover: "#1E2A16",
+    fillLocked: "#2A3B1B",
+    line: "#33343D",
+    continentLabel: "#6A6C76",
+    countryLabel: "#8A8C96",
+    labelHalo: "#0B0C0F",
+  },
+  light: {
+    background: "#F3F3F3",
+    fillDefault: "#E4E4E1",
+    fillHover: "#DFF3B8",
+    fillLocked: "#CBEB8E",
+    line: "#C6C6C1",
+    continentLabel: "#8C8C86",
+    countryLabel: "#6B6B66",
+    labelHalo: "#F3F3F3",
+  },
+} as const;
+
+export function countryFillFor(dark: boolean): ExpressionSpecification {
+  const pal = dark ? MAP_THEME.dark : MAP_THEME.light;
+  return [
+    "case",
+    ["boolean", ["feature-state", "locked"], false],
+    pal.fillLocked,
+    ["boolean", ["feature-state", "hover"], false],
+    pal.fillHover,
+    ["!=", ["coalesce", ["feature-state", "popBand"], -1], -1],
+    POP_FILL_MATCH,
+    pal.fillDefault,
+  ];
+}
 
 export const QUAKE_CLUSTER_COLOR: ExpressionSpecification = [
-  'step',
-  ['coalesce', ['get', 'maxMag'], 0],
+  "step",
+  ["coalesce", ["get", "maxMag"], 0],
   QUAKE_COLOR.LIGHT,
   4.5,
   QUAKE_COLOR.MODERATE,
@@ -40,11 +72,11 @@ export const QUAKE_CLUSTER_COLOR: ExpressionSpecification = [
   QUAKE_COLOR.STRONG,
   6.5,
   QUAKE_COLOR.MAJOR,
-]
+];
 
 export const NEWS_CLUSTER_COLOR: ExpressionSpecification = [
-  'step',
-  ['coalesce', ['get', 'maxRank'], 0],
+  "step",
+  ["coalesce", ["get", "maxRank"], 0],
   IMPORTANCE_COLOR.info,
   1,
   IMPORTANCE_COLOR.low,
@@ -54,14 +86,14 @@ export const NEWS_CLUSTER_COLOR: ExpressionSpecification = [
   IMPORTANCE_COLOR.high,
   4,
   IMPORTANCE_COLOR.critical,
-]
+];
 
 export const MIL_CLUSTER_COLOR: ExpressionSpecification = [
-  'case',
-  ['>=', ['coalesce', ['get', 'hot'], 0], 10],
+  "case",
+  [">=", ["coalesce", ["get", "hot"], 0], 10],
   MIL_COLOR.fighter,
   MIL_COLOR.attack,
-]
+];
 
 export const MAP_ATTRIBUTION =
-  'USGS · adsb.lol · World Bank · OEC/CEPII · Natural Earth'
+  "USGS · adsb.lol · World Bank · OEC/CEPII · Natural Earth";

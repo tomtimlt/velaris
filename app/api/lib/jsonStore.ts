@@ -1,15 +1,24 @@
 /**
- * Small persisted JSON store shared by alerts/backtests/presets.
+ * Small persisted JSON store shared by alerts/backtests/presets/accounts.
  *
- * Module-level cache; a missing or corrupt file reads as `seed()`, merged
- * under any keys a partial on-disk file does have. Writes are serialised
- * through a promise queue, so two mutations in the same tick can't
- * interleave, and each write goes to a tmp file then renames over the real
- * one, so a crash mid-write leaves the previous file intact.
+ * Writes for a given file are serialised on `globalThis` so Vite HMR (which
+ * reloads this module and creates a fresh store object) cannot interleave
+ * with an older instance. Each mutation re-reads the file — the previous
+ * in-memory cache was the admin UUID flicker: one graph listed an empty or
+ * stale table, then persisted it and wiped the UUIDs minted by the other.
+ *
+ * Each write goes to a unique tmp file then renames over the real one, so a
+ * crash mid-write leaves the previous file intact.
  */
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+
+type Errno = { code?: string };
+
+type GlobalQueues = typeof globalThis & {
+  __fcknovexJsonStoreQueues?: Map<string, Promise<unknown>>;
+};
 
 function dataDir() {
   // Vercel's serverless filesystem is read-only except /tmp.
@@ -17,50 +26,63 @@ function dataDir() {
   return join(process.cwd(), ".data");
 }
 
+function isEnoent(err: unknown): boolean {
+  return (
+    typeof err === "object" && err !== null && (err as Errno).code === "ENOENT"
+  );
+}
+
+/** Shared across HMR-reloaded copies of this module. */
+function enqueue<R>(path: string, job: () => Promise<R>): Promise<R> {
+  const g = globalThis as GlobalQueues;
+  const queues = (g.__fcknovexJsonStoreQueues ??= new Map());
+  const run = (queues.get(path) ?? Promise.resolve()).then(job, job);
+  queues.set(
+    path,
+    run.then(
+      () => undefined,
+      () => undefined
+    )
+  );
+  return run;
+}
+
 export function jsonStore<T extends object>(filename: string, seed: () => T) {
   const file = () => join(dataDir(), filename);
-  let cache: T | null = null;
-  let cachePath: string | null = null;
-  let queue: Promise<unknown> = Promise.resolve();
 
-  async function load(): Promise<T> {
+  async function readFromDisk(): Promise<T> {
     const path = file();
-    if (cache && cachePath === path) return cache;
     try {
       const raw = await readFile(path, "utf8");
-      cache = { ...seed(), ...(JSON.parse(raw) as Partial<T>) };
-      cachePath = path;
-    } catch {
-      // Missing or unreadable file is the empty state, not an error: a
-      // fresh install has nothing saved yet.
-      cache = seed();
-      cachePath = path;
+      return { ...seed(), ...(JSON.parse(raw) as Partial<T>) };
+    } catch (err) {
+      // Missing file is the empty state. Anything else (corrupt JSON, EIO)
+      // must not be cached as `seed()` or the next persist wipes real data.
+      if (isEnoent(err)) return seed();
+      throw err;
     }
-    return cache;
+  }
+
+  async function load(): Promise<T> {
+    return readFromDisk();
   }
 
   async function persist(state: T): Promise<void> {
     const path = file();
     await mkdir(dirname(path), { recursive: true });
-    const tmp = `${path}.${process.pid}.tmp`;
+    const tmp = `${path}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
     await writeFile(tmp, JSON.stringify(state, null, 2), "utf8");
     await rename(tmp, path);
-    cache = state;
-    cachePath = path;
   }
 
-  /** Runs `fn` against the state and persists it, unless `fn` throws. */
+  /** Runs `fn` against a fresh disk snapshot and persists it, unless `fn` throws. */
   function mutate<R>(fn: (state: T) => R | Promise<R>): Promise<R> {
-    const run = queue.then(async () => {
-      const state = await load();
+    return enqueue(file(), async () => {
+      const state = await readFromDisk();
       const result = await fn(state);
       await persist(state);
       return result;
     });
-    // Keep the chain alive even if this link rejects, or one failed write
-    // would wedge every later mutation behind it.
-    queue = run.catch(() => undefined);
-    return run;
   }
 
   return { load, persist, mutate };

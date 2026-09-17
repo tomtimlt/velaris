@@ -5,11 +5,19 @@
  * The app exposes a curated set; gaps (e.g. 4h) are filled by aggregating a
  * smaller native interval so the UI never has to care which source delivered
  * the bar.
+ *
+ * Token list lives in `src/lib/chartTimeframes.ts` so the Vite client can
+ * import values without hitting the `/api` Hono prefix.
  */
 import type { Ohlc } from "./providers";
+import { type Timeframe } from "../../src/lib/chartTimeframes";
 
-export const TIMEFRAMES = ["1m", "5m", "15m", "30m", "1h", "4h", "1D", "1W", "1M"] as const;
-export type Timeframe = (typeof TIMEFRAMES)[number];
+export {
+  TIMEFRAMES,
+  sanitizeTimeframe,
+  chartRefreshMs,
+  type Timeframe,
+} from "../../src/lib/chartTimeframes";
 
 /** How a timeframe is produced. */
 export type TfSpec = {
@@ -26,15 +34,62 @@ export type TfSpec = {
 };
 
 export const TF_SPEC: Record<Timeframe, TfSpec> = {
-  "1m": { yahooInterval: "1m", yahooRange: "7d", aggregate: 1, intraday: true, coinbaseGranularity: null },
-  "5m": { yahooInterval: "5m", yahooRange: "60d", aggregate: 1, intraday: true, coinbaseGranularity: null },
-  "15m": { yahooInterval: "15m", yahooRange: "60d", aggregate: 1, intraday: true, coinbaseGranularity: 900 },
-  "30m": { yahooInterval: "30m", yahooRange: "60d", aggregate: 1, intraday: true, coinbaseGranularity: null },
-  "1h": { yahooInterval: "1h", yahooRange: "730d", aggregate: 1, intraday: true, coinbaseGranularity: 3600 },
-  "4h": { yahooInterval: "1h", yahooRange: "730d", aggregate: 4, intraday: true, coinbaseGranularity: null },
-  "1D": { yahooInterval: "1d", yahooRange: "10y", aggregate: 1, intraday: false, coinbaseGranularity: 86400 },
-  "1W": { yahooInterval: "1wk", yahooRange: "max", aggregate: 1, intraday: false, coinbaseGranularity: null },
-  "1M": { yahooInterval: "1mo", yahooRange: "max", aggregate: 1, intraday: false, coinbaseGranularity: null },
+  "5m": {
+    yahooInterval: "5m",
+    yahooRange: "60d",
+    aggregate: 1,
+    intraday: true,
+    coinbaseGranularity: null,
+  },
+  "15m": {
+    yahooInterval: "15m",
+    yahooRange: "60d",
+    aggregate: 1,
+    intraday: true,
+    coinbaseGranularity: 900,
+  },
+  "30m": {
+    yahooInterval: "30m",
+    yahooRange: "60d",
+    aggregate: 1,
+    intraday: true,
+    coinbaseGranularity: null,
+  },
+  "1h": {
+    yahooInterval: "1h",
+    yahooRange: "730d",
+    aggregate: 1,
+    intraday: true,
+    coinbaseGranularity: 3600,
+  },
+  "4h": {
+    yahooInterval: "1h",
+    yahooRange: "730d",
+    aggregate: 4,
+    intraday: true,
+    coinbaseGranularity: null,
+  },
+  "1D": {
+    yahooInterval: "1d",
+    yahooRange: "10y",
+    aggregate: 1,
+    intraday: false,
+    coinbaseGranularity: null,
+  },
+  "1W": {
+    yahooInterval: "1wk",
+    yahooRange: "max",
+    aggregate: 1,
+    intraday: false,
+    coinbaseGranularity: null,
+  },
+  "1M": {
+    yahooInterval: "1mo",
+    yahooRange: "max",
+    aggregate: 1,
+    intraday: false,
+    coinbaseGranularity: null,
+  },
 };
 
 /**

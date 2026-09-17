@@ -30,8 +30,8 @@ export function classColor(klass: string): string {
 }
 
 export function signedColor(n: number): string {
-  if (n > 0) return '#10B981'
-  if (n < 0) return '#DC2626'
+  if (n > 0) return 'rgb(var(--up))'
+  if (n < 0) return 'rgb(var(--down))'
   return '#A3A3A3'
 }
 

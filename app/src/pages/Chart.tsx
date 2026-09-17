@@ -8,8 +8,15 @@ import { useCallback, useMemo } from "react";
 import { useLocalState } from "@/components/macro/hooks";
 import ChartWorkspace from "@/components/chart/ChartWorkspace";
 import ChartLayoutGrid from "@/components/chart/ChartLayoutGrid";
-import type { ChartState, LayoutMode, WorkspaceLayout } from "@/components/chart/types";
-import { defaultChartState } from "@/components/chart/types";
+import type {
+  ChartState,
+  LayoutMode,
+  WorkspaceLayout,
+} from "@/components/chart/types";
+import {
+  defaultChartState,
+  sanitizeChartState,
+} from "@/components/chart/types";
 
 const MODE_TO_CELLS: Record<LayoutMode, number> = {
   "1": 1,
@@ -26,21 +33,26 @@ const DEFAULT_WORKSPACE: WorkspaceLayout = {
 };
 
 export default function Chart() {
-  const [layout, setLayout] = useLocalState<WorkspaceLayout>("macro:chart:layout", DEFAULT_WORKSPACE);
-  const [cells, setCells] = useLocalState<ChartState[]>("macro:chart:cells", [defaultChartState()]);
+  const [layout, setLayout] = useLocalState<WorkspaceLayout>(
+    "macro:chart:layout",
+    DEFAULT_WORKSPACE
+  );
+  const [cells, setCells] = useLocalState<ChartState[]>("macro:chart:cells", [
+    defaultChartState(),
+  ]);
 
   const cellCount = MODE_TO_CELLS[layout.mode];
 
   const ensureCells = useCallback(
     (count: number) => {
-      setCells((prev) => {
+      setCells(prev => {
         if (prev.length >= count) return prev.slice(0, count);
         const next = [...prev];
         while (next.length < count) next.push(defaultChartState());
         return next;
       });
     },
-    [setCells],
+    [setCells]
   );
 
   // Deriving the visible cells rather than calling setCells during render:
@@ -49,26 +61,26 @@ export default function Chart() {
   const visibleCells = useMemo(() => {
     const out = cells.slice(0, cellCount);
     while (out.length < cellCount) out.push(defaultChartState());
-    return out;
+    return out.map(sanitizeChartState);
   }, [cells, cellCount]);
 
   const handleLayoutChange = useCallback(
     (mode: LayoutMode) => {
-      setLayout((prev) => ({ ...prev, mode }));
+      setLayout(prev => ({ ...prev, mode }));
       ensureCells(MODE_TO_CELLS[mode]);
     },
-    [ensureCells, setLayout],
+    [ensureCells, setLayout]
   );
 
   const updateCell = useCallback(
     (index: number, state: ChartState) => {
-      setCells((prev) => {
+      setCells(prev => {
         const next = [...prev];
         next[index] = state;
         return next;
       });
     },
-    [setCells],
+    [setCells]
   );
 
   const children = useMemo(
@@ -78,17 +90,21 @@ export default function Chart() {
           key={i}
           cellId={`cell-${i}`}
           initial={visibleCells[i]}
-          onStateChange={(s) => updateCell(i, s)}
+          onStateChange={s => updateCell(i, s)}
           showLayout={i === 0}
           onLayoutChange={handleLayoutChange}
         />
       )),
-    [cellCount, visibleCells, updateCell, handleLayoutChange],
+    [cellCount, visibleCells, updateCell, handleLayoutChange]
   );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <ChartLayoutGrid mode={layout.mode} sizes={layout.sizes} onLayout={(sizes) => setLayout((p) => ({ ...p, sizes }))}>
+      <ChartLayoutGrid
+        mode={layout.mode}
+        sizes={layout.sizes}
+        onLayout={sizes => setLayout(p => ({ ...p, sizes }))}
+      >
         {children}
       </ChartLayoutGrid>
     </div>

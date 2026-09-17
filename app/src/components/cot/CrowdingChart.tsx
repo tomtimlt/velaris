@@ -47,7 +47,7 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
             y={plot.yC(100)}
             width={plot.w}
             height={plot.yC(50) - plot.yC(100)}
-            fill="rgba(255,51,51,0.08)"
+            fill="rgb(var(--down) / 0.08)"
           />
           {[0, 25, 50, 75, 100].map((t) => (
             <g key={t}>

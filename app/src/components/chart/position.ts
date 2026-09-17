@@ -9,7 +9,11 @@ import type { Bars, Pos, PosDir } from "./types";
 
 // Literal colours: Highcharts writes plot-line colours as SVG stroke
 // attributes, where var(...) is invalid and renders nothing.
-const POS_LINE = { entry: "#8B5CF6", stop: "#FF4D5E", target: "#2EE59D" } as const;
+const POS_LINE = {
+  entry: "#B9FF66",
+  stop: "#FF4D5E",
+  target: "#2EE59D",
+} as const;
 const POS_IDS = ["pos-entry", "pos-stop", "pos-target"] as const;
 
 export function lastAtr(v: Bars): number {
@@ -19,7 +23,11 @@ export function lastAtr(v: Bars): number {
   const trs: number[] = [];
   for (let i = 1; i < n; i++) {
     trs.push(
-      Math.max(v.highs[i] - v.lows[i], Math.abs(v.highs[i] - v.closes[i - 1]), Math.abs(v.lows[i] - v.closes[i - 1])),
+      Math.max(
+        v.highs[i] - v.lows[i],
+        Math.abs(v.highs[i] - v.closes[i - 1]),
+        Math.abs(v.lows[i] - v.closes[i - 1])
+      )
     );
   }
   let atr = trs.slice(0, p).reduce((a, b) => a + b, 0) / p;
@@ -27,7 +35,11 @@ export function lastAtr(v: Bars): number {
   return atr;
 }
 
-export function applyPosition(chart: Highcharts.Chart, pos: Pos | null, digits: number) {
+export function applyPosition(
+  chart: Highcharts.Chart,
+  pos: Pos | null,
+  digits: number
+) {
   const ax = chart.yAxis[0];
   for (const id of POS_IDS) ax.removePlotLine(id);
   for (const id of ["pos-risk", "pos-reward"]) ax.removePlotBand(id);
@@ -64,9 +76,24 @@ export function applyPosition(chart: Highcharts.Chart, pos: Pos | null, digits: 
         },
       },
     });
-  line("pos-entry", pos.entry, POS_LINE.entry, `${pos.dir === "long" ? "LONG" : "SHORT"} · ${fmt(pos.entry)}`);
-  line("pos-stop", pos.stop, POS_LINE.stop, `SL · ${fmt(pos.stop)} (${pct(pos.stop)}%)`);
-  line("pos-target", pos.target, POS_LINE.target, `TP · ${fmt(pos.target)} (${pct(pos.target)}%)`);
+  line(
+    "pos-entry",
+    pos.entry,
+    POS_LINE.entry,
+    `${pos.dir === "long" ? "LONG" : "SHORT"} · ${fmt(pos.entry)}`
+  );
+  line(
+    "pos-stop",
+    pos.stop,
+    POS_LINE.stop,
+    `SL · ${fmt(pos.stop)} (${pct(pos.stop)}%)`
+  );
+  line(
+    "pos-target",
+    pos.target,
+    POS_LINE.target,
+    `TP · ${fmt(pos.target)} (${pct(pos.target)}%)`
+  );
 }
 
 export function positionStats(pos: Pos) {
@@ -83,10 +110,11 @@ export function placePosition(
   value: number,
   bars: Bars | null,
   stopMult = 1.5,
-  targetMult = 2.5,
+  targetMult = 2.5
 ): Pos {
   const atr = (bars ? lastAtr(bars) : 0) || value * 0.01;
   const stop = dir === "long" ? value - stopMult * atr : value + stopMult * atr;
-  const target = dir === "long" ? value + targetMult * atr : value - targetMult * atr;
+  const target =
+    dir === "long" ? value + targetMult * atr : value - targetMult * atr;
   return { dir, entry: value, stop, target };
 }

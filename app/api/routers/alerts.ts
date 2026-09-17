@@ -17,6 +17,15 @@ import {
   patchAlert,
   removeAlert,
 } from "../lib/alertStore";
+import {
+  addUserAlert,
+  listUserAlerts,
+  listUserTriggers,
+  markUserTriggersRead,
+  patchUserAlert,
+  removeUserAlert,
+} from "../lib/accountStore";
+import { scoped } from "../lib/scope";
 import { startAlertPoller } from "../lib/alertRunner";
 
 // Reaching a router at all means the server is up and should be watching.
@@ -34,23 +43,31 @@ const CreateInput = z.object({
 });
 
 export const alertsRouter = createRouter({
-  list: publicQuery.query(async () => {
-    const alerts = await listAlerts();
-    return alerts.map((a) => ({
+  list: publicQuery.query(async ({ ctx }) => {
+    const userId = scoped(ctx);
+    const alerts = userId ? await listUserAlerts(userId) : await listAlerts();
+    return alerts.map(a => ({
       ...a,
       assetLabel: assetByKey(a.assetKey)?.label ?? a.assetKey,
     }));
   }),
 
-  triggers: publicQuery.query(async () => {
-    const triggers = await listTriggers();
+  triggers: publicQuery.query(async ({ ctx }) => {
+    const userId = scoped(ctx);
+    // Newest first: the page shows the most recent fires at the top. The
+    // shared store already returns them that way; the per-account list
+    // doesn't, so it's reversed here to match.
+    const triggers = userId
+      ? [...(await listUserTriggers(userId))].reverse()
+      : await listTriggers();
     return {
       triggers,
-      unread: triggers.filter((t) => !t.read).length,
+      unread: triggers.filter(t => !t.read).length,
     };
   }),
 
-  create: publicMutation.input(CreateInput).mutation(async ({ input }) => {
+  create: publicMutation.input(CreateInput).mutation(async ({ ctx, input }) => {
+    const userId = scoped(ctx);
     const alert: Alert = {
       ...input,
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
@@ -61,28 +78,39 @@ export const alertsRouter = createRouter({
       // instead of firing on a condition that was already true.
       lastPrice: null,
     };
-    return addAlert(alert);
+    return userId ? await addUserAlert(userId, alert) : await addAlert(alert);
   }),
 
   setActive: publicMutation
     .input(z.object({ id: z.string(), active: z.boolean() }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ ctx, input }) => {
+      const userId = scoped(ctx);
       // Re-arming clears the stale reference price so the crossing test
       // restarts from wherever the market is now.
       const patch = input.active
         ? { active: true, lastPrice: null }
         : { active: false };
-      return patchAlert(input.id, patch);
+      return userId
+        ? await patchUserAlert(userId, input.id, patch)
+        : await patchAlert(input.id, patch);
     }),
 
   remove: publicMutation
     .input(z.object({ id: z.string() }))
-    .mutation(async ({ input }) => ({ removed: await removeAlert(input.id) })),
+    .mutation(async ({ ctx, input }) => {
+      const userId = scoped(ctx);
+      const removed = userId
+        ? await removeUserAlert(userId, input.id)
+        : await removeAlert(input.id);
+      return { removed };
+    }),
 
   markRead: publicMutation
     .input(z.object({ ids: z.array(z.string()).optional() }))
-    .mutation(async ({ input }) => {
-      await markTriggersRead(input.ids);
+    .mutation(async ({ ctx, input }) => {
+      const userId = scoped(ctx);
+      if (userId) await markUserTriggersRead(userId, input.ids);
+      else await markTriggersRead(input.ids);
       return { ok: true };
     }),
 });

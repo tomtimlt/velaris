@@ -6,11 +6,13 @@
  */
 import { cached, cacheKey } from "./http";
 import { fetchAssetOhlc, type AssetOhlc } from "./history";
-import type { Timeframe } from "./timeframes";
-
-const BARS_TTL = 10 * 60_000;
+import { chartRefreshMs, type Timeframe } from "./timeframes";
 
 /** Single point of entry for cached OHLCV bars. */
 export async function loadBars(key: string, tf: Timeframe) {
-  return cached<AssetOhlc>(cacheKey("chart:bars:v2", { key, tf }), BARS_TTL, () => fetchAssetOhlc(key, tf));
+  return cached<AssetOhlc>(
+    cacheKey("chart:bars:v3", { key, tf }),
+    chartRefreshMs(tf),
+    () => fetchAssetOhlc(key, tf)
+  );
 }

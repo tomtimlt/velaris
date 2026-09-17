@@ -12,9 +12,23 @@ import { assetOptions, WINDOW_DAYS } from "../lib/assets";
 import { CHART_RANGES } from "./chart";
 import { STRATEGY_CATALOGUE, signalsFor } from "../lib/backtest/strategies";
 import { runBacktest } from "../lib/backtest/engine";
-import { bootstrapTrades, permuteReturns, walkForward } from "../lib/backtest/robustness";
-import { STRATEGY_IDS, type OhlcBars, type StrategyId } from "../lib/backtest/types";
+import {
+  bootstrapTrades,
+  permuteReturns,
+  walkForward,
+} from "../lib/backtest/robustness";
+import {
+  STRATEGY_IDS,
+  type OhlcBars,
+  type StrategyId,
+} from "../lib/backtest/types";
 import { addRun, listRuns, removeRun } from "../lib/backtestStore";
+import {
+  addUserBacktestRun,
+  listUserBacktestRuns,
+  removeUserBacktestRun,
+} from "../lib/accountStore";
+import { scoped } from "../lib/scope";
 import { trimOhlc } from "../lib/history";
 
 const RunInput = z.object({
@@ -32,9 +46,14 @@ const RobustInput = RunInput.extend({
   folds: z.number().int().min(2).max(5).default(3),
   trials: z.number().int().min(20).max(400).default(100),
   seed: z.number().int().default(1),
-}).refine((v) => Object.keys(v.grid).length <= 2, { message: "Walk-forward grid is capped at 2 swept params" });
+}).refine(v => Object.keys(v.grid).length <= 2, {
+  message: "Walk-forward grid is capped at 2 swept params",
+});
 
-async function loadBacktestBars(asset: string, range: (typeof CHART_RANGES)[number]): Promise<OhlcBars> {
+async function loadBacktestBars(
+  asset: string,
+  range: (typeof CHART_RANGES)[number]
+): Promise<OhlcBars> {
   const days = WINDOW_DAYS[range] ?? 365;
   const r = await loadBars(asset, "1D");
   const trimmed = trimOhlc(r.data, days);
@@ -60,44 +79,75 @@ export const backtestRouter = createRouter({
 
   run: publicQuery.input(RunInput).query(async ({ input }) => {
     const r = await loadBacktestBars(input.asset, input.range);
-    const result = runBacktest(r, signalsFor(input.strategy as StrategyId, r, input.params), {
-      costBps: input.costBps,
-      stopAtr: input.stopAtr,
-      targetAtr: input.targetAtr,
-    });
+    const result = runBacktest(
+      r,
+      signalsFor(input.strategy as StrategyId, r, input.params),
+      {
+        costBps: input.costBps,
+        stopAtr: input.stopAtr,
+        targetAtr: input.targetAtr,
+      }
+    );
     return envelope(result, false, Date.now());
   }),
 
   robustness: publicQuery.input(RobustInput).query(async ({ input }) => {
     const bars = await loadBacktestBars(input.asset, input.range);
-    const opts = { costBps: input.costBps, stopAtr: input.stopAtr, targetAtr: input.targetAtr };
-    const wf = walkForward(input.strategy as StrategyId, bars, input.grid, input.folds, opts);
-    const base = runBacktest(bars, signalsFor(input.strategy as StrategyId, bars, input.params), opts);
+    const opts = {
+      costBps: input.costBps,
+      stopAtr: input.stopAtr,
+      targetAtr: input.targetAtr,
+    };
+    const wf = walkForward(
+      input.strategy as StrategyId,
+      bars,
+      input.grid,
+      input.folds,
+      opts
+    );
+    const base = runBacktest(
+      bars,
+      signalsFor(input.strategy as StrategyId, bars, input.params),
+      opts
+    );
     return envelope(
       {
         walkForward: wf,
         bootstrap: bootstrapTrades(base.trades, input.trials, input.seed),
-        permutation: permuteReturns(base.equity, base.dates, input.trials, input.seed),
+        permutation: permuteReturns(
+          base.equity,
+          base.dates,
+          input.trials,
+          input.seed
+        ),
       },
       false,
-      Date.now(),
+      Date.now()
     );
   }),
 
-  list: publicQuery.query(async () => ({
-    runs: await listRuns(),
-    stale: false,
-    updatedAt: Date.now(),
-  })),
+  list: publicQuery.query(async ({ ctx }) => {
+    const userId = scoped(ctx);
+    return {
+      runs: userId ? await listUserBacktestRuns(userId) : await listRuns(),
+      stale: false,
+      updatedAt: Date.now(),
+    };
+  }),
 
-  save: publicMutation.input(RunInput).mutation(async ({ input }) => {
+  save: publicMutation.input(RunInput).mutation(async ({ ctx, input }) => {
+    const userId = scoped(ctx);
     const bars = await loadBacktestBars(input.asset, input.range);
-    const result = runBacktest(bars, signalsFor(input.strategy as StrategyId, bars, input.params), {
-      costBps: input.costBps,
-      stopAtr: input.stopAtr,
-      targetAtr: input.targetAtr,
-    });
-    const saved = await addRun({
+    const result = runBacktest(
+      bars,
+      signalsFor(input.strategy as StrategyId, bars, input.params),
+      {
+        costBps: input.costBps,
+        stopAtr: input.stopAtr,
+        targetAtr: input.targetAtr,
+      }
+    );
+    const run = {
       id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
       savedAt: Date.now(),
       asset: input.asset,
@@ -108,12 +158,20 @@ export const backtestRouter = createRouter({
       stopAtr: input.stopAtr,
       targetAtr: input.targetAtr,
       metrics: result.metrics,
-    });
+    };
+    const saved = userId
+      ? await addUserBacktestRun(userId, run)
+      : await addRun(run);
     return { run: saved, stale: false, updatedAt: Date.now() };
   }),
 
-  remove: publicMutation.input(z.object({ id: z.string() })).mutation(async ({ input }) => {
-    const ok = await removeRun(input.id);
-    return { ok, stale: false, updatedAt: Date.now() };
-  }),
+  remove: publicMutation
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = scoped(ctx);
+      const ok = userId
+        ? await removeUserBacktestRun(userId, input.id)
+        : await removeRun(input.id);
+      return { ok, stale: false, updatedAt: Date.now() };
+    }),
 });

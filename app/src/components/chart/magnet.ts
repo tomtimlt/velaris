@@ -7,13 +7,20 @@
  */
 import type Highcharts from "highcharts/highstock";
 import type { Bars } from "./types";
+import { barTimestamp } from "./barTime";
 
 type NavBindings = {
-  getCoords: (e: PointerEvent) => [{ axis: unknown; value: number }, { axis: unknown; value: number }];
+  getCoords: (
+    e: PointerEvent
+  ) => [{ axis: unknown; value: number }, { axis: unknown; value: number }];
 };
 
-export function nearestOhlc(bars: Bars, xValue: number, yValue: number): number {
-  const ts = bars.dates.map((d) => Date.parse(d));
+export function nearestOhlc(
+  bars: Bars,
+  xValue: number,
+  yValue: number
+): number {
+  const ts = bars.dates.map(barTimestamp);
   let bestIdx = 0;
   let bestDist = Infinity;
   for (let i = 0; i < ts.length; i++) {
@@ -23,7 +30,12 @@ export function nearestOhlc(bars: Bars, xValue: number, yValue: number): number 
       bestIdx = i;
     }
   }
-  const values = [bars.opens[bestIdx], bars.highs[bestIdx], bars.lows[bestIdx], bars.closes[bestIdx]];
+  const values = [
+    bars.opens[bestIdx],
+    bars.highs[bestIdx],
+    bars.lows[bestIdx],
+    bars.closes[bestIdx],
+  ];
   let nearest = values[0];
   let min = Infinity;
   for (const v of values) {
@@ -39,9 +51,10 @@ export function nearestOhlc(bars: Bars, xValue: number, yValue: number): number 
 export function installMagnet(
   chart: Highcharts.Chart,
   getBars: () => Bars | null,
-  isOn: () => boolean,
+  isOn: () => boolean
 ): () => void {
-  const nb = (chart as unknown as { navigationBindings: NavBindings }).navigationBindings;
+  const nb = (chart as unknown as { navigationBindings: NavBindings })
+    .navigationBindings;
   if (!nb) return () => {};
   const original = nb.getCoords.bind(nb);
   nb.getCoords = (e: PointerEvent) => {
