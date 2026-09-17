@@ -2,6 +2,8 @@ import { type FormEvent, useState } from "react";
 import { trpc } from "@/providers/trpc";
 import BrandMark from "@/components/BrandMark";
 import { writeBetaSession } from "@/lib/beta";
+import AuthHero from "@/pages/auth/AuthHero";
+import { positivus as c } from "@/pages/auth/palette";
 
 export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
   const [uuid, setUuid] = useState("");
@@ -27,33 +29,50 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
     login.mutate({ uuid: value });
   };
 
-  return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-bg-app px-4">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0 opacity-70"
-        style={{
-          background:
-            "radial-gradient(ellipse 70% 50% at 50% 0%, rgb(109 40 217 / 0.22), transparent 60%)",
-        }}
-      />
-      <div className="relative w-full max-w-[420px]">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <BrandMark className="h-11 w-11 object-contain" />
-          <h1 className="mt-4 text-[13px] font-bold uppercase tracking-[0.18em] text-text-primary">
-            FuckTrader
-          </h1>
-          <p className="mt-5 text-[22px] font-extrabold uppercase tracking-[0.12em] text-accent">
-            BETA TESTING VERSION !
-          </p>
-          <p className="mt-2 max-w-[34ch] text-body text-text-secondary">
-            Invite only. Paste the UUID you received to open the terminal.
-          </p>
-        </div>
+  const muted = "rgba(255,255,255,0.6)";
 
-        <form onSubmit={submit} className="ui-card p-5">
+  return (
+    <div
+      className="flex min-h-[100dvh] items-stretch"
+      style={{ background: c.black }}
+    >
+      <AuthHero />
+
+      <section
+        className="relative flex w-full shrink-0 flex-col items-center justify-center px-6 py-10 sm:px-10 lg:w-[575px]"
+        style={{ background: c.dark, color: c.white }}
+      >
+        <form
+          onSubmit={submit}
+          className="flex w-full max-w-[495px] flex-col gap-[22px]"
+        >
+          <div className="flex items-center gap-2.5">
+            <BrandMark className="h-9 w-9 shrink-0 object-contain" />
+            <span className="text-[13px] font-bold uppercase tracking-[0.16em]">
+              FuckTrader
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <p
+              className="text-[12px] font-semibold uppercase tracking-[0.18em]"
+              style={{ color: c.lime }}
+            >
+              Beta testing
+            </p>
+            <h2 className="font-sans text-[32px] font-extrabold leading-9 tracking-[-0.03em] text-white">
+              Enter your access key
+            </h2>
+            <p className="text-[14px] leading-[18px]" style={{ color: muted }}>
+              Invite only. Paste the UUID you received to open the terminal.
+            </p>
+          </div>
+
           <label className="flex flex-col gap-1.5">
-            <span className="text-section-label uppercase text-text-secondary">
+            <span
+              className="text-[14px] font-medium leading-[18px]"
+              style={{ color: muted }}
+            >
               Access key
             </span>
             <input
@@ -67,21 +86,40 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
                 if (error) setError("");
               }}
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              className="h-10 rounded-md border border-border bg-bg-input px-3 font-mono text-[12px] text-text-primary outline-none transition-colors placeholder:text-text-disabled focus:border-border-strong"
+              className="h-10 w-full rounded-md border-[0.5px] px-3 font-mono text-[14px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-40 focus:shadow-[0_0_0_3px_rgba(185,255,102,0.3)]"
+              style={{
+                background: c.black,
+                borderColor: c.white,
+                color: c.white,
+              }}
             />
           </label>
+
           {error ? (
-            <p className="mt-2 text-mono-sm text-down">{error}</p>
+            <p className="text-[12px] leading-[18px] text-[#FF4D5E]">{error}</p>
           ) : null}
+
           <button
             type="submit"
             disabled={login.isPending}
-            className="mt-4 h-10 w-full rounded-md bg-accent-solid text-[12px] font-semibold uppercase tracking-[0.14em] text-white transition-colors hover:bg-accent-solid-hover disabled:opacity-50"
+            className="relative h-10 w-full rounded text-[14px] font-medium leading-[18px] disabled:opacity-50"
+            style={{
+              background: c.lime,
+              color: c.dark,
+              boxShadow: "0 0 24px rgba(185,255,102,0.35)",
+            }}
           >
             {login.isPending ? "Checking" : "Enter terminal"}
           </button>
+
+          <p
+            className="text-center text-[12px] leading-[18px]"
+            style={{ color: muted }}
+          >
+            No public signup. Ask the desk for a UUID if you don’t have one.
+          </p>
         </form>
-      </div>
+      </section>
     </div>
   );
 }

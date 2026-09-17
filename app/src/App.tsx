@@ -40,7 +40,10 @@ export default function App() {
     return <AdminPage />;
   }
 
-  // Temporary design preview — not in nav, not behind beta login.
+  if (needsLogin) {
+    return <BetaLogin onEnter={() => setNeedsLogin(false)} />;
+  }
+
   const previewMode =
     location.pathname === "/preview/signin"
       ? "signin"
@@ -53,10 +56,6 @@ export default function App() {
         <AuthPreview key={previewMode} mode={previewMode} />
       </Suspense>
     );
-  }
-
-  if (needsLogin) {
-    return <BetaLogin onEnter={() => setNeedsLogin(false)} />;
   }
 
   return (
