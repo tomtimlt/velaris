@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
-import { formatUpdated } from './utils'
+import { EASE, formatUpdated } from './utils'
 
 interface PanelProps {
   title: string
@@ -39,6 +40,7 @@ export default function Panel({
   children,
 }: PanelProps) {
   const updated = formatUpdated(updatedAt)
+  const reduce = useReducedMotion()
   return (
     <section
       className={cn(
@@ -85,9 +87,14 @@ export default function Panel({
       ) : loading ? (
         <div className="min-h-0 flex-1 overflow-hidden p-4">{skeleton}</div>
       ) : (
-        <div className={cn('flex min-h-0 flex-1 flex-col overflow-hidden p-4', bodyClassName)}>
+        <motion.div
+          initial={reduce ? false : { opacity: 0, y: 2 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: EASE }}
+          className={cn('flex min-h-0 flex-1 flex-col overflow-hidden p-4', bodyClassName)}
+        >
           {children}
-        </div>
+        </motion.div>
       )}
     </section>
   )
