@@ -354,12 +354,12 @@ export default function CommandChrome() {
             className="flex min-w-0 shrink-0 items-center gap-2.5"
           >
             <BrandMark className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16" />
-            <span className="min-w-0 truncate font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted md:hidden">
-              {title}
+            <span className="min-w-0 truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary md:hidden">
+              Velaris
             </span>
             <span className="hidden min-w-0 flex-col justify-center leading-tight md:flex">
-              <span className="hidden truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary xl:inline">
-                FuckTrader
+              <span className="truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary">
+                Velaris
               </span>
               <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-text-muted">
                 {title}
@@ -535,7 +535,7 @@ export default function CommandChrome() {
               <BrandMark className="h-12 w-12 object-contain" />
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-bold uppercase tracking-[0.16em]">
-                  FuckTrader
+                  Velaris
                 </div>
                 <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
                   {title}

@@ -1,3 +1,4 @@
+import BrandMark from "@/components/BrandMark";
 import { positivus as c } from "./palette";
 
 export const AUTH_TAGS = [
@@ -28,6 +29,11 @@ export default function AuthHero() {
           }}
         />
         <div className="relative z-10 flex flex-col gap-5">
+          <BrandMark
+            variant="lockup"
+            alt="Velaris"
+            className="h-32 w-auto max-w-full object-contain object-left xl:h-44"
+          />
           <h1 className="max-w-[16ch] font-sans text-[40px] font-extrabold leading-[1] tracking-[-0.03em] text-white xl:text-[72px] xl:leading-[80px]">
             Navigate the Markets with Confidence
           </h1>
@@ -48,6 +54,11 @@ export default function AuthHero() {
           </div>
         </div>
         <div className="relative z-10 flex flex-col items-center gap-6 px-8 xl:px-[150px]">
+          <BrandMark
+            variant="wordmark"
+            alt=""
+            className="h-14 w-auto max-w-full object-contain xl:h-16"
+          />
           <img
             src="/auth/quote.svg"
             alt=""

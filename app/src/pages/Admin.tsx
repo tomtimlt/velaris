@@ -122,9 +122,11 @@ export default function AdminPage() {
             <BrandMark className="h-8 w-8 shrink-0 object-contain" />
             <div>
               <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-text-primary">
-                Admin
+                Velaris
               </p>
-              <p className="text-mono-sm text-text-secondary">UUID invites</p>
+              <p className="text-mono-sm text-text-secondary">
+                Admin · UUID invites
+              </p>
             </div>
           </div>
           <label className="flex flex-col gap-1.5">
@@ -164,11 +166,11 @@ export default function AdminPage() {
           <BrandMark className="h-8 w-8 shrink-0 object-contain" />
           <div>
             <h1 className="text-[13px] font-bold uppercase tracking-[0.14em]">
-              Admin
+              Velaris
             </h1>
             <p className="text-mono-sm text-text-secondary">
-              {rows.length} user{rows.length === 1 ? "" : "s"} · {connected}{" "}
-              connected
+              Admin · {rows.length} user{rows.length === 1 ? "" : "s"} ·{" "}
+              {connected} connected
             </p>
           </div>
         </div>

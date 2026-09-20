@@ -77,11 +77,23 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
           onSubmit={onSubmit}
           className="flex w-full max-w-[495px] flex-col gap-[22px]"
         >
-          <div className="flex items-center gap-2.5 lg:hidden">
-            <BrandMark className="h-9 w-9 shrink-0 object-contain" />
-            <span className="text-[13px] font-bold uppercase tracking-[0.16em]">
-              FuckTrader
-            </span>
+          <div className="flex flex-col gap-4 lg:hidden">
+            <BrandMark
+              variant="lockup"
+              alt="Velaris"
+              className="h-28 w-auto max-w-full object-contain object-left"
+            />
+            <BrandMark
+              variant="wordmark"
+              alt=""
+              className="h-10 w-auto max-w-full object-contain"
+            />
+            <div className="flex items-center gap-2.5">
+              <BrandMark className="h-9 w-9 shrink-0 object-contain" />
+              <span className="text-[13px] font-bold uppercase tracking-[0.16em]">
+                Velaris
+              </span>
+            </div>
           </div>
 
           <div className="flex gap-4">
