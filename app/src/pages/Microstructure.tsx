@@ -187,7 +187,7 @@ export default function Microstructure() {
               <button
                 type="button"
                 onClick={() => setClassFilter(null)}
-                className="h-6 px-2 text-mono-sm uppercase text-accent transition-colors duration-100 hover:text-accent-hover"
+                className="h-6 px-2 text-mono-sm uppercase text-accent transition-colors duration-150 hover:text-accent-hover"
               >
                 show all
               </button>
@@ -210,7 +210,7 @@ export default function Microstructure() {
                       onClick={() => openAsset(l.target)}
                       onMouseEnter={() => setHoverKey(l.target)}
                       onMouseLeave={() => setHoverKey(null)}
-                      className="flex items-baseline gap-1.5 text-mono-sm transition-colors duration-100 hover:text-text-primary"
+                      className="flex items-baseline gap-1.5 text-mono-sm transition-colors duration-150 hover:text-text-primary"
                     >
                       <span className="text-text-secondary">
                         {l.source} ~ {l.target}
@@ -309,7 +309,7 @@ export default function Microstructure() {
                     type="button"
                     onClick={() => setShowComove((v) => !v)}
                     className={cn(
-                      'h-6 shrink-0 px-2 text-mono-sm uppercase transition-colors duration-100',
+                      'h-6 shrink-0 px-2 text-mono-sm uppercase transition-colors duration-150',
                       showComove ? 'bg-bg-input text-text-primary' : 'text-text-disabled',
                     )}
                   >
@@ -319,7 +319,7 @@ export default function Microstructure() {
                     type="button"
                     onClick={() => setShowLeads((v) => !v)}
                     className={cn(
-                      'h-6 shrink-0 px-2 text-mono-sm uppercase transition-colors duration-100',
+                      'h-6 shrink-0 px-2 text-mono-sm uppercase transition-colors duration-150',
                       showLeads ? 'bg-bg-input text-text-primary' : 'text-text-disabled',
                     )}
                   >

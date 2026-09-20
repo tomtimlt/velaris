@@ -72,7 +72,7 @@ export function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'flex h-8 items-center px-4 text-label-sm transition-colors duration-100',
+        'flex h-8 items-center px-4 text-label-sm transition-colors duration-150',
         variant === 'primary'
           ? 'rounded-lg bg-accent-solid text-white hover:bg-accent-solid-hover'
           : 'rounded-lg bg-bg-input text-text-primary hover:bg-border-strong',

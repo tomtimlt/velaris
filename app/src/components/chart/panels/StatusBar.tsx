@@ -40,7 +40,7 @@ export default function StatusBar({ state, bars, onChange }: Props) {
           type="button"
           onClick={() => onChange({ scale: { ...state.scale, mode: m.value } })}
           className={cn(
-            "rounded px-1.5 py-px transition-colors duration-100",
+            "rounded px-1.5 py-px transition-colors duration-150",
             state.scale.mode === m.value ? "bg-accent/15 text-accent" : "text-text-secondary hover:text-text-primary",
           )}
         >

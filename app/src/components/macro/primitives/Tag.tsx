@@ -35,7 +35,7 @@ export default function Tag({
       className={cn(
         'flex h-5 shrink-0 items-center rounded-md px-1.5 text-mono-sm font-semibold uppercase',
         TONES[tone],
-        onClick && 'transition-colors duration-100 hover:brightness-125',
+        onClick && 'transition-[transform,filter] duration-150 hover:brightness-125 active:scale-[0.98]',
         className,
       )}
     >

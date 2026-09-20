@@ -163,7 +163,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="ml-auto rounded-none p-1 text-text-secondary transition-colors duration-100 hover:text-text-primary"
+          className="ml-auto rounded-none p-1 text-text-secondary transition-colors duration-150 hover:text-text-primary"
         >
           <X className="h-3.5 w-3.5" />
         </button>
@@ -199,7 +199,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
                     <button
                       type="button"
                       onClick={() => onOpen(other)}
-                      className="flex w-full items-center gap-2 py-1.5 text-left transition-colors duration-100 hover:bg-bg-panel-raised/60"
+                      className="flex w-full items-center gap-2 py-1.5 text-left transition-colors duration-150 hover:bg-bg-panel-raised/60"
                     >
                       <span className="h-2 w-2 shrink-0" style={{ background: rhoColor(l.rho) }} />
                       <span className="text-label-sm text-text-primary">{other}</span>
@@ -230,7 +230,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
                   <button
                     type="button"
                     onClick={() => onOpen(l.source)}
-                    className="flex w-full items-center gap-2 py-1.5 text-left transition-colors duration-100 hover:bg-bg-panel-raised/60"
+                    className="flex w-full items-center gap-2 py-1.5 text-left transition-colors duration-150 hover:bg-bg-panel-raised/60"
                     title={`ρ ${l.rho.toFixed(2)}`}
                   >
                     <span className="h-2 w-2 shrink-0" style={{ background: rhoColor(l.corr) }} />
@@ -259,7 +259,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
                   <button
                     type="button"
                     onClick={() => onOpen(l.target)}
-                    className="flex w-full items-center gap-2 py-1.5 text-left transition-colors duration-100 hover:bg-bg-panel-raised/60"
+                    className="flex w-full items-center gap-2 py-1.5 text-left transition-colors duration-150 hover:bg-bg-panel-raised/60"
                     title={`ρ ${l.rho.toFixed(2)}`}
                   >
                     <span className="h-2 w-2 shrink-0" style={{ background: rhoColor(l.corr) }} />

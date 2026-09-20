@@ -16,7 +16,7 @@ export default function AlertBell() {
       to="/alerts"
       aria-label={unread > 0 ? `${unread} triggered alerts` : 'Alerts'}
       title={unread > 0 ? `${unread} triggered alerts` : 'Alerts'}
-      className="relative flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+      className="relative flex h-8 w-8 items-center justify-center rounded-md text-text-muted transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
     >
       <Bell size={15} strokeWidth={2} className={cn(unread > 0 && 'text-accent')} />
       {unread > 0 && (

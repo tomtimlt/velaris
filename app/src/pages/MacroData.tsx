@@ -116,7 +116,7 @@ export default function MacroData() {
                 type="button"
                 onClick={() => setSelected(c.id)}
                 className={cn(
-                  'text-left transition-colors duration-100 hover:bg-bg-panel-raised',
+                  'text-left transition-colors duration-150 hover:bg-bg-panel-raised',
                   c.id === selected && 'outline outline-1 outline-accent',
                 )}
               >
@@ -152,7 +152,7 @@ export default function MacroData() {
               type="button"
               onClick={() => setCategory(null)}
               className={cn(
-                'flex h-8 w-full items-center justify-between px-2 text-label-sm transition-colors duration-100',
+                'flex h-8 w-full items-center justify-between px-2 text-label-sm transition-colors duration-150',
                 category === null
                   ? 'bg-accent-dim text-text-primary'
                   : 'text-text-secondary hover:bg-bg-panel-raised hover:text-text-primary',
@@ -167,7 +167,7 @@ export default function MacroData() {
                 type="button"
                 onClick={() => setCategory(c.name === category ? null : c.name)}
                 className={cn(
-                  'flex h-8 w-full items-center justify-between px-2 text-label-sm transition-colors duration-100',
+                  'flex h-8 w-full items-center justify-between px-2 text-label-sm transition-colors duration-150',
                   category === c.name
                     ? 'bg-accent-dim text-text-primary'
                     : 'text-text-secondary hover:bg-bg-panel-raised hover:text-text-primary',
@@ -185,7 +185,7 @@ export default function MacroData() {
                   type="button"
                   onClick={() => setSelected(i.id)}
                   className={cn(
-                    'flex h-8 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-body transition-colors duration-100',
+                    'flex h-8 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-body transition-colors duration-150',
                     i.id === selected
                       ? 'bg-accent-dim text-text-primary'
                       : 'text-text-secondary hover:bg-bg-panel-raised hover:text-text-primary',

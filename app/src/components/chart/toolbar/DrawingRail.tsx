@@ -89,7 +89,7 @@ export default function DrawingRail({ bridgeRef, activeTool, magnetOn, onToggleM
                   setOpenGroup(group.id);
                 }}
                 className={cn(
-                  "relative flex h-9 w-9 items-center justify-center rounded-md transition-colors duration-100",
+                  "relative flex h-9 w-9 items-center justify-center rounded-md transition-colors duration-150",
                   group.tools.some((t) => activeTool === t.className)
                     ? "bg-accent/15 text-accent"
                     : "text-text-secondary hover:bg-bg-input hover:text-text-primary",
@@ -112,7 +112,7 @@ export default function DrawingRail({ bridgeRef, activeTool, magnetOn, onToggleM
                       setOpenGroup(null);
                     }}
                     className={cn(
-                      "flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm transition-colors duration-100",
+                      "flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm transition-colors duration-150",
                       activeTool === tool.className ? "bg-accent/15 text-text-primary" : "text-text-secondary hover:bg-bg-input hover:text-text-primary",
                     )}
                   >
@@ -187,7 +187,7 @@ function ToolButton({
       onClick={onClick}
       title={title ?? tool?.label}
       className={cn(
-        "flex h-9 w-9 items-center justify-center rounded-md transition-colors duration-100",
+        "flex h-9 w-9 items-center justify-center rounded-md transition-colors duration-150",
         active ? "bg-accent/15 text-accent" : "text-text-secondary hover:bg-bg-input hover:text-text-primary",
       )}
     >

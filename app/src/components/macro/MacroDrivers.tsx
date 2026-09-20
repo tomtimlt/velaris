@@ -82,7 +82,7 @@ function DriverBlock({ driver, index }: { driver: Driver; index: number }) {
             type="button"
             title="View in Asset Overview"
             onClick={() => navigate("/asset-overview")}
-            className="flex h-6 items-center bg-bg-input px-1.5 text-mono-sm text-text-secondary transition-colors duration-100 hover:bg-border-strong hover:text-text-primary"
+            className="flex h-6 items-center bg-bg-input px-1.5 text-mono-sm text-text-secondary transition-colors duration-150 hover:bg-border-strong hover:text-text-primary"
           >
             {asset}
           </button>

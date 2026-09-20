@@ -96,7 +96,7 @@ export default function ChartLegend({
                 {val}
               </span>
             ))}
-            <span className="flex items-center gap-1 opacity-0 transition-opacity duration-100 group-hover:opacity-100">
+            <span className="flex items-center gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
               <button
                 type="button"
                 title={inst.visible ? "Hide" : "Show"}

@@ -454,7 +454,7 @@ export default function CommandChrome() {
             <button
               type="button"
               onClick={openPalette}
-              className="hidden h-8 items-center gap-2 rounded-full border border-border bg-bg-input/80 px-3 text-left text-[12px] text-text-muted transition-colors duration-100 hover:border-accent/40 hover:text-text-secondary md:flex"
+              className="hidden h-8 items-center gap-2 rounded-full border border-border bg-bg-input/80 px-3 text-left text-[12px] text-text-muted transition-colors duration-150 hover:border-accent/40 hover:text-text-secondary md:flex"
             >
               <Search size={13} strokeWidth={2} className="shrink-0" />
               <span className="hidden xl:inline">Jump</span>
@@ -467,7 +467,7 @@ export default function CommandChrome() {
               type="button"
               onClick={openPalette}
               aria-label="Search"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors duration-100 hover:bg-bg-input hover:text-text-primary md:hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors duration-150 hover:bg-bg-input hover:text-text-primary md:hidden"
             >
               <Search size={15} strokeWidth={2} />
             </button>
@@ -507,7 +507,7 @@ export default function CommandChrome() {
               type="button"
               aria-label="Open navigation"
               onClick={openMobile}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors duration-100 hover:bg-bg-input hover:text-text-primary md:hidden"
+              className="flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors duration-150 hover:bg-bg-input hover:text-text-primary md:hidden"
             >
               <Menu size={16} strokeWidth={2} />
             </button>

@@ -62,7 +62,7 @@ export default function PresetMenu() {
                 setOpen(false)
               }}
               className={cn(
-                'flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm transition-colors duration-100',
+                'flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm transition-colors duration-150',
                 p.id === active?.id
                   ? 'bg-accent/15 text-text-primary'
                   : 'text-text-secondary hover:bg-bg-input hover:text-text-primary',
@@ -93,7 +93,7 @@ export default function PresetMenu() {
               <button
                 type="submit"
                 disabled={!name.trim() || create.isPending}
-                className="flex h-7 shrink-0 items-center rounded-sm bg-accent-solid px-2 text-label-sm font-semibold text-white transition-colors duration-100 hover:bg-accent-solid-hover disabled:opacity-50"
+                className="flex h-7 shrink-0 items-center rounded-sm bg-accent-solid px-2 text-label-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-solid-hover disabled:opacity-50"
               >
                 {create.isPending ? 'Saving' : 'Save'}
               </button>
@@ -102,7 +102,7 @@ export default function PresetMenu() {
             <button
               type="button"
               onClick={() => setSaving(true)}
-              className="flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm text-text-secondary transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+              className="flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm text-text-secondary transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
             >
               <Plus size={13} strokeWidth={2} className="shrink-0" />
               Save current as…
@@ -115,7 +115,7 @@ export default function PresetMenu() {
               setOpen(false)
               navigate('/presets')
             }}
-            className="flex h-8 w-full items-center justify-between gap-2 px-3 text-left text-label-sm text-text-secondary transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+            className="flex h-8 w-full items-center justify-between gap-2 px-3 text-left text-label-sm text-text-secondary transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
           >
             Manage presets
             <Settings size={12} strokeWidth={2} className="text-text-muted" />

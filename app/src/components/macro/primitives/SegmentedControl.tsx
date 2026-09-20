@@ -50,7 +50,7 @@ export default function SegmentedControl<T extends string | number = string>({
             disabled={opt.disabled}
             onClick={() => !opt.disabled && onChange?.(opt.value)}
             className={cn(
-              'relative isolate flex h-7 items-center rounded-md px-2.5 text-[12px] font-medium transition-colors duration-150',
+              'relative isolate flex h-7 items-center rounded-md px-2.5 text-[12px] font-medium transition-colors duration-150 active:scale-[0.98]',
               active && 'font-semibold text-white',
               !active && !opt.disabled && 'text-text-secondary hover:text-text-primary',
               opt.disabled && 'cursor-not-allowed text-text-disabled',

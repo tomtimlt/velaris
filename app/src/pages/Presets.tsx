@@ -71,7 +71,7 @@ function PresetEditor({
           <button
             type="submit"
             disabled={rename.isPending || !name.trim()}
-            className="flex h-9 items-center rounded-md bg-accent-solid px-3 text-label-sm font-semibold text-white transition-colors duration-100 hover:bg-accent-solid-hover disabled:opacity-50"
+            className="flex h-9 items-center rounded-md bg-accent-solid px-3 text-label-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-solid-hover disabled:opacity-50"
           >
             {rename.isPending ? "Saving" : "Save"}
           </button>
@@ -81,7 +81,7 @@ function PresetEditor({
               setEditing(false);
               setName(preset.name);
             }}
-            className="flex h-9 items-center rounded-md bg-bg-input px-3 text-label-sm text-text-secondary transition-colors duration-100 hover:text-text-primary"
+            className="flex h-9 items-center rounded-md bg-bg-input px-3 text-label-sm text-text-secondary transition-colors duration-150 hover:text-text-primary"
           >
             Cancel
           </button>
@@ -98,7 +98,7 @@ function PresetEditor({
             type="button"
             onClick={() => setEditing(true)}
             title="Rename preset"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
           >
             <Pencil size={13} strokeWidth={2} />
           </button>
@@ -212,7 +212,7 @@ export default function Presets() {
                     }
                   }}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2 border-b border-border px-4 py-2.5 text-left transition-colors duration-100",
+                    "flex cursor-pointer items-center gap-2 border-b border-border px-4 py-2.5 text-left transition-colors duration-150",
                     p.id === selected?.id
                       ? "bg-bg-input"
                       : "hover:bg-bg-input/60"
@@ -247,7 +247,7 @@ export default function Presets() {
                       e.stopPropagation();
                       setActivePreset(p.id);
                     }}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center text-text-secondary transition-colors duration-100 hover:text-accent disabled:cursor-not-allowed disabled:text-text-disabled"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center text-text-secondary transition-colors duration-150 hover:text-accent disabled:cursor-not-allowed disabled:text-text-disabled"
                   >
                     <Check size={14} strokeWidth={2.5} />
                   </button>
@@ -264,7 +264,7 @@ export default function Presets() {
                       e.stopPropagation();
                       remove.mutate({ id: p.id });
                     }}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center text-text-secondary transition-colors duration-100 hover:text-down disabled:cursor-not-allowed disabled:text-text-disabled disabled:hover:text-text-disabled"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center text-text-secondary transition-colors duration-150 hover:text-down disabled:cursor-not-allowed disabled:text-text-disabled disabled:hover:text-text-disabled"
                   >
                     <Trash2 size={13} strokeWidth={1.5} />
                   </button>

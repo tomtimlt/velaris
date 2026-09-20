@@ -32,7 +32,7 @@ export default function CrowdingPulse({ classes, expanded, onExpand }: CrowdingP
                 key={c.klass}
                 onClick={() => onExpand(c.klass)}
                 className={cn(
-                  'cursor-pointer transition-colors duration-100',
+                  'cursor-pointer transition-colors duration-150',
                   active ? 'bg-bg-panel-raised' : 'hover:bg-bg-panel-raised/60',
                 )}
               >

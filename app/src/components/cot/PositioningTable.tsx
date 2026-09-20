@@ -59,7 +59,7 @@ function Th({
         type="button"
         onClick={() => onSort(k)}
         className={cn(
-          'text-section-label uppercase transition-colors duration-100 hover:text-text-primary',
+          'text-section-label uppercase transition-colors duration-150 hover:text-text-primary',
           active ? 'text-accent' : 'text-text-secondary',
         )}
       >
@@ -112,7 +112,7 @@ export default function PositioningTable({
                 type="button"
                 onClick={() => onSort('key')}
                 className={cn(
-                  'text-section-label uppercase transition-colors duration-100 hover:text-text-primary',
+                  'text-section-label uppercase transition-colors duration-150 hover:text-text-primary',
                   sortKey === 'key' ? 'text-accent' : 'text-text-secondary',
                 )}
               >
@@ -144,7 +144,7 @@ export default function PositioningTable({
                 onMouseLeave={() => onHover(null)}
                 onClick={() => onOpen(r.key)}
                 className={cn(
-                  'cursor-pointer transition-colors duration-100',
+                  'cursor-pointer transition-colors duration-150',
                   active ? 'bg-bg-panel-raised' : 'hover:bg-bg-panel-raised/60',
                 )}
               >

@@ -65,7 +65,7 @@ export default function IndicatorDialog({
                       disabled={disabled}
                       title={disabled ? "Indicator requires volume data" : undefined}
                       onClick={() => onAdd(def.type)}
-                      className="flex h-8 w-full items-center gap-2 px-2 text-left text-label-sm text-text-secondary transition-colors duration-100 hover:bg-bg-input hover:text-text-primary disabled:text-text-disabled"
+                      className="flex h-8 w-full items-center gap-2 px-2 text-left text-label-sm text-text-secondary transition-colors duration-150 hover:bg-bg-input hover:text-text-primary disabled:text-text-disabled"
                     >
                       <span className="flex-1 truncate">{def.label}</span>
                       <Tag tone="neutral">{def.pane ? "Pane" : "Overlay"}</Tag>

@@ -91,7 +91,7 @@ function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
                     type="button"
                     onClick={() => handleSort(h)}
                     className={cn(
-                      'text-section-label uppercase transition-colors duration-100 hover:text-text-primary',
+                      'text-section-label uppercase transition-colors duration-150 hover:text-text-primary',
                       sortH === h ? 'text-accent' : 'text-text-secondary',
                     )}
                   >
@@ -115,7 +115,7 @@ function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
                 onMouseLeave={() => onHover(null)}
                 onClick={() => onOpen(row.key)}
                 className={cn(
-                  'cursor-pointer transition-colors duration-100',
+                  'cursor-pointer transition-colors duration-150',
                   hoverKey === row.key ? 'bg-bg-panel-raised' : 'hover:bg-bg-panel-raised/60',
                 )}
               >

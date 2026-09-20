@@ -53,7 +53,7 @@ function DirectionRow({
       initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: Math.min(index * 0.03, 0.3), ease: 'easeOut' }}
-      className="flex w-full items-center gap-3 py-2 text-left transition-colors duration-100 hover:bg-bg-panel-raised"
+      className="flex w-full items-center gap-3 py-2 text-left transition-colors duration-150 hover:bg-bg-panel-raised"
     >
       <span className="w-16 shrink-0 text-label-sm font-semibold text-text-primary">{row.key}</span>
       <div className="min-w-0 flex-1">

@@ -79,7 +79,7 @@ function SessionCase({ r }: { r: Recap }) {
               href={i.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-baseline gap-2 text-body text-text-secondary transition-colors duration-100 hover:text-accent"
+              className="flex items-baseline gap-2 text-body text-text-secondary transition-colors duration-150 hover:text-accent"
             >
               <span className="min-w-0 flex-1 truncate">{i.title}</span>
               <span className="flex shrink-0 items-center gap-1 text-label-sm uppercase text-text-muted">
