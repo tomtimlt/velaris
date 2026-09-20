@@ -155,16 +155,15 @@ export default function Seasonality() {
       key: String(y.year),
       color: SERIES_COLORS[i % SERIES_COLORS.length],
       values: y.values,
-      opacity: 0.28,
-      width: 1,
+      opacity: 0.72,
+      width: 1.4,
       silent: true,
     })),
     {
       key: 'Average',
       color: CHART.marker,
       values: path.map((p) => p.value),
-      area: true,
-      width: 2.2,
+      width: 2.4,
     },
   ]
 
