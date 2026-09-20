@@ -68,10 +68,19 @@ const SEISMO_COLOR: Record<number, string> = {
   3: 'rgb(var(--down))',
 }
 
+/** Full hover-cycle length. Most of it is the draw so the QRS is readable. */
+const ECG_MS: Record<number, number> = {
+  1: 2400,
+  2: 1400,
+  3: 900,
+}
+
 function ImpactMark({ impact }: { impact: Impact }) {
   const hostRef = useRef<HTMLSpanElement>(null)
   const pathRef = useRef<SVGPathElement>(null)
   const [hot, setHot] = useState(false)
+  const level = impact === 'High' ? 3 : impact === 'Medium' ? 2 : 1
+  const duration = ECG_MS[level]
 
   useEffect(() => {
     const row = hostRef.current?.closest('tr')
@@ -88,31 +97,35 @@ function ImpactMark({ impact }: { impact: Impact }) {
 
   useEffect(() => {
     const path = pathRef.current
-    if (!path || !hot) return
+    if (!path || !hot || impact === 'Holiday') return
     const len = path.getTotalLength()
     path.style.strokeDasharray = `${len}`
     const anim = path.animate(
       [
         { strokeDashoffset: String(len) },
-        { strokeDashoffset: '0', offset: 0.62 },
+        { strokeDashoffset: '0', offset: 0.9 },
         { strokeDashoffset: '0' },
       ],
-      { duration: 720, iterations: Infinity, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      { duration, iterations: Infinity, easing: 'linear' },
     )
     return () => {
       anim.cancel()
       path.style.strokeDasharray = ''
       path.style.strokeDashoffset = ''
     }
-  }, [hot])
+  }, [hot, impact, duration])
 
   if (impact === 'Holiday') {
     return <span className="text-mono-sm uppercase text-text-muted">Holiday</span>
   }
-  const level = impact === 'High' ? 3 : impact === 'Medium' ? 2 : 1
   const color = SEISMO_COLOR[level]
   return (
-    <span ref={hostRef} data-ecg-hot={hot ? 'true' : 'false'} className="flex items-center gap-1.5">
+    <span
+      ref={hostRef}
+      data-ecg-hot={hot ? 'true' : 'false'}
+      data-ecg-ms={String(duration)}
+      className="flex items-center gap-1.5"
+    >
       <svg
         width={44}
         height={18}

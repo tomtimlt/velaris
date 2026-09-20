@@ -751,10 +751,13 @@ tr:hover .impact-ecg {
   color: rgb(var(--text-primary));
 }
 
-/* Compact cells are 48px. Stretching them to the host made the sparkline
-   sit on the bottom edge; keep native height and let the host center it. */
+/* Compact cells are 48px. Scale them into a 40px host so the tape stays
+   thin while the sparkline remains optically centred. */
 .tv-ticker-host tv-ticker-tape {
   display: block;
-  width: 100%;
+  width: 125%;
   height: 48px;
+  margin-inline: -12.5%;
+  transform: scale(0.8);
+  transform-origin: center center;
 }
