@@ -70,9 +70,9 @@ const SEISMO_COLOR: Record<number, string> = {
 
 /** Full hover-cycle length. Most of it is the draw so the QRS is readable. */
 const ECG_MS: Record<number, number> = {
-  1: 2400,
-  2: 1400,
-  3: 900,
+  1: 3800,
+  2: 2400,
+  3: 1400,
 }
 
 function ImpactMark({ impact }: { impact: Impact }) {
