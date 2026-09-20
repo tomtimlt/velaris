@@ -1,5 +1,5 @@
 # Velaris
 
-The product name is **Velaris**. Never call it Fucktrader, fcknovex, Novex, or any previous working title in the UI, README, package name, storage keys, comments, commit messages, or replies.
+The product and the Project are **Velaris**. Use that name in the UI, README, package, storage keys, comments, commit messages, and replies.
 
-GitHub: `tomtimlt/velaris`.
+A GitHub remote URL is not the product name. Do not put a remote or folder string in the app identity.

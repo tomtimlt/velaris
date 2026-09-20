@@ -7,17 +7,18 @@ export const isBetaTest =
   import.meta.env.VITE_BETA_TEST === "1" || import.meta.env.PROD;
 
 export const BETA_SESSION_KEY = "velaris:beta-session";
-const LEGACY_BETA_SESSION_KEY = "fcknovex:beta-session";
+const PREVIOUS_SESSION_KEYS = ["fcknovex:beta-session"] as const;
 
 export function readBetaSession(): string | null {
   try {
     const current = window.localStorage.getItem(BETA_SESSION_KEY);
     if (current) return current;
-    const legacy = window.localStorage.getItem(LEGACY_BETA_SESSION_KEY);
-    if (legacy) {
-      window.localStorage.setItem(BETA_SESSION_KEY, legacy);
-      window.localStorage.removeItem(LEGACY_BETA_SESSION_KEY);
-      return legacy;
+    for (const previous of PREVIOUS_SESSION_KEYS) {
+      const value = window.localStorage.getItem(previous);
+      if (!value) continue;
+      window.localStorage.setItem(BETA_SESSION_KEY, value);
+      window.localStorage.removeItem(previous);
+      return value;
     }
     return null;
   } catch {
@@ -27,5 +28,7 @@ export function readBetaSession(): string | null {
 
 export function writeBetaSession(email: string): void {
   window.localStorage.setItem(BETA_SESSION_KEY, email.trim());
-  window.localStorage.removeItem(LEGACY_BETA_SESSION_KEY);
+  for (const previous of PREVIOUS_SESSION_KEYS) {
+    window.localStorage.removeItem(previous);
+  }
 }
