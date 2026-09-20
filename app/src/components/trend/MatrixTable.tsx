@@ -119,7 +119,7 @@ export default function MatrixTable({
                   <span className="tnum text-[12px]" style={{ color: signedColor(r.vel) }}>
                     {formatVel(r.vel)}
                   </span>
-                  <span className="tnum text-[10px] text-text-disabled">P{r.pct}</span>
+                  <span className="tnum text-[10px] text-text-muted">P{r.pct}</span>
                 </div>
               </td>
               {(['MACRO', 'POS', 'RISK', 'FLOW'] as const).map((id) => {
@@ -127,7 +127,7 @@ export default function MatrixTable({
                 if (!cat || cat.score == null) {
                   return (
                     <td key={id} className="px-2 py-2">
-                      <span className="text-[11px] text-text-disabled">N/A</span>
+                      <span className="text-[11px] text-text-muted">N/A</span>
                     </td>
                   )
                 }
@@ -138,7 +138,7 @@ export default function MatrixTable({
                         {formatScore(cat.score)}
                       </span>
                       {cat.delta != null && (
-                        <span className="tnum text-[10px] text-text-disabled">{formatVel(cat.delta)}</span>
+                        <span className="tnum text-[10px] text-text-muted">{formatVel(cat.delta)}</span>
                       )}
                     </div>
                     <BipolarBar value={cat.score} className="mt-1 w-14" />
@@ -167,14 +167,14 @@ function AssetCell({ row }: { row: TrendRow }) {
         </span>
       ) : (
         <span
-          className="w-7 shrink-0 text-[9px] font-semibold uppercase tracking-wide text-text-disabled"
+          className="w-7 shrink-0 text-[9px] font-semibold uppercase tracking-wide text-text-muted"
         >
           {CLASS_SHORT[row.klass] ?? row.klass}
         </span>
       )}
       <div className="min-w-0">
         <div className="truncate text-[12px] text-text-primary">{row.label}</div>
-        <div className="truncate text-[10px] text-text-disabled">{row.name}</div>
+        <div className="truncate text-[10px] text-text-muted">{row.name}</div>
       </div>
     </div>
   )

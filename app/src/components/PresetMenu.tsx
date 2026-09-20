@@ -70,7 +70,7 @@ export default function PresetMenu() {
             >
               <span className="min-w-0 flex-1 truncate">{p.name}</span>
               {p.hiddenPaths.length > 0 && (
-                <span className="shrink-0 text-mono-sm text-text-disabled">
+                <span className="shrink-0 text-mono-sm text-text-muted">
                   {p.hiddenPaths.length} hidden
                 </span>
               )}

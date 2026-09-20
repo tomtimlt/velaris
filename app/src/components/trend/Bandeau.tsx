@@ -28,10 +28,10 @@ export default function Bandeau({
         <div className="text-xl font-bold uppercase tracking-wide" style={{ color: regimeColor }}>
           {data.regime}
         </div>
-        <div className="mt-1 tnum text-[10px] text-text-disabled">
+        <div className="mt-1 tnum text-[10px] text-text-muted">
           risk-on avg {formatScore(data.riskOnAvg)} n={data.riskOnN}
         </div>
-        <div className="tnum text-[10px] text-text-disabled">
+        <div className="tnum text-[10px] text-text-muted">
           risk-off avg {formatScore(data.riskOffAvg)} n={data.riskOffN}
         </div>
       </div>
@@ -58,7 +58,7 @@ export default function Bandeau({
               <div className="tnum mt-1 text-value-sm" style={{ color: signedColor(c.avg) }}>
                 {formatScore(c.avg)}
               </div>
-              <div className="tnum text-[10px] text-text-disabled">
+              <div className="tnum text-[10px] text-text-muted">
                 {c.up}↑ {c.down}↓ /{c.total}
               </div>
             </button>
@@ -97,7 +97,7 @@ function MoverList({
             <span className="truncate text-[11px] text-text-primary">{m.key}</span>
             <span className="tnum shrink-0 text-[11px]" style={{ color: signedColor(m.overall) }}>
               {formatScore(m.overall)}{' '}
-              <span className="text-text-disabled">{formatVel(m.vel)}</span> {m.verdict}
+              <span className="text-text-muted">{formatVel(m.vel)}</span> {m.verdict}
             </span>
           </button>
         ))}

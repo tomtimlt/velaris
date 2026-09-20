@@ -136,7 +136,7 @@ function VolConeChart({ cone }: { cone: VolCone }) {
             <span className="tnum" style={{ color: bandTextColor(h.band) }}>
               p{h.pct} · {BAND_LABEL[h.band]}
             </span>
-            <span className="tnum ml-auto text-text-disabled">
+            <span className="tnum ml-auto text-text-muted">
               p10 {h.p10.toFixed(0)} / p50 {h.p50.toFixed(0)} / p90 {h.p90.toFixed(0)}
             </span>
           </div>
@@ -157,7 +157,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
       <header className="flex items-center gap-2 px-3 py-2.5">
         <span className="h-2.5 w-2.5 shrink-0" style={{ background: classColor(asset.klass) }} />
         <span className="text-label-sm text-text-primary">{asset.key}</span>
-        <span className="text-mono-sm text-text-disabled">{classLabel(asset.klass)}</span>
+        <span className="text-mono-sm text-text-muted">{classLabel(asset.klass)}</span>
         <span className="truncate text-mono-sm text-text-muted">{asset.label}</span>
         <button
           type="button"
@@ -172,7 +172,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
       <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3">
         {asset.cone ? (
           <>
-            <p className="text-mono-sm text-text-disabled">
+            <p className="text-mono-sm text-text-muted">
               {asset.cone.from} → {asset.cone.to} · {asset.cone.samples} bars
             </p>
             <section>
@@ -181,7 +181,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
             </section>
           </>
         ) : (
-          <p className="text-mono-sm text-text-disabled">Pas d'historique de volatilité.</p>
+          <p className="text-mono-sm text-text-muted">Pas d'historique de volatilité.</p>
         )}
 
         <section>
@@ -189,7 +189,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
             Bouge avec ({neighbors.length})
           </h3>
           {neighbors.length === 0 ? (
-            <p className="text-mono-sm text-text-disabled">Aucun voisin de co-mouvement.</p>
+            <p className="text-mono-sm text-text-muted">Aucun voisin de co-mouvement.</p>
           ) : (
             <ul className="flex flex-col">
               {neighbors.map((l) => {
@@ -204,7 +204,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
                       <span className="h-2 w-2 shrink-0" style={{ background: rhoColor(l.rho) }} />
                       <span className="text-label-sm text-text-primary">{other}</span>
                       {l.backbone && (
-                        <span className="text-mono-sm uppercase text-text-disabled">backbone</span>
+                        <span className="text-mono-sm uppercase text-text-muted">backbone</span>
                       )}
                       <span className="tnum ml-auto text-value-sm" style={{ color: rhoColor(l.rho) }}>
                         {formatRho(l.rho)}
@@ -222,7 +222,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
             Leading this asset ({asset.leadsIn.length})
           </h3>
           {asset.leadsIn.length === 0 ? (
-            <p className="text-mono-sm text-text-disabled">Aucune arête entrante.</p>
+            <p className="text-mono-sm text-text-muted">Aucune arête entrante.</p>
           ) : (
             <ul className="flex flex-col">
               {asset.leadsIn.map((l) => (
@@ -235,7 +235,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
                   >
                     <span className="h-2 w-2 shrink-0" style={{ background: rhoColor(l.corr) }} />
                     <span className="text-label-sm text-text-primary">{l.source}</span>
-                    <span className="text-mono-sm text-text-disabled">→ {l.lagMin}m</span>
+                    <span className="text-mono-sm text-text-muted">→ {l.lagMin}m</span>
                     <span className="tnum ml-auto text-value-sm" style={{ color: rhoColor(l.corr) }}>
                       {formatRho(l.corr)}
                     </span>
@@ -251,7 +251,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
             Led by this asset ({asset.leadsOut.length})
           </h3>
           {asset.leadsOut.length === 0 ? (
-            <p className="text-mono-sm text-text-disabled">Aucune arête sortante.</p>
+            <p className="text-mono-sm text-text-muted">Aucune arête sortante.</p>
           ) : (
             <ul className="flex flex-col">
               {asset.leadsOut.map((l) => (
@@ -264,7 +264,7 @@ export default function AssetDrawer({ asset, onClose, onOpen }: AssetDrawerProps
                   >
                     <span className="h-2 w-2 shrink-0" style={{ background: rhoColor(l.corr) }} />
                     <span className="text-label-sm text-text-primary">{l.target}</span>
-                    <span className="text-mono-sm text-text-disabled">→ {l.lagMin}m</span>
+                    <span className="text-mono-sm text-text-muted">→ {l.lagMin}m</span>
                     <span className="tnum ml-auto text-value-sm" style={{ color: rhoColor(l.corr) }}>
                       {formatRho(l.corr)}
                     </span>

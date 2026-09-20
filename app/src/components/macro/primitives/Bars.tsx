@@ -132,7 +132,7 @@ export function SplitColumns({
             </div>
             <div className="relative mt-3 min-h-0 flex-1 overflow-hidden rounded-lg border border-border">
               {i === 0 && (
-                <div className="pointer-events-none absolute inset-y-0 -left-[18px] flex flex-col justify-between py-0 text-[9px] leading-none text-text-disabled">
+                <div className="pointer-events-none absolute inset-y-0 -left-[18px] flex flex-col justify-between py-0 text-[9px] leading-none text-text-muted">
                   <span>100</span>
                   <span>50</span>
                   <span>0</span>

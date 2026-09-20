@@ -119,7 +119,7 @@ function PresetEditor({
         <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
           {NAV_SECTIONS.map(section => (
             <div key={section.title}>
-              <div className="mb-1 text-mono-sm uppercase tracking-[0.1em] text-text-disabled">
+              <div className="mb-1 text-mono-sm uppercase tracking-[0.1em] text-text-muted">
                 {section.title}
               </div>
               <div className="flex flex-col gap-0.5">
@@ -227,7 +227,7 @@ export default function Presets() {
                     <span className="block truncate text-body-strong text-text-primary">
                       {p.name}
                     </span>
-                    <span className="block truncate text-mono-sm text-text-disabled">
+                    <span className="block truncate text-mono-sm text-text-muted">
                       {p.hiddenPaths.length === 0
                         ? "All items visible"
                         : `${p.hiddenPaths.length} item${p.hiddenPaths.length > 1 ? "s" : ""} hidden`}

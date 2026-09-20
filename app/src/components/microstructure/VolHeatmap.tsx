@@ -126,14 +126,14 @@ function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
                       style={{ background: classColor(row.klass) }}
                     />
                     <span className="text-label-sm text-text-primary">{row.key}</span>
-                    <span className="text-mono-sm text-text-disabled">{classLabel(row.klass)}</span>
+                    <span className="text-mono-sm text-text-muted">{classLabel(row.klass)}</span>
                   </span>
                 </td>
                 {HORIZONS.map((h) => {
                   const cell = cellOf(row, h)
                   if (!cell) {
                     return (
-                      <td key={h} className="px-2 py-1.5 text-right text-text-disabled">
+                      <td key={h} className="px-2 py-1.5 text-right text-text-muted">
                         —
                       </td>
                     )
@@ -181,7 +181,7 @@ function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
               )
             })}
           </div>
-          <div className="mt-1.5 flex justify-between text-mono-sm text-text-disabled">
+          <div className="mt-1.5 flex justify-between text-mono-sm text-text-muted">
             <span>compressed</span>
             <span>
               {distribution.total} cells · {rows.length} assets

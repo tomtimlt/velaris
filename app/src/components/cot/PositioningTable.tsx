@@ -223,7 +223,7 @@ export default function PositioningTable({
           })}
         </tbody>
       </table>
-      <p className="px-2 py-1.5 text-[10px] leading-4 text-text-disabled">
+      <p className="px-2 py-1.5 text-[10px] leading-4 text-text-secondary">
         Long % of OI is speculative longs / (longs + shorts). 50 is flat. Net bias = (share − 50) /
         50.
       </p>

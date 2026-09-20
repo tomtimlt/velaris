@@ -124,7 +124,7 @@ export default function Microstructure() {
   )
 
   const networkMeta = network ? (
-    <span className="text-mono-sm text-text-disabled">
+    <span className="text-mono-sm text-text-muted">
       {network.bars} bars · {network.windowDays}d · {network.links.length} links ·{' '}
       {network.leads.length} leads
     </span>
@@ -151,10 +151,10 @@ export default function Microstructure() {
             <div className="ml-auto text-right">
               <div className="tnum text-mono-sm">
                 <span className="text-down">{vol.pctExtended}% stretched</span>
-                <span className="text-text-disabled"> · </span>
+                <span className="text-text-muted"> · </span>
                 <span style={{ color: '#66B2FF' }}>{vol.pctCompressed}% compressed</span>
               </div>
-              <div className="tnum text-mono-sm text-text-disabled">
+              <div className="tnum text-mono-sm text-text-muted">
                 {vol.cellCount} cells · {vol.assetCount} assets
               </div>
             </div>
@@ -179,7 +179,7 @@ export default function Microstructure() {
                 >
                   <span className="h-2 w-2" style={{ background: classColor(klass) }} />
                   {CLASS_LABEL[klass] ?? klass.toUpperCase()}
-                  <span className="tnum text-text-disabled">{n}</span>
+                  <span className="tnum text-text-muted">{n}</span>
                 </button>
               )
             })}
@@ -200,7 +200,7 @@ export default function Microstructure() {
             {networkQuery.isLoading && !network ? (
               <Skeleton className="h-4 w-2/3" />
             ) : tightest.length === 0 ? (
-              <p className="text-mono-sm text-text-disabled">—</p>
+              <p className="text-mono-sm text-text-muted">—</p>
             ) : (
               <ul className="flex flex-wrap gap-x-4 gap-y-0.5">
                 {tightest.map((l) => (
@@ -273,7 +273,7 @@ export default function Microstructure() {
               />
               {network && (
                 <span
-                  className="tnum ml-auto text-mono-sm text-text-disabled"
+                  className="tnum ml-auto text-mono-sm text-text-muted"
                   title="Network computed at"
                 >
                   net {formatUtc(network.updatedAt) ?? '—'} UTC

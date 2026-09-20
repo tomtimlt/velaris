@@ -163,7 +163,7 @@ function TreemapFrame({
           }}
         >
           <span className="truncate">{group.title}</span>
-          <span className="tnum ml-auto text-mono-sm text-text-disabled">
+          <span className="tnum ml-auto text-mono-sm text-text-muted">
             {groups.find(g => g.klass === group.klass)?.cells.length ?? 0}
           </span>
         </div>
