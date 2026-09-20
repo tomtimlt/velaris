@@ -747,17 +747,19 @@ tr:hover .impact-ecg {
 }
 
 .tv-ticker-host {
-  background: rgb(var(--bg-panel) / 0.72);
   color: rgb(var(--text-primary));
+  --tv-widget-background-color: transparent;
+  --tv-widget-border-color: transparent;
+  --tv-widget-attribution-border-color: transparent;
 }
 
-/* Compact cells are 48px. Scale them into a 40px host so the tape stays
-   thin while the sparkline remains optically centred. */
+/* Compact cells are 48px. Scale into the 40px host, then lift so the
+   glyphs (which sit low in the widget) have equal space top and bottom. */
 .tv-ticker-host tv-ticker-tape {
   display: block;
   width: 125%;
   height: 48px;
   margin-inline: -12.5%;
-  transform: scale(0.8);
+  transform: translateY(-10px) scale(0.8);
   transform-origin: center center;
 }

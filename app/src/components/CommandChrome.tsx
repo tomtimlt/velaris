@@ -343,7 +343,7 @@ export default function CommandChrome() {
     <header
       onMouseLeave={scheduleClose}
       onMouseEnter={cancelClose}
-      className="relative z-30 rounded-none border-b border-border ui-glass-soft"
+      className="relative z-30 rounded-none bg-transparent"
     >
       <LayoutGroup>
         <div className="flex h-[4.25rem] items-center gap-2 px-2 sm:gap-3 sm:px-3">

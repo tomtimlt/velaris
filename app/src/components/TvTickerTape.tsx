@@ -28,7 +28,7 @@ export default function TvTickerTape({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "tv-widget-host tv-ticker-host flex h-[40px] shrink-0 items-center overflow-hidden border-b border-border",
+        "tv-widget-host tv-ticker-host flex h-[40px] shrink-0 items-center overflow-hidden bg-transparent",
         className,
       )}
     >
