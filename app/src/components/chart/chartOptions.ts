@@ -31,6 +31,18 @@ export function isLineType(t: ChartState["chartType"]): boolean {
   return t === "line" || t === "area" || t === "baseline" || t === "column";
 }
 
+/**
+ * Synthetic OHLC (O=H=L=C, `bars.candles === false`) renders as flat, zero-height
+ * candles and fakes a range that never traded. Fall back to a line so the chart
+ * shows the close honestly. Line-family types already draw from the close.
+ */
+export function effectiveType(
+  t: ChartState["chartType"],
+  bars: Bars | null
+): ChartState["chartType"] {
+  return bars && !bars.candles && !isLineType(t) ? "line" : t;
+}
+
 export function toSeriesArrays(view: Bars) {
   const ts = view.dates.map(barTimestamp);
   const ohlc = ts.map(
@@ -125,12 +137,13 @@ export function priceSeriesOptions(
   hover: (index: number | null) => void
 ): Record<string, unknown> {
   const { ohlc, line } = toSeriesArrays(view);
+  const et = effectiveType(state.chartType, view);
   const options: Record<string, unknown> = {
     id: "price",
-    type: state.chartType === "hlc" ? "ohlc" : state.chartType,
+    type: et === "hlc" ? "ohlc" : et,
     name: state.label,
     yAxis: PRICE_AXIS_ID,
-    data: isLineType(state.chartType) ? line : ohlc,
+    data: isLineType(et) ? line : ohlc,
     colorIndex: 0,
     lastPrice: {
       enabled: true,
@@ -150,7 +163,7 @@ export function priceSeriesOptions(
       },
     },
   };
-  if (state.chartType === "area") options.fillOpacity = 0.16;
+  if (et === "area") options.fillOpacity = 0.16;
   return options;
 }
 

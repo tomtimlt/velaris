@@ -8,6 +8,7 @@ import Select from '@/components/macro/primitives/Select'
 import SegmentedControl from '@/components/macro/primitives/SegmentedControl'
 import SearchInput from '@/components/macro/primitives/SearchInput'
 import StatCard from '@/components/macro/primitives/StatCard'
+import Tag from '@/components/macro/primitives/Tag'
 import EmptyState from '@/components/macro/primitives/EmptyState'
 import LineChart from '@/components/macro/chart/LineChart'
 import BarChart from '@/components/macro/chart/BarChart'
@@ -210,6 +211,18 @@ export default function MacroData() {
           title={series.data?.label ?? 'Indicator'}
           meta={
             <span className="flex items-center gap-2">
+              {series.data?.source && (
+                <Tag
+                  tone={series.data.source === 'FRED' ? 'neutral' : 'warn'}
+                  title={
+                    series.data.source === 'FRED'
+                      ? 'Served by FRED (St. Louis Fed).'
+                      : `FRED was unavailable — served by ${series.data.source} as a stand-in.`
+                  }
+                >
+                  {series.data.source}
+                </Tag>
+              )}
               <SegmentedControl<Mode>
                 options={[
                   { value: 'bars', label: 'BARS' },
@@ -223,13 +236,15 @@ export default function MacroData() {
           }
           updatedAt={series.data?.updatedAt}
           stale={series.data?.stale}
-          loading={!selected || series.isPending}
+          loading={series.isPending && !!selected}
           skeleton={<Skeleton className="h-full w-full" />}
           error={series.isError && !series.data}
           onRetry={() => series.refetch()}
           className="flex-1"
         >
-          {points.length === 0 ? (
+          {!selected ? (
+            <EmptyState message="Pick an indicator" />
+          ) : points.length === 0 ? (
             <EmptyState message="No observations for this indicator." />
           ) : mode === 'line' ? (
             <LineChart

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { formatSigned } from "@/components/macro/utils";
 import { compactNumber } from "@/components/macro/chart/format";
 import type { Bars, ChartState, IndicatorInstance } from "../types";
+import { effectiveType } from "../chartOptions";
 import { indicatorByType } from "../indicatorCatalogue";
 
 type Props = {
@@ -55,7 +56,7 @@ export default function ChartLegend({
     <div className="pointer-events-none absolute left-2 top-2 z-10 flex flex-col items-start gap-0.5 font-mono text-[11px]">
       <div className="pointer-events-auto rounded-md bg-bg-panel/70 px-2 py-1.5 backdrop-blur-sm">
         <div className="mb-1 font-semibold text-text-primary">
-          {state.label} · {state.timeframe} · {state.chartType}
+          {state.label} · {state.timeframe} · {effectiveType(state.chartType, bars)}
         </div>
         <div className="flex gap-3">
           <span className="text-text-muted">O</span>

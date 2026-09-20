@@ -607,35 +607,51 @@ async function fetchTreasuryTenor(tag: string): Promise<SeriesPoint[]> {
   );
 }
 
-function alternativesFor(seriesId: string): Array<() => Promise<SeriesPoint[]>> {
-  const attempts: Array<() => Promise<SeriesPoint[]>> = [];
+/** One provider attempt, tagged with the name that served it on success. */
+type SeriesAttempt = { source: string; run: () => Promise<SeriesPoint[]> };
+
+function alternativesFor(seriesId: string): SeriesAttempt[] {
+  const attempts: SeriesAttempt[] = [];
   const dbnomics = DBNOMICS_BY_FRED[seriesId];
-  if (dbnomics) attempts.push(() => fetchDbnomics(dbnomics));
+  if (dbnomics) attempts.push({ source: "DBnomics", run: () => fetchDbnomics(dbnomics) });
   const flat = BLS_FLAT_BY_FRED[seriesId];
-  if (flat) attempts.push(() => fetchBlsFlatSeries(flat.url, flat.seriesId));
+  if (flat) attempts.push({ source: "BLS", run: () => fetchBlsFlatSeries(flat.url, flat.seriesId) });
   for (const eurostat of EUROSTAT_BY_FRED[seriesId] ?? []) {
-    attempts.push(() => fetchEurostat(eurostat));
+    attempts.push({ source: "Eurostat", run: () => fetchEurostat(eurostat) });
   }
   const ons = ONS_BY_FRED[seriesId];
-  if (ons) attempts.push(() => fetchOns(ons));
+  if (ons) attempts.push({ source: "ONS", run: () => fetchOns(ons) });
   for (const ecb of ECB_BY_FRED[seriesId] ?? []) {
-    attempts.push(() => fetchEcbCsv(ecb));
+    attempts.push({ source: "ECB", run: () => fetchEcbCsv(ecb) });
   }
   const yahoo = YAHOO_BY_FRED[seriesId];
-  if (yahoo) attempts.push(() => fetchYahooYield(yahoo));
+  if (yahoo) attempts.push({ source: "Yahoo", run: () => fetchYahooYield(yahoo) });
   const treasury = TREASURY_BY_FRED[seriesId];
-  if (treasury) attempts.push(() => fetchTreasuryTenor(treasury));
-  if (seriesId === "FEDFUNDS") attempts.push(() => fetchNyFedEffr());
+  if (treasury) attempts.push({ source: "Treasury", run: () => fetchTreasuryTenor(treasury) });
+  if (seriesId === "FEDFUNDS") attempts.push({ source: "NY Fed", run: () => fetchNyFedEffr() });
   const bls = BLS_BY_FRED[seriesId];
-  if (bls) attempts.push(() => fetchBlsSeries(bls));
+  if (bls) attempts.push({ source: "BLS", run: () => fetchBlsSeries(bls) });
   const wb = WB_BY_FRED[seriesId];
-  if (wb) attempts.push(() => fetchWorldBankSeries(wb.country, wb.indicator));
+  if (wb) attempts.push({ source: "World Bank", run: () => fetchWorldBankSeries(wb.country, wb.indicator) });
   return attempts;
 }
 
 /** True when a non-FRED stand-in is wired for this series. */
 export function hasMacroFallback(seriesId: string): boolean {
   return alternativesFor(seriesId).length > 0;
+}
+
+/**
+ * Provider that actually served each series' last successful fetch. Unlike
+ * `hasMacroFallback` (which only says a stand-in *exists*), this records who
+ * *responded* — on Vercel the stand-ins run before FRED, so most series no
+ * longer come from FRED at all.
+ */
+const lastSource = new Map<string, string>();
+
+/** The provider that served this series last, or null if never fetched. */
+export function fredSource(seriesId: string): string | null {
+  return lastSource.get(seriesId) ?? null;
 }
 
 async function fetchFredCsv(seriesId: string, timeoutMs: number): Promise<SeriesPoint[]> {
@@ -656,14 +672,18 @@ export async function fetchFredSeries(seriesId: string): Promise<SeriesPoint[]> 
   const alts = alternativesFor(seriesId);
   const onVercel = hostedOnVercel();
   const fredTimeout = onVercel ? 2500 : alts.length > 0 ? 8000 : 15000;
-  const attempts = onVercel
-    ? [...alts, () => fetchFredCsv(seriesId, fredTimeout)]
-    : [() => fetchFredCsv(seriesId, fredTimeout), ...alts];
+  const fred: SeriesAttempt = {
+    source: "FRED",
+    run: () => fetchFredCsv(seriesId, fredTimeout),
+  };
+  const attempts = onVercel ? [...alts, fred] : [fred, ...alts];
 
   let lastErr: unknown;
-  for (const run of attempts) {
+  for (const attempt of attempts) {
     try {
-      return await run();
+      const points = await attempt.run();
+      lastSource.set(seriesId, attempt.source);
+      return points;
     } catch (err) {
       lastErr = err;
     }

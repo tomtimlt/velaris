@@ -22,6 +22,12 @@ const RangeInput = z.object({
   range: z.enum(["24H", "7D", "30D", "90D", "1Y"]).default("24H"),
 });
 
+/**
+ * ponytail: no `source`/provenance field, so a fallback (ECB/LBMA/FRED) series is
+ * indistinguishable from a primary Yahoo one on every multi-asset page that
+ * consumes this. Exit path: carry `source` from the underlying `AssetOhlc`
+ * (api/lib/history.ts) so the UI can flag non-primary series.
+ */
 export type AssetSeries = {
   key: string;
   label: string;
