@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  /* Velaris palette — black surfaces, #2596be brand accent. */
+  /* Velaris palette — black surfaces, #109757 brand accent. */
   :root {
     --bg-app: 255 255 255;
     --bg-panel: 255 255 255;
@@ -15,10 +15,10 @@
     --text-secondary: 106 108 116;
     --text-muted: 148 150 157;
     --text-disabled: 199 200 205;
-    --accent: 37 150 190;
-    --accent-hover: 30 122 155;
-    --accent-solid: 37 150 190;
-    --accent-solid-hover: 30 122 155;
+    --accent: 16 151 87;
+    --accent-hover: 13 125 72;
+    --accent-solid: 16 151 87;
+    --accent-solid-hover: 13 125 72;
     --up: 90 145 27;
     --down: 214 40 57;
     --warn: 180 130 10;
@@ -63,10 +63,10 @@
     --text-secondary: 158 160 168;
     --text-muted: 116 118 126;
     --text-disabled: 74 76 84;
-    --accent: 37 150 190;
-    --accent-hover: 46 176 214;
-    --accent-solid: 37 150 190;
-    --accent-solid-hover: 46 176 214;
+    --accent: 16 151 87;
+    --accent-hover: 22 175 102;
+    --accent-solid: 16 151 87;
+    --accent-solid-hover: 22 175 102;
     --up: 185 255 102;
     --down: 255 77 94;
     --warn: 255 197 61;

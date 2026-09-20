@@ -84,7 +84,7 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
                 if (error) setError("");
               }}
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              className="h-10 w-full rounded-md border-[0.5px] px-3 font-mono text-[14px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-40 focus:shadow-[0_0_0_3px_rgba(37,150,190,0.35)]"
+              className="h-10 w-full rounded-md border-[0.5px] px-3 font-mono text-[14px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-40 focus:shadow-[0_0_0_3px_rgba(16,151,87,0.35)]"
               style={{
                 background: c.black,
                 borderColor: c.white,

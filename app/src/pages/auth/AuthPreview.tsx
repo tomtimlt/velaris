@@ -168,7 +168,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
               Password
             </label>
             <div
-              className="flex h-10 items-center gap-2 rounded-md border-[0.5px] px-3 shadow-[0_2px_6px_rgba(0,0,0,0.5)] focus-within:shadow-[0_0_0_3px_rgba(37,150,190,0.35)]"
+              className="flex h-10 items-center gap-2 rounded-md border-[0.5px] px-3 shadow-[0_2px_6px_rgba(0,0,0,0.5)] focus-within:shadow-[0_0_0_3px_rgba(16,151,87,0.35)]"
               style={{ background: fieldBg, borderColor: fieldBorder }}
             >
               <input
@@ -362,7 +362,7 @@ function Field({
         placeholder={placeholder}
         autoComplete={autoComplete}
         onChange={e => onChange(e.target.value)}
-        className="h-10 w-full rounded-md border-[0.5px] px-3 text-[16px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-60 focus:shadow-[0_0_0_3px_rgba(37,150,190,0.35)]"
+        className="h-10 w-full rounded-md border-[0.5px] px-3 text-[16px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-60 focus:shadow-[0_0_0_3px_rgba(16,151,87,0.35)]"
         style={{ background: bg, borderColor: border, color: fg }}
       />
     </label>
