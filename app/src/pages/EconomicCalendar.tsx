@@ -100,6 +100,7 @@ function ImpactMark({ impact }: { impact: Impact }) {
     if (!path || !hot || impact === 'Holiday') return
     const len = path.getTotalLength()
     path.style.strokeDasharray = `${len}`
+    path.style.strokeDashoffset = `${len}`
     const anim = path.animate(
       [
         { strokeDashoffset: String(len) },
