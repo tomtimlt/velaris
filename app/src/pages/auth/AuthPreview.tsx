@@ -1,10 +1,9 @@
 import { type FormEvent, type HTMLInputTypeAttribute, useState } from "react";
 import { Link } from "react-router";
 import { Moon } from "lucide-react";
-import BrandMark from "@/components/BrandMark";
+import { BrandFull } from "@/components/BrandMark";
 import AuthHero from "./AuthHero";
 import { positivus as c } from "./palette";
-import { BRAND } from "@/lib/brand";
 
 type Mode = "signin" | "signup";
 
@@ -19,7 +18,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const bg = dark ? c.dark : c.grey;
+  const bg = dark ? c.black : c.grey;
   const fg = dark ? c.white : c.dark;
   const muted = dark ? "rgba(255,255,255,0.6)" : "rgba(25,26,35,0.55)";
   const fieldBg = dark ? c.black : c.white;
@@ -78,12 +77,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
           onSubmit={onSubmit}
           className="flex w-full max-w-[495px] flex-col gap-[22px]"
         >
-          <div className="flex items-center gap-2.5 lg:hidden">
-            <BrandMark className="h-9 w-9 shrink-0 object-contain" />
-            <span className="text-[13px] font-bold uppercase tracking-[0.16em]">
-              {BRAND}
-            </span>
-          </div>
+          <BrandFull className="h-32 w-auto max-w-[240px] self-start object-contain object-left sm:h-40 sm:max-w-[300px]" />
 
           <div className="flex gap-4">
             <SocialButton

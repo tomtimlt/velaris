@@ -2,10 +2,9 @@ import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { keepPreviousData } from "@tanstack/react-query";
 import { Check, Copy, Plus } from "lucide-react";
 import { trpc } from "@/providers/trpc";
-import BrandMark from "@/components/BrandMark";
+import BrandMark, { BRAND_NAME } from "@/components/BrandMark";
 import { cn } from "@/lib/utils";
 import { clearAdminKey, readAdminKey, writeAdminKey } from "@/lib/admin";
-import { BRAND } from "@/lib/brand";
 
 function formatWhen(iso: string | null): string {
   if (!iso) return "—";
@@ -123,9 +122,11 @@ export default function AdminPage() {
             <BrandMark className="h-8 w-8 shrink-0 object-contain" />
             <div>
               <p className="text-[13px] font-bold uppercase tracking-[0.14em] text-text-primary">
-                {BRAND}
+                {BRAND_NAME}
               </p>
-              <p className="text-mono-sm text-text-secondary">Admin · UUID invites</p>
+              <p className="text-mono-sm text-text-secondary">
+                Admin · UUID invites
+              </p>
             </div>
           </div>
           <label className="flex flex-col gap-1.5">
@@ -165,11 +166,11 @@ export default function AdminPage() {
           <BrandMark className="h-8 w-8 shrink-0 object-contain" />
           <div>
             <h1 className="text-[13px] font-bold uppercase tracking-[0.14em]">
-              {BRAND}
+              {BRAND_NAME}
             </h1>
             <p className="text-mono-sm text-text-secondary">
-              {rows.length} user{rows.length === 1 ? "" : "s"} · {connected}{" "}
-              connected
+              Admin · {rows.length} user{rows.length === 1 ? "" : "s"} ·{" "}
+              {connected} connected
             </p>
           </div>
         </div>

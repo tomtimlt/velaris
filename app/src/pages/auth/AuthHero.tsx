@@ -1,5 +1,4 @@
-import BrandMark from "@/components/BrandMark";
-import { BRAND } from "@/lib/brand";
+import { BrandWordmark } from "@/components/BrandMark";
 import { positivus as c } from "./palette";
 
 export const AUTH_TAGS = [
@@ -30,12 +29,7 @@ export default function AuthHero() {
           }}
         />
         <div className="relative z-10 flex flex-col gap-5">
-          <div className="flex items-center gap-2.5">
-            <BrandMark className="h-10 w-10 shrink-0 object-contain" />
-            <span className="text-[13px] font-bold uppercase tracking-[0.18em] text-white">
-              {BRAND}
-            </span>
-          </div>
+          <BrandWordmark className="h-8 w-auto max-w-[220px] object-contain object-left brightness-0 invert xl:h-10 xl:max-w-[280px]" />
           <h1 className="max-w-[16ch] font-sans text-[40px] font-extrabold leading-[1] tracking-[-0.03em] text-white xl:text-[72px] xl:leading-[80px]">
             Navigate the Markets with Confidence
           </h1>

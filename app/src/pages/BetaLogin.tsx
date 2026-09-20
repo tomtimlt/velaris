@@ -1,10 +1,9 @@
 import { type FormEvent, useState } from "react";
 import { trpc } from "@/providers/trpc";
-import BrandMark from "@/components/BrandMark";
+import { BrandFull } from "@/components/BrandMark";
 import { writeBetaSession } from "@/lib/beta";
 import AuthHero from "@/pages/auth/AuthHero";
 import { positivus as c } from "@/pages/auth/palette";
-import { BRAND } from "@/lib/brand";
 
 export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
   const [uuid, setUuid] = useState("");
@@ -41,18 +40,13 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
 
       <section
         className="relative flex w-full shrink-0 flex-col items-center justify-center px-6 py-10 sm:px-10 lg:w-[575px]"
-        style={{ background: c.dark, color: c.white }}
+        style={{ background: c.black, color: c.white }}
       >
         <form
           onSubmit={submit}
           className="flex w-full max-w-[495px] flex-col gap-[22px]"
         >
-          <div className="flex items-center gap-2.5">
-            <BrandMark className="h-9 w-9 shrink-0 object-contain" />
-            <span className="text-[13px] font-bold uppercase tracking-[0.16em]">
-              {BRAND}
-            </span>
-          </div>
+          <BrandFull className="h-32 w-auto max-w-[240px] self-start object-contain object-left sm:h-40 sm:max-w-[300px]" />
 
           <div className="flex flex-col gap-2">
             <p
