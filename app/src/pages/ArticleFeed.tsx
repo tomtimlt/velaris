@@ -131,7 +131,6 @@ export default function ArticleFeed() {
             </div>
           }
           bodyClassName="p-0"
-          bare
           meta={
             <span className="flex items-center gap-2">
               <SegmentedControl<Horizon> options={HORIZONS} value={horizon} onChange={setHorizon} />

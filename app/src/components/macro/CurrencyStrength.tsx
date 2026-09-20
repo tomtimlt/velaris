@@ -100,7 +100,6 @@ export default function CurrencyStrength({ className }: { className?: string }) 
       onRetry={() => query.refetch()}
       className={className}
       bodyClassName="flex-col lg:flex-row"
-      bare
     >
       <LineChart
         series={chartSeries}

@@ -138,7 +138,7 @@ export default function Microstructure() {
       ) : vol ? (
         <motion.div {...entrance(0)} className="grid shrink-0 grid-cols-12 gap-3">
           {/* Regime */}
-          <div className="col-span-12 flex items-center gap-4 px-4 py-2.5 lg:col-span-3">
+          <div className="ui-card col-span-12 flex items-center gap-4 px-4 py-2.5 lg:col-span-3">
             <div>
               <div className="text-section-label text-text-secondary">Regime</div>
               <div
@@ -161,7 +161,7 @@ export default function Microstructure() {
           </div>
 
           {/* Class filter chips */}
-          <div className="col-span-12 flex flex-wrap items-center gap-1.5 px-4 py-2.5 lg:col-span-4">
+          <div className="ui-card col-span-12 flex flex-wrap items-center gap-1.5 px-4 py-2.5 lg:col-span-4">
             {classChips.map(({ klass, n }) => {
               const active = classFilter === klass
               return (
@@ -195,7 +195,7 @@ export default function Microstructure() {
           </div>
 
           {/* Tightest links */}
-          <div className="col-span-12 px-4 py-2 lg:col-span-5">
+          <div className="ui-card col-span-12 px-4 py-2 lg:col-span-5">
             <div className="text-section-label mb-1 text-text-secondary">Tightest links</div>
             {networkQuery.isLoading && !network ? (
               <Skeleton className="h-4 w-2/3" />
@@ -246,7 +246,6 @@ export default function Microstructure() {
             }
             error={volQuery.isError && !vol}
             onRetry={() => volQuery.refetch()}
-            bare
           >
             <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
               <span className="text-section-label text-text-secondary">Bars</span>
@@ -301,7 +300,6 @@ export default function Microstructure() {
             skeleton={<Skeleton className="h-full min-h-[400px] w-full" />}
             error={networkQuery.isError && !network}
             onRetry={() => networkQuery.refetch()}
-            bare
           >
             {network && (
               <>

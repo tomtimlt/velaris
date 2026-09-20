@@ -107,7 +107,6 @@ export default function MacroData() {
           skeleton={<CardsSkeleton />}
           error={overview.isError && !overview.data}
           onRetry={() => overview.refetch()}
-          bare
         >
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {(overview.data?.cards ?? []).map((c) => (
@@ -145,7 +144,7 @@ export default function MacroData() {
 
       {/* Library */}
       <GridCell index={1} span="col-span-12 lg:col-span-3" minH="min-h-[360px]">
-        <Panel title="Library" className="flex-1" bodyClassName="gap-2" bare>
+        <Panel title="Library" className="flex-1" bodyClassName="gap-2">
           <SearchInput value={search} onChange={setSearch} placeholder="Search indicators" />
           <div className="min-h-0 flex-1 overflow-y-auto">
             <button
@@ -229,7 +228,6 @@ export default function MacroData() {
           error={series.isError && !series.data}
           onRetry={() => series.refetch()}
           className="flex-1"
-          bare
         >
           {points.length === 0 ? (
             <EmptyState message="No observations for this indicator." />

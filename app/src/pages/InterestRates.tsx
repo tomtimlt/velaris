@@ -202,7 +202,6 @@ export default function InterestRates() {
           skeleton={<RatesSkeleton />}
           className="flex-1"
           bodyClassName="p-0"
-          bare
         >
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatCell label="Base case" value={next?.baseCase ?? '—'} />
@@ -235,7 +234,7 @@ export default function InterestRates() {
 
       {/* Yield curve */}
       <GridCell index={1} span="col-span-12 lg:col-span-7">
-        <Panel title="Yield Curve" {...panelState} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
+        <Panel title="Yield Curve" {...panelState} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
           <LineChart
             series={[
               {
@@ -258,7 +257,7 @@ export default function InterestRates() {
 
       {/* Future meetings */}
       <GridCell index={2} span="col-span-12 lg:col-span-7">
-        <Panel title="Future Meetings" {...panelState} skeleton={<RatesSkeleton />} className="flex-1" bodyClassName="p-0" bare>
+        <Panel title="Future Meetings" {...panelState} skeleton={<RatesSkeleton />} className="flex-1" bodyClassName="p-0">
           <DataTable columns={columns} rows={meetings} rowKey={(m) => m.date} />
         </Panel>
       </GridCell>
@@ -270,7 +269,6 @@ export default function InterestRates() {
           {...panelState}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
-          bare
         >
           {(() => {
             const today = data?.pathToday ?? []

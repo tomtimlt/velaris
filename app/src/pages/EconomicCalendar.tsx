@@ -497,7 +497,6 @@ export default function EconomicCalendar() {
           onRetry={() => query.refetch()}
           className="h-full min-h-0 flex-1"
           bodyClassName="p-0"
-          bare
         >
           {next && (
             <div className="flex h-8 shrink-0 items-center gap-2 overflow-hidden border-b border-border px-4">

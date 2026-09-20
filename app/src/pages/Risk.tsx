@@ -158,7 +158,6 @@ export default function Risk() {
           error={lotsQuery.isError && !sized}
           onRetry={() => lotsQuery.refetch()}
           className="flex-1"
-          bare
         >
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-end gap-3">
@@ -254,7 +253,6 @@ export default function Risk() {
           skeleton={<Skeleton className="h-24 w-full" />}
           className="flex-1"
           bodyClassName="p-0"
-          bare
         >
           {v ? (
             <div className="grid grid-cols-2 gap-3 px-3 py-2 sm:grid-cols-4 lg:grid-cols-9">
@@ -275,7 +273,7 @@ export default function Risk() {
       </GridCell>
 
       <GridCell index={2} span="col-span-12 lg:col-span-7" minH="min-h-[280px]">
-        <Panel title={`Weights · ${METHOD_LABEL[method]}`} {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
+        <Panel title={`Weights · ${METHOD_LABEL[method]}`} {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
           {weightBars.length ? (
             <BarChart
               data={weightBars}
@@ -299,7 +297,6 @@ export default function Risk() {
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
           bodyClassName="p-0"
-          bare
         >
           <DataTable
             columns={stressCols}

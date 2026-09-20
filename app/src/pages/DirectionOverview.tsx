@@ -114,7 +114,6 @@ function DirectionList({
       meta={<Select options={SORTS} value={sort} onChange={onSort} width={132} ghost />}
       skeleton={<ListSkeleton />}
       className="flex-1"
-      bare
       {...panel}
     >
       <SearchInput

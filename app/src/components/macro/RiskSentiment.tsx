@@ -97,7 +97,6 @@ export default function RiskSentiment({ className }: { className?: string }) {
       error={query.isError && !query.data}
       onRetry={() => query.refetch()}
       className={className}
-      bare
     >
       {/* Score readout */}
       <div className="flex flex-col items-center">

@@ -149,7 +149,6 @@ export default function DailyRecap() {
             </div>
           }
           meta={<Select options={SESSIONS} value={session} onChange={setSession} width={140} ghost />}
-          bare
         >
           <SearchInput
             value={search}

@@ -297,7 +297,6 @@ export default function AssetHeatmap({
       error={error}
       onRetry={() => queries.forEach(q => q.refetch())}
       className={className}
-      bare
     >
       <div
         className="flex min-h-0 flex-1 flex-col gap-2"
