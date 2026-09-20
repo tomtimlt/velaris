@@ -22,7 +22,7 @@ const MIN = 60_000;
 const StrengthRange = z.enum(["24H", "7D", "30D", "1Y"]);
 type StrengthRangeT = z.infer<typeof StrengthRange>;
 
-const StrengthInput = z.object({ range: StrengthRange.default("7D") });
+const StrengthInput = z.object({ range: StrengthRange.default("24H") });
 
 export type StrengthSeries = {
   currency: G10Currency;

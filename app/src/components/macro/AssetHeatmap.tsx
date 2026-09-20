@@ -170,7 +170,7 @@ function TreemapFrame({
 export default function AssetHeatmap({ className }: { className?: string }) {
   const navigate = useNavigate();
   const [storedRange, setRange] = useLocalState<string>(
-    "macro:heatmap:range",
+    "macro:heatmap:range:v2",
     "24H"
   );
   const range: Range = RANGES.includes(storedRange as Range)

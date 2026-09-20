@@ -53,7 +53,7 @@ export default function VolatilityPanel({
   className,
 }: VolatilityPanelProps) {
   // Keyed by class so each panel keeps its own range and selection.
-  const [range, setRange] = useLocalState<Range>(`macro:assets:${klass}:window`, defaultRange)
+  const [range, setRange] = useLocalState<Range>(`macro:assets:${klass}:range:v2`, defaultRange)
   const [selected, setSelected] = useLocalState<string[] | null>(
     `macro:assets:${klass}:selected`,
     null,

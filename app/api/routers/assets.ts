@@ -19,7 +19,7 @@ const MIN = 60_000;
 
 const RangeInput = z.object({
   klass: z.enum(["forex", "equities", "commodities", "crypto", "companies"]),
-  range: z.enum(["24H", "7D", "30D", "90D", "1Y"]).default("30D"),
+  range: z.enum(["24H", "7D", "30D", "90D", "1Y"]).default("24H"),
 });
 
 export type AssetSeries = {
