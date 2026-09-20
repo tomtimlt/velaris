@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Moon } from "lucide-react";
 import { BrandFull } from "@/components/BrandMark";
 import AuthHero from "./AuthHero";
-import { ACCENT_GLOW, brand as c } from "./palette";
+import { accentButtonStyle, brand as c } from "./palette";
 
 type Mode = "signin" | "signup";
 
@@ -236,11 +236,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
           <button
             type="submit"
             className="relative h-10 w-full rounded font-medium text-[14px] leading-[18px]"
-            style={{
-              background: c.accent,
-              color: c.white,
-              boxShadow: `0 0 24px ${ACCENT_GLOW}`,
-            }}
+            style={accentButtonStyle(dark)}
           >
             {isSignUp ? "Create Account" : "Sign in"}
           </button>

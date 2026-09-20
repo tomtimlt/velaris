@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { BRAND_GREEN } from "@/lib/brandColors";
 import Sparkline from "@/components/macro/chart/Sparkline";
 import {
   IMPORTANCE_COLOR,
@@ -168,7 +169,7 @@ export default function SidePanel({
                           label: h.date,
                           value: h.value,
                         }))}
-                        color="#B9FF66"
+                        color={BRAND_GREEN}
                         variant="step"
                         className="h-16"
                         format={v => `${Math.round(v)}%`}

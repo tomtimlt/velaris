@@ -16,14 +16,15 @@
     --text-muted: 148 150 157;
     --text-disabled: 199 200 205;
     --accent: 16 151 87;
-    --accent-hover: 13 125 72;
+    --accent-hover: 12 122 70;
     --accent-solid: 16 151 87;
-    --accent-solid-hover: 13 125 72;
-    --up: 90 145 27;
+    --accent-solid-hover: 12 122 70;
+    --accent-neon: 20 224 138;
+    --up: 16 151 87;
     --down: 214 40 57;
     --warn: 180 130 10;
-    --ccy-usd: 90 145 27;
-    --ccy-eur: 90 145 27;
+    --ccy-usd: 16 151 87;
+    --ccy-eur: 16 151 87;
     --ccy-chf: 100 110 128;
     --ccy-cad: 194 100 20;
     --ccy-jpy: 190 60 130;
@@ -35,19 +36,19 @@
     --chart-axis-text: #6A6C74;
     --chart-marker: #191A21;
     --chart-neutral: #8A8C94;
-    --chart-up: #5A911B;
+    --chart-up: #109757;
     --chart-down: #D62839;
     --chart-warn: #B4820A;
-    --chart-accent: #5A911B;
-    --chart-isolate: #4A7A12;
+    --chart-accent: #109757;
+    --chart-isolate: #0C7A46;
     --chart-plot-bg: #FFFFFF;
-    --series-1: #5A911B;
-    --series-2: #7CB518;
+    --series-1: #109757;
+    --series-2: #14B56A;
     --series-3: #B4820A;
     --series-4: #D62839;
     --series-5: #1482A0;
     --series-6: #C26414;
-    --series-7: #4A7A12;
+    --series-7: #0C7A46;
     --series-8: #6A6C74;
     --radius: 8px;
   }
@@ -64,14 +65,15 @@
     --text-muted: 116 118 126;
     --text-disabled: 74 76 84;
     --accent: 16 151 87;
-    --accent-hover: 22 175 102;
-    --accent-solid: 16 151 87;
-    --accent-solid-hover: 22 175 102;
-    --up: 185 255 102;
+    --accent-hover: 20 224 138;
+    --accent-solid: 20 224 138;
+    --accent-solid-hover: 60 255 164;
+    --accent-neon: 20 224 138;
+    --up: 16 151 87;
     --down: 255 77 94;
     --warn: 255 197 61;
-    --ccy-usd: 185 255 102;
-    --ccy-eur: 185 255 102;
+    --ccy-usd: 16 151 87;
+    --ccy-eur: 16 151 87;
     --ccy-chf: 148 163 184;
     --ccy-cad: 251 146 60;
     --ccy-jpy: 244 114 182;
@@ -83,19 +85,19 @@
     --chart-axis-text: #9A9CA6;
     --chart-marker: #F3F3F3;
     --chart-neutral: #8A8C96;
-    --chart-up: #B9FF66;
+    --chart-up: #109757;
     --chart-down: #FF4D5E;
     --chart-warn: #FFC53D;
-    --chart-accent: #B9FF66;
-    --chart-isolate: #D4FF9E;
+    --chart-accent: #109757;
+    --chart-isolate: #14E08A;
     --chart-plot-bg: #0F1014;
-    --series-1: #B9FF66;
-    --series-2: #8FD13F;
+    --series-1: #109757;
+    --series-2: #14E08A;
     --series-3: #FFC53D;
     --series-4: #FF4D5E;
     --series-5: #67E8F9;
     --series-6: #FB923C;
-    --series-7: #D4FF9E;
+    --series-7: #5EE6A8;
     --series-8: #94A3B8;
   }
 
@@ -196,9 +198,9 @@
       );
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.1),
-      0 0 0 1px rgb(var(--accent) / 0.08),
+      0 0 0 1px rgb(var(--accent) / 0.12),
       0 18px 50px rgb(0 0 0 / 0.55),
-      0 0 72px rgb(var(--accent) / 0.07);
+      0 0 80px rgb(var(--accent-neon) / 0.12);
   }
 }
 
@@ -238,17 +240,36 @@ tr:hover .impact-ecg {
   filter: drop-shadow(0 0 4px currentColor);
 }
 
-/* Filled accent buttons, tiles, active segments — brand halo (night only). */
+/* Filled accent buttons, tiles, active segments — neon halo. */
+[class~="bg-accent-solid"],
+[class~="bg-accent"][class~="text-white"],
+.ui-segment-active {
+  box-shadow:
+    0 0 14px rgb(var(--accent) / 0.32),
+    inset 0 1px 0 rgb(255 255 255 / 0.22);
+}
+
 .dark [class~="bg-accent-solid"],
+.dark [class~="bg-accent"][class~="text-white"],
 .dark .ui-segment-active {
   box-shadow:
-    0 0 14px rgb(var(--accent-solid) / 0.55),
-    inset 0 1px 0 rgb(255 255 255 / 0.2);
+    0 0 10px rgb(var(--accent-neon) / 0.95),
+    0 0 26px rgb(var(--accent-solid) / 0.72),
+    0 0 52px rgb(var(--accent) / 0.4),
+    inset 0 1px 0 rgb(255 255 255 / 0.38);
 }
 
 /* Accent / P&L text and icons bloom softly — flat by day, glows by night. */
-.dark .text-accent { text-shadow: 0 0 12px rgb(var(--accent) / 0.55); }
-.dark .text-up { text-shadow: 0 0 10px rgb(var(--up) / 0.45); }
+.dark .text-accent {
+  text-shadow:
+    0 0 8px rgb(var(--accent-neon) / 0.7),
+    0 0 16px rgb(var(--accent) / 0.45);
+}
+.dark .text-up {
+  text-shadow:
+    0 0 8px rgb(var(--accent-neon) / 0.75),
+    0 0 16px rgb(var(--up) / 0.5);
+}
 .dark .text-down { text-shadow: 0 0 10px rgb(var(--down) / 0.45); }
 .dark .text-warn { text-shadow: 0 0 10px rgb(var(--warn) / 0.45); }
 
@@ -266,10 +287,14 @@ tr:hover .impact-ecg {
 }
 
 /* Live dots keep their own colour halo (night only — flat by day). */
-.dark [class~="bg-up"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--up) / 0.9); }
+.dark [class~="bg-up"][class~="rounded-full"] {
+  box-shadow: 0 0 10px rgb(var(--accent-neon) / 0.95), 0 0 18px rgb(var(--up) / 0.7);
+}
 .dark [class~="bg-down"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--down) / 0.9); }
 .dark [class~="bg-warn"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--warn) / 0.9); }
-.dark [class~="bg-accent"][class~="rounded-full"] { box-shadow: 0 0 8px rgb(var(--accent) / 0.9); }
+.dark [class~="bg-accent"][class~="rounded-full"] {
+  box-shadow: 0 0 10px rgb(var(--accent-neon) / 0.95), 0 0 18px rgb(var(--accent) / 0.7);
+}
 
 /* Monitor + Macro World keep a dedicated retro console chrome — hard edges,
    monospace typeface. Colour tokens (accent, up/down, series…) inherit from
@@ -489,17 +514,17 @@ tr:hover .impact-ecg {
 .dark .hcx .highcharts-spline-series .highcharts-graph,
 .dark .hcx .highcharts-area-series .highcharts-graph,
 .dark .hcx .highcharts-navigator-series {
-  filter: drop-shadow(0 0 3px rgb(var(--accent) / 0.4));
+  filter: drop-shadow(0 0 4px rgb(var(--accent-neon) / 0.55));
 }
 
 .dark .hcx .highcharts-area-series .highcharts-area {
-  filter: drop-shadow(0 0 6px rgb(var(--accent) / 0.22));
+  filter: drop-shadow(0 0 8px rgb(var(--accent) / 0.3));
 }
 
 .dark .hcx .highcharts-markers .highcharts-point,
 .dark .hcx .highcharts-tooltip text,
 .dark .hcx .highcharts-crosshair-label text {
-  text-shadow: 0 0 6px rgb(var(--accent) / 0.4);
+  text-shadow: 0 0 8px rgb(var(--accent-neon) / 0.5);
 }
 
 .hcx .highcharts-area-series .highcharts-area {
@@ -699,7 +724,7 @@ tr:hover .impact-ecg {
 :focus-visible {
   outline: 2px solid rgb(var(--accent) / 0.75);
   outline-offset: 1px;
-  box-shadow: 0 0 14px rgb(var(--accent) / 0.35);
+  box-shadow: 0 0 16px rgb(var(--accent-neon) / 0.45);
 }
 
 ::-webkit-scrollbar-thumb {

@@ -70,7 +70,7 @@ export function groupScale(values: number[], floor: number): number {
 export function heatFill(changePct: number | null, scale: number): string {
   if (changePct == null || changePct === 0 || scale <= 0) return "transparent";
   const t = Math.min(1, Math.abs(changePct) / scale);
-  const alpha = (0.22 + t * 0.58).toFixed(3);
+  const alpha = (0.28 + t * 0.72).toFixed(3);
   return changePct > 0
     ? `rgb(var(--up) / ${alpha})`
     : `rgb(var(--down) / ${alpha})`;

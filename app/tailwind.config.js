@@ -48,7 +48,7 @@ module.exports = {
         critical: 'rgb(var(--down) / <alpha-value>)',
         high: '#FF8A1F',
         medium: '#C8A000',
-        low: '#3DBE6A',
+        low: '#109757',
         info: '#3B82F6',
         'ccy-usd': 'rgb(var(--ccy-usd) / <alpha-value>)',
         'ccy-eur': 'rgb(var(--ccy-eur) / <alpha-value>)',

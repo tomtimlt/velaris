@@ -9,6 +9,7 @@ import {
   type StyleSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { BRAND_GREEN, BRAND_GREEN_NEON } from "@/lib/brandColors";
 import { OBJECT_LAYER_IDS, type Projection } from "./shared";
 import {
   MAP_ATTRIBUTION,
@@ -96,9 +97,9 @@ function buildStyle(dark: boolean): StyleSpecification {
           "line-color": [
             "case",
             ["boolean", ["feature-state", "locked"], false],
-            "#D4FF9E",
+            BRAND_GREEN_NEON,
             ["boolean", ["feature-state", "hover"], false],
-            "#B9FF66",
+            BRAND_GREEN,
             pal.line,
           ],
           "line-width": [
@@ -218,9 +219,9 @@ export default function MapCanvas({
       map.setPaintProperty("countries-line", "line-color", [
         "case",
         ["boolean", ["feature-state", "locked"], false],
-        "#D4FF9E",
+        BRAND_GREEN_NEON,
         ["boolean", ["feature-state", "hover"], false],
-        "#B9FF66",
+        BRAND_GREEN,
         pal.line,
       ]);
       map.setPaintProperty(

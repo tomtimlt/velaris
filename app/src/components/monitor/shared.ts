@@ -1,4 +1,5 @@
 import type { inferRouterOutputs } from "@trpc/server";
+import { BRAND_GREEN } from "@/lib/brandColors";
 import type { AppRouter } from "../../../api/router";
 
 export type MonitorOutputs = inferRouterOutputs<AppRouter>["monitor"];
@@ -43,7 +44,7 @@ export const IMPORTANCE_CHIPS: {
   { id: "critical", letter: "C", color: "#FF3333" },
   { id: "high", letter: "H", color: "#FF8A1F" },
   { id: "medium", letter: "M", color: "#C8A000" },
-  { id: "low", letter: "L", color: "#3DBE6A" },
+  { id: "low", letter: "L", color: BRAND_GREEN },
   { id: "info", letter: "I", color: "#4A90D9" },
 ];
 
@@ -51,7 +52,7 @@ export const IMPORTANCE_COLOR: Record<Importance, string> = {
   critical: "#FF3333",
   high: "#FF8A1F",
   medium: "#C8A000",
-  low: "#3DBE6A",
+  low: BRAND_GREEN,
   info: "#4A90D9",
 };
 
@@ -67,7 +68,7 @@ export const RISK_COLOR: Record<string, string> = {
   CRITICAL: "#FF3333",
   HIGH: "#FF8A1F",
   MEDIUM: "#C8A000",
-  LOW: "#3DBE6A",
+  LOW: BRAND_GREEN,
 };
 
 export const QUAKE_COLOR: Record<string, string> = {
@@ -98,7 +99,7 @@ export const POP_COLORS = [
   "#151228",
   "#2C2359",
   "#4A3B94",
-  "#3DBE6A",
+  BRAND_GREEN,
   "#C48A12",
   "#C43020",
 ] as const;
@@ -149,7 +150,7 @@ export const OBJECT_LAYER_IDS = [
 ] as const;
 
 export const VERDICT_STYLE: Record<string, string> = {
-  solid: "bg-up text-black",
+  solid: "bg-up text-white",
   healthy: "bg-up-dim text-up",
   stable: "border border-border text-text-secondary",
   mixed: "border border-border text-text-muted",

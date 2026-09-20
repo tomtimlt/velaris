@@ -155,7 +155,7 @@ export default function DotGlobe({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, width, height);
 
-      // Sphere body, then a lime limb glow so the globe reads as an object
+      // Sphere body, then a brand-green limb glow so the globe reads as an object
       // sitting in front of the panel rather than a flat scatter of dots.
       ctx.fillStyle = "#0A0910";
       ctx.beginPath();
@@ -170,9 +170,9 @@ export default function DotGlobe({
         cy,
         radius * 1.22
       );
-      glow.addColorStop(0, "rgba(185,255,102,0)");
-      glow.addColorStop(0.45, "rgba(185,255,102,0.16)");
-      glow.addColorStop(1, "rgba(185,255,102,0)");
+      glow.addColorStop(0, "rgba(16,151,87,0)");
+      glow.addColorStop(0.45, "rgba(16,151,87,0.22)");
+      glow.addColorStop(1, "rgba(16,151,87,0)");
       ctx.fillStyle = glow;
       ctx.beginPath();
       ctx.arc(cx, cy, radius * 1.22, 0, Math.PI * 2);

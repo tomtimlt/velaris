@@ -3,7 +3,7 @@ import { trpc } from "@/providers/trpc";
 import { BrandFull } from "@/components/BrandMark";
 import { writeBetaSession } from "@/lib/beta";
 import AuthHero from "@/pages/auth/AuthHero";
-import { ACCENT_GLOW, brand as c } from "@/pages/auth/palette";
+import { accentButtonStyle, brand as c } from "@/pages/auth/palette";
 
 export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
   const [uuid, setUuid] = useState("");
@@ -101,11 +101,7 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
             type="submit"
             disabled={login.isPending}
             className="relative h-10 w-full rounded text-[14px] font-medium leading-[18px] disabled:opacity-50"
-            style={{
-              background: c.accent,
-              color: c.white,
-              boxShadow: `0 0 24px ${ACCENT_GLOW}`,
-            }}
+            style={accentButtonStyle(true)}
           >
             {login.isPending ? "Checking" : "Enter terminal"}
           </button>
