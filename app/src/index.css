@@ -50,7 +50,6 @@
     --series-6: #C26414;
     --series-7: #0C7A46;
     --series-8: #6A6C74;
-    --radius: 8px;
   }
 
   .dark {
@@ -126,7 +125,11 @@
 
 @layer components {
   .ui-card {
-    @apply overflow-hidden rounded-lg border border-border bg-bg-panel shadow-card;
+    @apply overflow-hidden rounded-lg border border-border bg-bg-panel;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  }
+
+  .dark .ui-card {
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.045),
       0 1px 2px rgb(0 0 0 / 0.45);

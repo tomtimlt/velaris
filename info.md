@@ -1,5 +1,11 @@
 # Research — Sources de données réelles (sans clé API)
 
+> **STALE (section design/palette uniquement)** — la section « Palette (fond noir) »
+> ci-dessous et toute mention de « radius 0 » décrivent l'ancien thème et ne reflètent
+> plus l'app. La palette et les rayons vivants sont dans `app/src/index.css` (`:root`
+> pour le thème clair par défaut, `.dark` pour le thème sombre). Les sources de données
+> ci-dessous restent à jour.
+
 Toutes testées depuis la machine de dev. Dernière vérification : **16/08/2026**.
 
 ## Vérifié FONCTIONNEL
