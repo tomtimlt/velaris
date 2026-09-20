@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Moon } from "lucide-react";
 import { BrandFull } from "@/components/BrandMark";
 import AuthHero from "./AuthHero";
-import { positivus as c } from "./palette";
+import { ACCENT_GLOW, brand as c } from "./palette";
 
 type Mode = "signin" | "signup";
 
@@ -62,7 +62,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
             aria-labelledby="auth-dark-label"
             onClick={() => setDark(v => !v)}
             className="flex h-5 w-9 shrink-0 items-center rounded-full p-0.5"
-            style={{ background: dark ? c.lime : c.dark }}
+            style={{ background: dark ? c.accent : c.dark }}
           >
             <span
               className={`block size-4 rounded-full transition-transform duration-200 ${
@@ -168,7 +168,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
               Password
             </label>
             <div
-              className="flex h-10 items-center gap-2 rounded-md border-[0.5px] px-3 shadow-[0_2px_6px_rgba(0,0,0,0.5)] focus-within:shadow-[0_0_0_3px_rgba(185,255,102,0.3)]"
+              className="flex h-10 items-center gap-2 rounded-md border-[0.5px] px-3 shadow-[0_2px_6px_rgba(0,0,0,0.5)] focus-within:shadow-[0_0_0_3px_rgba(37,150,190,0.35)]"
               style={{ background: fieldBg, borderColor: fieldBorder }}
             >
               <input
@@ -207,7 +207,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
               <button
                 type="button"
                 className="self-start text-[12px] leading-[18px] underline"
-                style={{ color: c.lime }}
+                style={{ color: c.accent }}
                 onClick={() =>
                   setNotice(
                     "Preview only — password reset is not connected yet."
@@ -226,7 +226,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
               checked={remember}
               onChange={e => setRemember(e.target.checked)}
               className="h-4 w-4 rounded-sm border"
-              style={{ accentColor: c.lime, borderColor: muted }}
+              style={{ accentColor: c.accent, borderColor: muted }}
             />
             <span className="text-[16px] leading-[18px]" style={{ color: fg }}>
               Remember this device
@@ -237,9 +237,9 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
             type="submit"
             className="relative h-10 w-full rounded font-medium text-[14px] leading-[18px]"
             style={{
-              background: c.lime,
-              color: c.dark,
-              boxShadow: "0 0 24px rgba(185,255,102,0.35)",
+              background: c.accent,
+              color: c.white,
+              boxShadow: `0 0 24px ${ACCENT_GLOW}`,
             }}
           >
             {isSignUp ? "Create Account" : "Sign in"}
@@ -258,7 +258,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
               style={{ color: muted }}
             >
               By logging in, you agree to follow our{" "}
-              <span className="underline" style={{ color: c.lime }}>
+              <span className="underline" style={{ color: c.accent }}>
                 terms of service
               </span>
             </p>
@@ -272,7 +272,7 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
             <Link
               to={isSignUp ? "/preview/signin" : "/preview/signup"}
               className="underline"
-              style={{ color: c.lime }}
+              style={{ color: c.accent }}
             >
               {isSignUp ? "Sign in" : "Create an account"}
             </Link>
@@ -362,7 +362,7 @@ function Field({
         placeholder={placeholder}
         autoComplete={autoComplete}
         onChange={e => onChange(e.target.value)}
-        className="h-10 w-full rounded-md border-[0.5px] px-3 text-[16px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-60 focus:shadow-[0_0_0_3px_rgba(185,255,102,0.3)]"
+        className="h-10 w-full rounded-md border-[0.5px] px-3 text-[16px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-60 focus:shadow-[0_0_0_3px_rgba(37,150,190,0.35)]"
         style={{ background: bg, borderColor: border, color: fg }}
       />
     </label>

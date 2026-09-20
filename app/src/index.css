@@ -3,8 +3,7 @@
 @tailwind utilities;
 
 @layer base {
-  /* Positivus palette (Figma: zaIDk4qBMYaDIYKva6oHYO) — lime accent, black/white
-     surfaces. Light is the default root; `.dark` swaps the same tokens for night. */
+  /* Velaris palette — black surfaces, #2596be brand accent. */
   :root {
     --bg-app: 255 255 255;
     --bg-panel: 255 255 255;
@@ -16,10 +15,10 @@
     --text-secondary: 106 108 116;
     --text-muted: 148 150 157;
     --text-disabled: 199 200 205;
-    --accent: 90 145 27;
-    --accent-hover: 74 122 18;
-    --accent-solid: 90 145 27;
-    --accent-solid-hover: 74 122 18;
+    --accent: 37 150 190;
+    --accent-hover: 30 122 155;
+    --accent-solid: 37 150 190;
+    --accent-solid-hover: 30 122 155;
     --up: 90 145 27;
     --down: 214 40 57;
     --warn: 180 130 10;
@@ -64,10 +63,10 @@
     --text-secondary: 158 160 168;
     --text-muted: 116 118 126;
     --text-disabled: 74 76 84;
-    --accent: 185 255 102;
-    --accent-hover: 201 255 138;
-    --accent-solid: 106 168 43;
-    --accent-solid-hover: 124 189 54;
+    --accent: 37 150 190;
+    --accent-hover: 46 176 214;
+    --accent-solid: 37 150 190;
+    --accent-solid-hover: 46 176 214;
     --up: 185 255 102;
     --down: 255 77 94;
     --warn: 255 197 61;
@@ -169,7 +168,7 @@
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
   }
 
-  /* Floating command island — glass HUD, lime rim at night. */
+  /* Floating command island — glass HUD, brand rim at night. */
   .command-island {
     border: 1px solid rgb(25 26 33 / 0.08);
     background:
@@ -239,7 +238,7 @@ tr:hover .impact-ecg {
   filter: drop-shadow(0 0 4px currentColor);
 }
 
-/* Filled accent buttons, tiles, active segments — lime halo (night only). */
+/* Filled accent buttons, tiles, active segments — brand halo (night only). */
 .dark [class~="bg-accent-solid"],
 .dark .ui-segment-active {
   box-shadow:

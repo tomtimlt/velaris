@@ -3,7 +3,7 @@ import { trpc } from "@/providers/trpc";
 import { BrandFull } from "@/components/BrandMark";
 import { writeBetaSession } from "@/lib/beta";
 import AuthHero from "@/pages/auth/AuthHero";
-import { positivus as c } from "@/pages/auth/palette";
+import { ACCENT_GLOW, brand as c } from "@/pages/auth/palette";
 
 export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
   const [uuid, setUuid] = useState("");
@@ -54,7 +54,7 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
           <div className="flex flex-col gap-2">
             <p
               className="text-[12px] font-semibold uppercase tracking-[0.18em]"
-              style={{ color: c.lime }}
+              style={{ color: c.accent }}
             >
               Beta testing
             </p>
@@ -84,7 +84,7 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
                 if (error) setError("");
               }}
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              className="h-10 w-full rounded-md border-[0.5px] px-3 font-mono text-[14px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-40 focus:shadow-[0_0_0_3px_rgba(185,255,102,0.3)]"
+              className="h-10 w-full rounded-md border-[0.5px] px-3 font-mono text-[14px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-40 focus:shadow-[0_0_0_3px_rgba(37,150,190,0.35)]"
               style={{
                 background: c.black,
                 borderColor: c.white,
@@ -102,9 +102,9 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
             disabled={login.isPending}
             className="relative h-10 w-full rounded text-[14px] font-medium leading-[18px] disabled:opacity-50"
             style={{
-              background: c.lime,
-              color: c.dark,
-              boxShadow: "0 0 24px rgba(185,255,102,0.35)",
+              background: c.accent,
+              color: c.white,
+              boxShadow: `0 0 24px ${ACCENT_GLOW}`,
             }}
           >
             {login.isPending ? "Checking" : "Enter terminal"}
