@@ -6,7 +6,7 @@
 export const isBetaTest =
   import.meta.env.VITE_BETA_TEST === "1" || import.meta.env.PROD;
 
-export const BETA_SESSION_KEY = "fcknovex:beta-session";
+export const BETA_SESSION_KEY = "velaris:beta-session";
 
 export function readBetaSession(): string | null {
   try {

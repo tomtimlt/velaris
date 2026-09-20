@@ -31,6 +31,7 @@ import AlertBell from "@/components/AlertBell";
 import PresetMenu from "@/components/PresetMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
+import { BRAND } from "@/lib/brand";
 import { useLocalState } from "@/components/macro/hooks";
 import { usePresets } from "@/lib/presets";
 
@@ -359,7 +360,7 @@ export default function CommandChrome() {
             </span>
             <span className="hidden min-w-0 flex-col justify-center leading-tight md:flex">
               <span className="hidden truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary xl:inline">
-                FuckTrader
+                {BRAND}
               </span>
               <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-text-muted">
                 {title}
@@ -535,7 +536,7 @@ export default function CommandChrome() {
               <BrandMark className="h-12 w-12 object-contain" />
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-bold uppercase tracking-[0.16em]">
-                  FuckTrader
+                  {BRAND}
                 </div>
                 <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
                   {title}

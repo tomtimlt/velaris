@@ -1,4 +1,4 @@
-export const ADMIN_KEY_STORAGE = 'fcknovex:admin-key'
+export const ADMIN_KEY_STORAGE = "velaris:admin-key";
 
 export function readAdminKey(): string | null {
   try {

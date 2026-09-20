@@ -13,12 +13,12 @@ import { env } from "./env";
 type Store<T extends object> = ReturnType<typeof jsonStore<T>>;
 
 type GlobalQueues = typeof globalThis & {
-  __fcknovexJsonStoreQueues?: Map<string, Promise<unknown>>;
+  __velarisJsonStoreQueues?: Map<string, Promise<unknown>>;
 };
 
 function enqueue<R>(key: string, job: () => Promise<R>): Promise<R> {
   const g = globalThis as GlobalQueues;
-  const queues = (g.__fcknovexJsonStoreQueues ??= new Map());
+  const queues = (g.__velarisJsonStoreQueues ??= new Map());
   const run = (queues.get(key) ?? Promise.resolve()).then(job, job);
   queues.set(
     key,

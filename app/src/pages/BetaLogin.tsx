@@ -4,6 +4,7 @@ import BrandMark from "@/components/BrandMark";
 import { writeBetaSession } from "@/lib/beta";
 import AuthHero from "@/pages/auth/AuthHero";
 import { positivus as c } from "@/pages/auth/palette";
+import { BRAND } from "@/lib/brand";
 
 export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
   const [uuid, setUuid] = useState("");
@@ -49,7 +50,7 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
           <div className="flex items-center gap-2.5">
             <BrandMark className="h-9 w-9 shrink-0 object-contain" />
             <span className="text-[13px] font-bold uppercase tracking-[0.16em]">
-              FuckTrader
+              {BRAND}
             </span>
           </div>
 

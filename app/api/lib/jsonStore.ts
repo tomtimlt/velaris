@@ -17,12 +17,12 @@ import { dirname, join } from "node:path";
 type Errno = { code?: string };
 
 type GlobalQueues = typeof globalThis & {
-  __fcknovexJsonStoreQueues?: Map<string, Promise<unknown>>;
+  __velarisJsonStoreQueues?: Map<string, Promise<unknown>>;
 };
 
 function dataDir() {
   // Vercel's serverless filesystem is read-only except /tmp.
-  if (process.env.VERCEL) return join(tmpdir(), "fcknovex-data");
+  if (process.env.VERCEL) return join(tmpdir(), "velaris-data");
   return join(process.cwd(), ".data");
 }
 
@@ -35,7 +35,7 @@ function isEnoent(err: unknown): boolean {
 /** Shared across HMR-reloaded copies of this module. */
 function enqueue<R>(path: string, job: () => Promise<R>): Promise<R> {
   const g = globalThis as GlobalQueues;
-  const queues = (g.__fcknovexJsonStoreQueues ??= new Map());
+  const queues = (g.__velarisJsonStoreQueues ??= new Map());
   const run = (queues.get(path) ?? Promise.resolve()).then(job, job);
   queues.set(
     path,

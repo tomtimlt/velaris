@@ -1,4 +1,4 @@
-# Fucktrader
+# Velaris
 
 Terminal macro / trading (style TradingView) : données de marché réelles, sans clé API obligatoire.
 
