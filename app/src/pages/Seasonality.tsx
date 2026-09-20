@@ -184,12 +184,16 @@ export default function Seasonality() {
           bare
         >
           <p className="mb-2 text-label-sm text-text-muted">
-            Drag across the chart to set the window · {windowLabel}
+            Overlay Jan–Dec · drag to set the window · {windowLabel}
           </p>
           <LineChart
             series={pathSeries}
             xLabels={path.map((p) => p.label)}
             maxXLabels={12}
+            tooltipTitle={(i) => {
+              const d = new Date(Date.UTC(2001, 0, 1 + i))
+              return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`
+            }}
             yFormat={(v) => v.toFixed(1)}
             valueFormat={(v) => v.toFixed(2)}
             zeroLine={false}

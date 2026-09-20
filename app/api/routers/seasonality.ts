@@ -9,6 +9,7 @@ import { fetchAssetHistory } from "../lib/history";
 import { fetchYahooOhlc } from "../lib/providers";
 import { ASSETS, assetByKey } from "../lib/assets";
 import { backtestWindow, dayIndex } from "../lib/seasonalWindow";
+import { buildSeasonalPath, MONTHS } from "../lib/seasonalPath";
 
 const MIN = 60_000;
 
@@ -68,14 +69,6 @@ async function cachedSeries(assetKey: string, years: number) {
 }
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-
-/** Day-of-year index, 0-364, ignoring leap day so years stay aligned. */
-function dayOfYear(d: Date): number {
-  const start = Date.UTC(d.getUTCFullYear(), 0, 1);
-  const idx = Math.floor((d.getTime() - start) / 86400_000);
-  return Math.min(364, idx);
-}
 
 async function computeSeasonality(assetKey: string, years: number) {
   const asset = assetByKey(assetKey);
@@ -94,68 +87,23 @@ async function computeSeasonality(assetKey: string, years: number) {
   }
   if (closes.length < 60) throw new Error(`Insufficient history for ${assetKey}`);
 
-  // Daily log-ish returns, plus per-year normalisation for the seasonal path.
   const returns: number[] = [0];
   for (let i = 1; i < closes.length; i++) {
     returns.push(((closes[i] - closes[i - 1]) / closes[i - 1]) * 100);
   }
 
-  // --- Average intra-year path, rebased to 100 on 1 Jan ---
-  const byDay: number[][] = Array.from({ length: 365 }, () => []);
-  const byYear = new Map<number, { idx: number[]; ret: number[] }>();
+  const { path, yearly } = buildSeasonalPath(dates, closes);
+
+  const yearRet = new Map<number, number>();
   for (let i = 0; i < dates.length; i++) {
     const y = dates[i].getUTCFullYear();
-    const entry = byYear.get(y) ?? { idx: [], ret: [] };
-    entry.idx.push(dayOfYear(dates[i]));
-    entry.ret.push(returns[i]);
-    byYear.set(y, entry);
+    yearRet.set(y, (yearRet.get(y) ?? 0) + returns[i]);
   }
-  for (const { idx, ret } of byYear.values()) {
-    let cum = 0;
-    for (let i = 0; i < idx.length; i++) {
-      cum += ret[i];
-      byDay[idx[i]].push(cum);
-    }
-  }
-  let carried = 0;
-  const path = byDay.map((bucket, i) => {
-    if (bucket.length > 0) {
-      carried = bucket.reduce((a, b) => a + b, 0) / bucket.length;
-    }
-    const date = new Date(Date.UTC(2001, 0, 1 + i));
-    return {
-      day: i,
-      label: `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`,
-      value: 100 + carried,
-    };
-  });
-
-  const yearly = [...byYear.entries()]
+  const annual = [...yearRet.entries()]
     .sort((a, b) => a[0] - b[0])
-    .slice(-8)
-    .map(([year, { idx, ret }]) => {
-      const values = Array.from({ length: 365 }, () => null as number | null);
-      let cum = 0;
-      for (let i = 0; i < idx.length; i++) {
-        cum += ret[i];
-        values[idx[i]] = 100 + cum;
-      }
-      let last = 100;
-      return {
-        year,
-        values: values.map((v) => {
-          if (v != null) last = v;
-          return last;
-        }),
-      };
-    });
-
-  // --- Annual performance ---
-  const annual = [...byYear.entries()]
-    .sort((a, b) => a[0] - b[0])
-    .map(([year, { ret }]) => ({
+    .map(([year, value]) => ({
       label: String(year).slice(2),
-      value: ret.reduce((a, b) => a + b, 0),
+      value,
     }));
 
   // --- Average monthly return ---
@@ -207,7 +155,7 @@ export const seasonalityRouter = createRouter({
   })),
 
   profile: publicQuery.input(Input).query(async ({ input }) => {
-    const r = await cached(cacheKey("seasonality:v2", input), 6 * 60 * MIN, () =>
+    const r = await cached(cacheKey("seasonality:v3", input), 6 * 60 * MIN, () =>
       computeSeasonality(input.asset, Number(input.years)),
     );
     return { ...r.data, stale: r.stale, updatedAt: r.updatedAt };

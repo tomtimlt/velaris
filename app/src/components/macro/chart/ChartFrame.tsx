@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { CHART } from './palette'
-import { AXIS_FONT, labelIndices } from './format'
+import { AXIS_FONT, axisLabelIndices } from './format'
 import type { Domain, Plot } from './scale'
 import type { HoverState } from './useHoverIndex'
 
@@ -43,7 +43,7 @@ export default function ChartFrame({
 }: ChartFrameProps) {
   const { padding, width, height, plotW, plotH, x, y } = plot
   const n = xLabels?.length ?? 0
-  const shown = xLabels ? labelIndices(n, maxXLabels) : []
+  const shown = xLabels ? axisLabelIndices(xLabels, maxXLabels) : []
   const hoverIndex = hover?.index ?? null
   const hoverY = hover?.mouseY ?? 0
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { compactNumber, formatIndicator, labelIndices, percent } from './format'
+import { compactNumber, formatIndicator, axisLabelIndices, labelIndices, percent } from './format'
 
 describe('compactNumber', () => {
   it('scales through K, M, B and T', () => {
@@ -67,5 +67,19 @@ describe('labelIndices', () => {
 
   it('handles an empty series', () => {
     expect(labelIndices(0, 5)).toEqual([])
+  })
+})
+
+describe('axisLabelIndices', () => {
+  it('keeps sparse month ticks on their real indices', () => {
+    const labels = Array.from({ length: 365 }, () => '')
+    labels[0] = 'Jan'
+    labels[31] = 'Feb'
+    labels[59] = 'Mar'
+    expect(axisLabelIndices(labels, 12)).toEqual([0, 31, 59])
+  })
+
+  it('falls back to even sampling when every point is labelled', () => {
+    expect(axisLabelIndices(['a', 'b', 'c', 'd'], 8)).toEqual([0, 1, 2, 3])
   })
 })

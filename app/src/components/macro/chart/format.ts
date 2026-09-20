@@ -137,3 +137,16 @@ export function labelIndices(count: number, maxLabels: number): number[] {
   if (out[out.length - 1] !== count - 1) out.push(count - 1)
   return out
 }
+
+/**
+ * Prefer sparse non-empty labels (e.g. Jan…Dec on a 365-day seasonal axis)
+ * so ticks sit on the intended days instead of "4 Mar" from even sampling.
+ */
+export function axisLabelIndices(labels: string[], maxLabels: number): number[] {
+  const filled = labels.flatMap((l, i) => (l.trim() ? [i] : []))
+  if (filled.length > 0 && filled.length < labels.length) {
+    if (filled.length <= maxLabels) return filled
+    return labelIndices(filled.length, maxLabels).map(i => filled[i]!)
+  }
+  return labelIndices(labels.length, maxLabels)
+}
