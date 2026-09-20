@@ -77,7 +77,10 @@ export default function AuthPreview({ mode }: { mode: Mode }) {
           onSubmit={onSubmit}
           className="flex w-full max-w-[495px] flex-col gap-[22px]"
         >
-          <BrandFull className="h-32 w-auto max-w-[240px] self-start object-contain object-left sm:h-40 sm:max-w-[300px]" />
+          <BrandFull
+            onDark={dark}
+            className="h-32 w-auto max-w-[240px] self-start object-contain object-left sm:h-40 sm:max-w-[300px]"
+          />
 
           <div className="flex gap-4">
             <SocialButton

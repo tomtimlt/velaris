@@ -46,7 +46,10 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
           onSubmit={submit}
           className="flex w-full max-w-[495px] flex-col gap-[22px]"
         >
-          <BrandFull className="h-32 w-auto max-w-[240px] self-start object-contain object-left sm:h-40 sm:max-w-[300px]" />
+          <BrandFull
+            onDark
+            className="h-32 w-auto max-w-[240px] self-start object-contain object-left sm:h-40 sm:max-w-[300px]"
+          />
 
           <div className="flex flex-col gap-2">
             <p

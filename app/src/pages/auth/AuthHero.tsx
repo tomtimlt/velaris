@@ -29,7 +29,10 @@ export default function AuthHero() {
           }}
         />
         <div className="relative z-10 flex flex-col gap-5">
-          <BrandWordmark className="h-8 w-auto max-w-[220px] object-contain object-left brightness-0 invert xl:h-10 xl:max-w-[280px]" />
+          <BrandWordmark
+            onDark
+            className="h-8 w-auto max-w-[220px] object-contain object-left xl:h-10 xl:max-w-[280px]"
+          />
           <h1 className="max-w-[16ch] font-sans text-[40px] font-extrabold leading-[1] tracking-[-0.03em] text-white xl:text-[72px] xl:leading-[80px]">
             Navigate the Markets with Confidence
           </h1>

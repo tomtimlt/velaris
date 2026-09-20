@@ -358,7 +358,7 @@ export default function CommandChrome() {
               {title}
             </span>
             <span className="hidden min-w-0 flex-col justify-center leading-tight md:flex">
-              <span className="hidden truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary xl:inline">
+              <span className="truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary">
                 {BRAND_NAME}
               </span>
               <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-text-muted">
