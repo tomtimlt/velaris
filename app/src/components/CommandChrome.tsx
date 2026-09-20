@@ -346,7 +346,7 @@ export default function CommandChrome() {
       className="relative z-30 rounded-none bg-transparent"
     >
       <LayoutGroup>
-        <div className="flex h-[4.25rem] items-center gap-2 px-2 sm:gap-3 sm:px-3">
+        <div className="flex h-[4.25rem] items-center gap-2 overflow-hidden px-2 sm:gap-3 sm:px-3">
           <NavLink
             to="/"
             end
@@ -371,7 +371,7 @@ export default function CommandChrome() {
             aria-label="Terminal"
             className="hidden min-w-0 flex-1 justify-center md:flex"
           >
-            <div className="flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-bg-input/70 p-1">
+            <div className="no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-bg-input/70 p-1">
               {sections.map(section => {
                 const Icon = GROUP_ICON[section.title] ?? Orbit;
                 const focused = (openGroup ?? currentGroup) === section.title;

@@ -23,7 +23,7 @@ export default function Layout() {
 
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-bg-app">
-      <div className="shrink-0 border-b border-border ui-glass-soft">
+      <div className="shrink-0 overflow-hidden border-b border-border ui-glass-soft">
         <CommandChrome />
         <TvTickerTape />
       </div>

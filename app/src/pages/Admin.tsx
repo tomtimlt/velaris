@@ -158,7 +158,7 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-bg-app px-6 py-6 text-text-primary">
+    <div className="h-[100dvh] overflow-y-auto bg-bg-app px-6 py-6 text-text-primary">
       <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <BrandMark className="h-8 w-8 shrink-0 object-contain" />

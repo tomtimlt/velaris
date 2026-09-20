@@ -102,10 +102,16 @@
 
   html {
     font-size: 14px;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
   }
 
   body {
     @apply bg-bg-app text-text-primary font-sans;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -113,6 +119,7 @@
 
   #root {
     height: 100dvh;
+    overflow: hidden;
   }
 }
 
@@ -721,6 +728,17 @@ tr:hover .impact-ecg {
   background: rgb(var(--accent));
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 /* TradingView web components inherit these into closed shadow DOM. */
 .tv-widget-host,
 .tv-forex-host,
@@ -757,6 +775,7 @@ tr:hover .impact-ecg {
    glyphs (which sit low in the widget) have equal space top and bottom. */
 .tv-ticker-host tv-ticker-tape {
   display: block;
+  overflow: hidden;
   width: 125%;
   height: 48px;
   margin-inline: -12.5%;

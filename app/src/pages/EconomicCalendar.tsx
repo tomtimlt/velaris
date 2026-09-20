@@ -314,9 +314,14 @@ export default function EconomicCalendar() {
   useEffect(() => {
     if (!next || scrolledTo.current === next.id) return
     const el = tableRef.current?.querySelector(`[data-rowkey="${CSS.escape(next.id)}"]`)
-    if (!el) return
+    if (!(el instanceof HTMLElement)) return
+    const scroller = el.closest("[data-table-scroll]")
+    if (!(scroller instanceof HTMLElement)) return
     scrolledTo.current = next.id
-    el.scrollIntoView({ block: 'center', inline: 'nearest' })
+    const rowBox = el.getBoundingClientRect()
+    const scrollerBox = scroller.getBoundingClientRect()
+    scroller.scrollTop +=
+      rowBox.top - scrollerBox.top - (scrollerBox.height - rowBox.height) / 2
   }, [next])
 
   const toggle = (id: string) =>

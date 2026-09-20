@@ -70,7 +70,10 @@ export default function DataTable<Row>({
   }
 
   return (
-    <div className={cn('min-h-0 flex-1 overflow-auto', className)}>
+    <div
+      data-table-scroll
+      className={cn('min-h-0 flex-1 overflow-auto', className)}
+    >
       <table className="w-full border-collapse">
         <thead className="sticky top-0 z-10 bg-bg-panel">
           <tr>
