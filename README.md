@@ -2,7 +2,7 @@
 
 Terminal macro / trading (style TradingView) : données de marché réelles, sans clé API obligatoire.
 
-Clone depuis [tomtimlt/fucktrader](https://github.com/tomtimlt/fucktrader). Frontend React + Vite, API Hono + tRPC.
+Clone depuis [tomtimlt/velaris](https://github.com/tomtimlt/velaris). Frontend React + Vite, API Hono + tRPC.
 
 ## Lancer en local
 
