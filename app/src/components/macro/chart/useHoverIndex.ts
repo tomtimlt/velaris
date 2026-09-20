@@ -6,6 +6,10 @@ export interface HoverState {
   index: number | null
   /** Raw cursor Y in px, clamped to the plot area — drives the horizontal crosshair. */
   mouseY: number
+  /** Cursor X in SVG space (includes left padding). */
+  mouseX: number
+  /** Draw the vertical crosshair at mouseX instead of the snapped index. */
+  freeX?: boolean
   onMouseMove: (e: React.MouseEvent<SVGRectElement>) => void
   onMouseLeave: () => void
   onMouseDown?: (e: React.MouseEvent<SVGRectElement>) => void
@@ -21,6 +25,10 @@ export function svgMouseY(plotRelativeY: number, paddingTop: number, plotH: numb
   return Math.min(plotH, Math.max(0, plotRelativeY)) + paddingTop
 }
 
+export function svgMouseX(plotRelativeX: number, paddingLeft: number, plotW: number): number {
+  return Math.min(plotW, Math.max(0, plotRelativeX)) + paddingLeft
+}
+
 /**
  * Crosshair tracking for an SVG plot: the vertical line snaps to the nearest
  * data index while the horizontal line follows the cursor freely.
@@ -34,21 +42,24 @@ export function useHoverIndex(
 ): HoverState {
   const [localIndex, setLocalIndex] = useState<number | null>(null)
   const [mouseY, setMouseY] = useState(0)
-  const { padding, plotH, indexAt } = plot
+  const [mouseX, setMouseX] = useState(0)
+  const { padding, plotH, plotW, indexAt } = plot
   const index = sync ? sync.index : localIndex
   const setIndex = sync ? sync.onIndex : setLocalIndex
 
   const onMouseMove = useCallback(
     (e: React.MouseEvent<SVGRectElement>) => {
       const rect = e.currentTarget.getBoundingClientRect()
-      setIndex(indexAt(e.clientX - rect.left))
+      const px = e.clientX - rect.left
+      setIndex(indexAt(px))
+      setMouseX(svgMouseX(px, padding.left, plotW))
       const py = e.clientY - rect.top
       setMouseY(svgMouseY(py, padding.top, plotH))
     },
-    [indexAt, padding.top, plotH, setIndex],
+    [indexAt, padding.left, padding.top, plotH, plotW, setIndex],
   )
 
   const clear = useCallback(() => setIndex(null), [setIndex])
 
-  return { index, mouseY, onMouseMove, onMouseLeave: clear, clear }
+  return { index, mouseY, mouseX, onMouseMove, onMouseLeave: clear, clear }
 }

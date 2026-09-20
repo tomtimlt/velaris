@@ -48,12 +48,12 @@ export default function VolatilityPanel({
   title,
   klass,
   noun = 'ASSETS',
-  defaultRange = '30D',
+  defaultRange = '24H',
   defaultKeys,
   className,
 }: VolatilityPanelProps) {
   // Keyed by class so each panel keeps its own range and selection.
-  const [range, setRange] = useLocalState<Range>(`macro:assets:${klass}:range`, defaultRange)
+  const [range, setRange] = useLocalState<Range>(`macro:assets:${klass}:window`, defaultRange)
   const [selected, setSelected] = useLocalState<string[] | null>(
     `macro:assets:${klass}:selected`,
     null,
@@ -166,6 +166,7 @@ export default function VolatilityPanel({
         anchorZero
         endMarkers
         signedTooltip
+        clipToHover={isolated != null}
         className="min-h-[180px]"
       />
       <LegendRail

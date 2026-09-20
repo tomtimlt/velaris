@@ -227,6 +227,11 @@
   filter: drop-shadow(0 0 4px color-mix(in srgb, currentColor 40%, transparent));
 }
 
+/* Economic calendar impact: glow while the ECG trace is running. */
+tr:hover .impact-ecg {
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
 /* Filled accent buttons, tiles, active segments — lime halo (night only). */
 .dark [class~="bg-accent-solid"],
 .dark .ui-segment-active {
@@ -717,7 +722,9 @@
 }
 
 /* TradingView web components inherit these into closed shadow DOM. */
-.tv-forex-host {
+.tv-widget-host,
+.tv-forex-host,
+.tv-ticker-host {
   --tv-widget-font-family: Archivo, system-ui, sans-serif;
   --tv-widget-background-color: rgb(var(--bg-panel));
   --tv-widget-popup-background-color: rgb(var(--bg-panel));
@@ -737,4 +744,15 @@
   --tv-widget-tooltip-text-color: rgb(var(--text-primary));
   --tv-widget-scrollbar-color: rgb(var(--text-muted));
   --tv-widget-legend-text-color: rgb(var(--text-secondary));
+}
+
+.tv-ticker-host {
+  background: rgb(var(--bg-panel) / 0.72);
+  color: rgb(var(--text-primary));
+}
+
+.tv-ticker-host tv-ticker-tape {
+  display: block;
+  width: 100%;
+  height: 100%;
 }

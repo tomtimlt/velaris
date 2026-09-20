@@ -6,7 +6,7 @@ import ChartFrame from './ChartFrame'
 import ChartTooltip, { TooltipHeader, TooltipRow } from './ChartTooltip'
 import { CHART } from './palette'
 import { areaPath, linePath, squareMarker, stepPath } from './path'
-import { createPlot, DEFAULT_PADDING, linearDomain, type Padding } from './scale'
+import { createPlot, DEFAULT_PADDING, floatIndexAt, lerpAt, linearDomain, type Padding } from './scale'
 import { useHoverIndex } from './useHoverIndex'
 import { useMeasure } from '../utils'
 
@@ -62,6 +62,11 @@ export interface LineChartProps {
   band?: { start: number; end: number } | null
   /** Drag across the plot to pick an inclusive index window. */
   onBandChange?: (start: number, end: number) => void
+  /**
+   * Isolated-series scrub: hide the line past the cursor and park a marker
+   * on the remaining tip. Multi-series charts leave this off.
+   */
+  clipToHover?: boolean
   className?: string
 }
 
@@ -92,6 +97,7 @@ export default function LineChart({
   tickCount = 4,
   band = null,
   onBandChange,
+  clipToHover = false,
   className,
 }: LineChartProps) {
   const [ref, { width, height }] = useMeasure<HTMLDivElement>()
@@ -163,6 +169,9 @@ export default function LineChart({
 
   const rows = useMemo(() => {
     if (hover.index == null) return []
+    const t = clipToHover
+      ? floatIndexAt(hover.mouseX - pad.left, plot.plotW, count)
+      : hover.index
     // Selected series only: listing all 28 pairs turned the tooltip into a
     // full-height column of mostly +0.00% rows that hid the three being read.
     return visible
@@ -170,10 +179,10 @@ export default function LineChart({
       .map((s) => ({
         key: s.key,
         color: s.color,
-        value: s.values[hover.index as number] ?? 0,
+        value: clipToHover ? lerpAt(s.values, t) : (s.values[hover.index as number] ?? 0),
       }))
       .sort((a, b) => b.value - a.value)
-  }, [visible, hover.index])
+  }, [visible, hover.index, hover.mouseX, clipToHover, pad.left, plot.plotW, count])
 
   const caption =
     hover.index == null
@@ -191,9 +200,10 @@ export default function LineChart({
           yFormat={yFormat}
           zeroLine={zeroLine}
           hover={
-            tooltip || onBandChange
+            tooltip || onBandChange || clipToHover
               ? {
                   ...hover,
+                  freeX: clipToHover,
                   onMouseMove: onPointerMove,
                   onMouseLeave: onPointerLeave,
                   onMouseDown: onPointerDown,
@@ -223,73 +233,106 @@ export default function LineChart({
                 </linearGradient>
               ) : null,
             )}
-          </defs>
-          {visible.map((s, rank) => {
-            const dimmed = focusKey != null && focusKey !== s.key
-            const d = build(s.values, plot.x, plot.y)
-            const last = s.values[s.values.length - 1]
-            return (
-              <g key={s.key}>
-                {s.area && (
-                  <motion.path
-                    d={areaPath(s.values, plot.x, plot.y, pad.top + plot.plotH, build)}
-                    fill={s.gradient ? `url(#${uid}-fill-${rank})` : s.color}
-                    stroke="none"
-                    initial={reduce ? false : { opacity: 0 }}
-                    // A gradient already carries its own alpha ramp, so it is
-                    // drawn at full opacity; a flat wash needs damping.
-                    animate={{
-                      opacity: s.gradient
-                        ? dimmed
-                          ? 0.3
-                          : (s.opacity ?? 1)
-                        : dimmed
-                          ? 0.04
-                          : (s.opacity ?? 0.12) * (s.area && !s.gradient ? 1 : 1),
-                    }}
-                    transition={{
-                      duration: 0.4,
-                      delay: rank * 0.06,
-                      ease: EASE,
-                    }}
-                  />
-                )}
-                <motion.path
-                  d={d}
-                  fill="none"
-                  stroke={s.color}
-                  className="neon-line"
-                  style={{ color: s.color }}
-                  strokeWidth={s.width ?? strokeWidth}
-                  strokeLinejoin="miter"
-                  strokeLinecap="butt"
-                  strokeDasharray={s.dashed ? '4 4' : undefined}
-                  initial={reduce ? false : { pathLength: 0, opacity: 1 }}
-                  animate={{ pathLength: 1, opacity: dimmed ? 0.25 : (s.opacity ?? 1) }}
-                  transition={{
-                    pathLength: {
-                      duration: 0.8,
-                      delay: rank * 0.06,
-                      ease: EASE,
-                    },
-                    opacity: { duration: 0.15 },
-                  }}
+            {clipToHover && hover.index != null && (
+              <clipPath id={`${uid}-hover-clip`}>
+                <rect
+                  x={pad.left}
+                  y={pad.top}
+                  width={Math.max(0, hover.mouseX - pad.left)}
+                  height={plot.plotH}
                 />
-                {endMarkers && last != null && (
-                  <rect
-                    {...squareMarker(plot.x(s.values.length - 1), plot.y(last))}
-                    fill={s.color}
-                    opacity={dimmed ? 0.25 : 1}
+              </clipPath>
+            )}
+          </defs>
+          <g
+            clipPath={
+              clipToHover && hover.index != null ? `url(#${uid}-hover-clip)` : undefined
+            }
+          >
+            {visible.map((s, rank) => {
+              const dimmed = focusKey != null && focusKey !== s.key
+              const d = build(s.values, plot.x, plot.y)
+              const last = s.values[s.values.length - 1]
+              return (
+                <g key={s.key}>
+                  {s.area && (
+                    <motion.path
+                      d={areaPath(s.values, plot.x, plot.y, pad.top + plot.plotH, build)}
+                      fill={s.gradient ? `url(#${uid}-fill-${rank})` : s.color}
+                      stroke="none"
+                      initial={reduce ? false : { opacity: 0 }}
+                      // A gradient already carries its own alpha ramp, so it is
+                      // drawn at full opacity; a flat wash needs damping.
+                      animate={{
+                        opacity: s.gradient
+                          ? dimmed
+                            ? 0.3
+                            : (s.opacity ?? 1)
+                          : dimmed
+                            ? 0.04
+                            : (s.opacity ?? 0.12) * (s.area && !s.gradient ? 1 : 1),
+                      }}
+                      transition={{
+                        duration: 0.4,
+                        delay: rank * 0.06,
+                        ease: EASE,
+                      }}
+                    />
+                  )}
+                  <motion.path
+                    d={d}
+                    fill="none"
+                    stroke={s.color}
+                    className="neon-line"
+                    style={{ color: s.color }}
+                    strokeWidth={s.width ?? strokeWidth}
+                    strokeLinejoin="miter"
+                    strokeLinecap="butt"
+                    strokeDasharray={s.dashed ? '4 4' : undefined}
+                    initial={reduce ? false : { pathLength: 0, opacity: 1 }}
+                    animate={{ pathLength: 1, opacity: dimmed ? 0.25 : (s.opacity ?? 1) }}
+                    transition={{
+                      pathLength: {
+                        duration: 0.8,
+                        delay: rank * 0.06,
+                        ease: EASE,
+                      },
+                      opacity: { duration: 0.15 },
+                    }}
                   />
-                )}
-              </g>
-            )
-          })}
+                  {endMarkers && last != null && !(clipToHover && hover.index != null) && (
+                    <rect
+                      {...squareMarker(plot.x(s.values.length - 1), plot.y(last))}
+                      fill={s.color}
+                      opacity={dimmed ? 0.25 : 1}
+                    />
+                  )}
+                </g>
+              )
+            })}
+          </g>
+          {clipToHover &&
+            hover.index != null &&
+            visible.map((s) => {
+              const t = floatIndexAt(hover.mouseX - pad.left, plot.plotW, count)
+              const v = lerpAt(s.values, t)
+              return (
+                <rect
+                  key={`${s.key}-cursor`}
+                  {...squareMarker(hover.mouseX, plot.y(v))}
+                  fill={s.color}
+                />
+              )
+            })}
         </ChartFrame>
       )}
 
       {tooltip && hover.index != null && plot.ready && (
-        <ChartTooltip anchorX={plot.x(hover.index)} containerWidth={width} top={pad.top}>
+        <ChartTooltip
+          anchorX={clipToHover ? hover.mouseX : plot.x(hover.index)}
+          containerWidth={width}
+          top={pad.top}
+        >
           <TooltipHeader>{caption}</TooltipHeader>
           {rows.map((r) => (
             <TooltipRow

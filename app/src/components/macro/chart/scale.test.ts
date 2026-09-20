@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPlot, linearDomain, niceStep, pearson, toPercentChange } from "./scale";
+import { createPlot, floatIndexAt, lerpAt, linearDomain, niceStep, pearson, toPercentChange } from "./scale";
 
 describe("niceStep", () => {
   it("rounds up to 1/2/5/10 times a power of ten", () => {
@@ -99,5 +99,33 @@ describe("toPercentChange", () => {
 
   it("skips leading zeros when choosing the base", () => {
     expect(toPercentChange([0, 200, 100])[2]).toBe(-50);
+  });
+});
+
+describe("lerpAt", () => {
+  it("interpolates between neighbouring samples", () => {
+    expect(lerpAt([0, 10, 20], 0)).toBe(0);
+    expect(lerpAt([0, 10, 20], 0.5)).toBe(5);
+    expect(lerpAt([0, 10, 20], 2)).toBe(20);
+  });
+
+  it("clamps past the ends and survives empty input", () => {
+    expect(lerpAt([4, 8], -2)).toBe(4);
+    expect(lerpAt([4, 8], 9)).toBe(8);
+    expect(lerpAt([], 1)).toBe(0);
+  });
+});
+
+describe("floatIndexAt", () => {
+  it("maps plot-relative pixels onto a fractional index", () => {
+    expect(floatIndexAt(0, 100, 5)).toBe(0);
+    expect(floatIndexAt(100, 100, 5)).toBe(4);
+    expect(floatIndexAt(25, 100, 5)).toBe(1);
+  });
+
+  it("clamps and ignores degenerate geometry", () => {
+    expect(floatIndexAt(-10, 100, 5)).toBe(0);
+    expect(floatIndexAt(999, 100, 5)).toBe(4);
+    expect(floatIndexAt(50, 0, 5)).toBe(0);
   });
 });

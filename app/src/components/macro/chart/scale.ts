@@ -130,3 +130,21 @@ export function toPercentChange(values: number[]): number[] {
   if (base == null) return values.map(() => 0)
   return values.map((v) => (Number.isFinite(v) ? ((v - base) / base) * 100 : 0))
 }
+
+/** Linear sample of a series at a fractional index. */
+export function lerpAt(values: number[], t: number): number {
+  if (values.length === 0) return 0
+  if (values.length === 1 || !Number.isFinite(t)) return values[0]
+  const max = values.length - 1
+  const x = Math.min(max, Math.max(0, t))
+  const i = Math.floor(x)
+  if (i >= max) return values[max]
+  const f = x - i
+  return values[i] * (1 - f) + values[i + 1] * f
+}
+
+/** Fractional index from a plot-relative x in px. */
+export function floatIndexAt(px: number, plotW: number, count: number): number {
+  if (count <= 1 || plotW <= 0) return 0
+  return Math.min(count - 1, Math.max(0, (px / plotW) * (count - 1)))
+}

@@ -112,7 +112,7 @@ export default function DataTable<Row>({
                       data-rowkey={key}
                       onClick={() => onRowClick?.(row)}
                       className={cn(
-                        'transition-colors duration-100',
+                        'group transition-colors duration-100',
                         onRowClick && 'cursor-pointer',
                         'hover:bg-bg-panel-raised',
                         rowClassName?.(row),

@@ -13,7 +13,6 @@ import EmptyState from '@/components/macro/primitives/EmptyState'
 import GridCell from '@/components/macro/primitives/GridCell'
 import RegionFlag from '@/components/macro/primitives/RegionFlag'
 import ArrowMark, { type ArrowDir } from '@/components/macro/primitives/ArrowMark'
-import { EASE } from '@/components/macro/utils'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 
 type Week = 'lastweek' | 'thisweek' | 'nextweek'
@@ -59,9 +58,9 @@ const DAYS: { value: Day; label: string }[] = [
  * High = violent double burst, Medium = tremor, Low = barely a ripple.
  */
 const SEISMO: Record<number, string> = {
-  1: 'M0 8h7l1.5-1.5 1.5 2.5 1.5-2 1 1h8l1 1 1.5-1.8 1.5 1.3H36',
-  2: 'M0 8h5l2 3.5 2-8 2 6.5 1.5-2.5h5l2 4 2.5-6 2 3H36',
-  3: 'M0 8h4l1.5 5 2-10.5 2 8.5 2-6 1.5 3.5h3.5l1.5 6 2-12 2 9.5 2-5.5 1.5 2.5H36',
+  1: 'M0 9h8l2-1.2 2 2.4 2-2 1.5 1.2h10l1.5 1.2 2-2.2 2 1.6H44',
+  2: 'M0 9h6l2 3 2.2-8 2.2 7 1.6-2.8h6l2 3.5 2.4-7 2.2 4.2H44',
+  3: 'M0 9h5l1.6 4.5 2.2-12 2.2 10 2-7 1.6 4h4l1.6 5.5 2.2-14 2.2 11 2-6.5 1.6 3H44',
 }
 const SEISMO_COLOR: Record<number, string> = {
   1: 'rgb(var(--up))',
@@ -70,25 +69,67 @@ const SEISMO_COLOR: Record<number, string> = {
 }
 
 function ImpactMark({ impact }: { impact: Impact }) {
-  const reduce = useReducedMotion()
+  const hostRef = useRef<HTMLSpanElement>(null)
+  const pathRef = useRef<SVGPathElement>(null)
+  const [hot, setHot] = useState(false)
+
+  useEffect(() => {
+    const row = hostRef.current?.closest('tr')
+    if (!row) return
+    const on = () => setHot(true)
+    const off = () => setHot(false)
+    row.addEventListener('mouseenter', on)
+    row.addEventListener('mouseleave', off)
+    return () => {
+      row.removeEventListener('mouseenter', on)
+      row.removeEventListener('mouseleave', off)
+    }
+  }, [])
+
+  useEffect(() => {
+    const path = pathRef.current
+    if (!path || !hot) return
+    const len = path.getTotalLength()
+    path.style.strokeDasharray = `${len}`
+    const anim = path.animate(
+      [
+        { strokeDashoffset: String(len) },
+        { strokeDashoffset: '0', offset: 0.62 },
+        { strokeDashoffset: '0' },
+      ],
+      { duration: 720, iterations: Infinity, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+    )
+    return () => {
+      anim.cancel()
+      path.style.strokeDasharray = ''
+      path.style.strokeDashoffset = ''
+    }
+  }, [hot])
+
   if (impact === 'Holiday') {
     return <span className="text-mono-sm uppercase text-text-muted">Holiday</span>
   }
   const level = impact === 'High' ? 3 : impact === 'Medium' ? 2 : 1
   const color = SEISMO_COLOR[level]
   return (
-    <span className="flex items-center gap-1.5">
-      <svg width={36} height={16} viewBox="0 0 36 16" aria-hidden className="shrink-0 overflow-visible">
-        <motion.path
+    <span ref={hostRef} data-ecg-hot={hot ? 'true' : 'false'} className="flex items-center gap-1.5">
+      <svg
+        width={44}
+        height={18}
+        viewBox="0 0 44 18"
+        aria-hidden
+        className="impact-ecg shrink-0 overflow-visible"
+        style={{ color }}
+      >
+        <path
+          ref={pathRef}
           d={SEISMO[level]}
           fill="none"
-          strokeWidth={1.2}
+          stroke="currentColor"
+          strokeWidth={1.35}
           strokeLinejoin="round"
+          strokeLinecap="round"
           className="neon-line"
-          style={{ stroke: color, color }}
-          initial={reduce ? false : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.55, ease: EASE }}
         />
       </svg>
       <span className="text-mono-sm uppercase" style={{ color }}>
@@ -261,7 +302,7 @@ export default function EconomicCalendar() {
     const el = tableRef.current?.querySelector(`[data-rowkey="${CSS.escape(next.id)}"]`)
     if (!el) return
     scrolledTo.current = next.id
-    el.scrollIntoView({ block: 'center' })
+    el.scrollIntoView({ block: 'center', inline: 'nearest' })
   }, [next])
 
   const toggle = (id: string) =>
@@ -424,8 +465,8 @@ export default function EconomicCalendar() {
   )
 
   return (
-    <div className="grid grid-cols-12 gap-3 lg:h-full">
-      <GridCell index={0} span="col-span-12" minH="min-h-[560px]">
+    <div className="grid h-full min-h-0 grid-cols-12 gap-3 overflow-hidden">
+      <GridCell index={0} span="col-span-12" minH="min-h-0" className="h-full min-h-0">
         <Panel
           title="Economic Calendar"
           meta={meta}
@@ -435,7 +476,7 @@ export default function EconomicCalendar() {
           skeleton={<CalendarSkeleton />}
           error={query.isError && !query.data}
           onRetry={() => query.refetch()}
-          className="flex-1"
+          className="h-full min-h-0 flex-1"
           bodyClassName="p-0"
           bare
         >
@@ -459,8 +500,9 @@ export default function EconomicCalendar() {
               </motion.span>
             </div>
           )}
-          <div ref={tableRef} className="flex min-h-0 flex-1 flex-col">
+          <div ref={tableRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <DataTable
+            className="overscroll-contain"
             renderDetail={(r) =>
               r.comment || r.source ? (
                 <div className="flex flex-col gap-2 px-4 py-3">

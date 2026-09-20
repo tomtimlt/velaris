@@ -107,12 +107,12 @@ export default function ChartFrame({
 
       {children}
 
-      {/* crosshair — vertical snaps to the index, horizontal follows the cursor */}
+      {/* crosshair — vertical snaps to the index, unless freeX follows the cursor */}
       {hover?.index != null && (
         <g>
           <line
-            x1={x(hover.index)}
-            x2={x(hover.index)}
+            x1={hover.freeX ? hover.mouseX : x(hover.index)}
+            x2={hover.freeX ? hover.mouseX : x(hover.index)}
             y1={padding.top}
             y2={padding.top + plotH}
             stroke={CHART.axis}

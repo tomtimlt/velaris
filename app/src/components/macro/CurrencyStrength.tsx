@@ -31,7 +31,7 @@ function StrengthSkeleton() {
 
 /** CURRENCY STRENGTH panel. Data: trpc.market.fxStrength (15min). */
 export default function CurrencyStrength({ className }: { className?: string }) {
-  const [range, setRange] = useLocalState<Range>('macro:fxstrength:range', '7D')
+  const [range, setRange] = useLocalState<Range>('macro:fxstrength:window', '24H')
   const query = trpc.market.fxStrength.useQuery(
     { range },
     // Same cadence as Asset Overview: 15-minute bars don't need polling more
@@ -111,6 +111,7 @@ export default function CurrencyStrength({ className }: { className?: string }) 
         anchorZero
         endMarkers
         signedTooltip
+        clipToHover={isolated != null}
         className="min-h-[260px]"
       />
       <LegendRail
