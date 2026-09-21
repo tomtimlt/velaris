@@ -10,7 +10,6 @@ import {
   EU_ZONE_BLUE,
   EU_ZONE_ISOS,
   FILL_OPACITY,
-  FLAG_FILES,
   MARKET_FILL,
   MARKET_IDS,
   MARKETS,
@@ -19,10 +18,7 @@ import {
   consultableFillOpacity,
   detachFrenchGuiana,
   featureByIso,
-  flagCodeForIso,
-  flagUrl,
   isConsultableIso,
-  isContiguousUsPolygon,
   isEuMemberIso,
   isEuZoneIso,
   isFrenchGuianaPolygon,
@@ -170,21 +166,11 @@ describe("consultableFillFor", () => {
   });
 });
 
-describe("flags and French Guiana", () => {
-  it("points at the on-disk flag files without inventing new names", () => {
-    expect(flagUrl("US")).toBe("/geo/flags/usa.png");
-    expect(flagUrl("FR")).toBe("/geo/flags/france.png");
-    expect(flagUrl("EU")).toBe("/geo/flags/eu.png");
-    expect(flagUrl("GB")).toBe("/geo/flags/uk.png");
-    expect(flagUrl("NZ")).toBe("/geo/flags/new-zealand.png");
-    expect(Object.keys(FLAG_FILES).sort()).toEqual(
-      ["AU", "CA", "CH", "CN", "EU", "FR", "GB", "JP", "NZ", "US"].sort()
-    );
-    expect(flagCodeForIso("FR")).toBe("FR");
-    expect(flagCodeForIso("DE")).toBe("EU");
-    expect(flagCodeForIso("GB")).toBe("GB");
-    expect(flagCodeForIso("GF")).toBeNull();
+describe("French Guiana", () => {
+  it("does not treat Guyane as a consultable market", () => {
     expect(CONSULTABLE_NATIONAL_ISOS).not.toContain("GF");
+    expect(isoToMarket("GF")).toBeNull();
+    expect(paintedIsos()).not.toContain("GF");
   });
 
   it("treats the South American ring as Guyane and keeps metro France + Corsica", () => {
@@ -210,28 +196,6 @@ describe("flags and French Guiana", () => {
         ],
       ])
     ).toBe(false);
-    expect(
-      isContiguousUsPolygon([
-        [
-          [-124, 25],
-          [-67, 25],
-          [-67, 49],
-          [-124, 49],
-          [-124, 25],
-        ],
-      ])
-    ).toBe(true);
-    expect(
-      isContiguousUsPolygon([
-        [
-          [-160, 55],
-          [-140, 55],
-          [-140, 70],
-          [-160, 70],
-          [-160, 55],
-        ],
-      ])
-    ).toBe(false);
   });
 
   it("splits Guyane off the 110m France feature", () => {
@@ -254,75 +218,5 @@ describe("flags and French Guiana", () => {
     expect(gfPolys.length).toBeGreaterThan(0);
     expect(gfPolys.every(isFrenchGuianaPolygon)).toBe(true);
     expect(isoToMarket("GF")).toBeNull();
-  });
-});
-
-describe("flag placements", () => {
-  it("clips the EU silhouette to zone members and keeps France on its own PNG", async () => {
-    const { placementsFromCountries, placementClipBBox, placementDestBBox } =
-      await import("./macroWorldFlags");
-    const split = detachFrenchGuiana(countries);
-    const places = placementsFromCountries(split);
-    const byCode = Object.fromEntries(places.map(p => [p.code, p]));
-    expect(byCode.EU).toBeTruthy();
-    expect(byCode.FR).toBeTruthy();
-    expect(byCode.US).toBeTruthy();
-    expect(byCode.GB).toBeTruthy();
-    expect(byCode.CH).toBeTruthy();
-    expect(byCode.EU.clip.length).toBeGreaterThan(10);
-    expect(byCode.EU.clip.some(p => p.iso === "DE")).toBe(true);
-    expect(byCode.EU.clip.some(p => p.iso === "FR")).toBe(false);
-    expect(byCode.EU.dest.some(p => p.iso === "FR")).toBe(true);
-    expect(byCode.EU.dest.some(p => p.iso === "NO")).toBe(true);
-    expect(byCode.EU.dest.some(p => p.iso === "GB")).toBe(true);
-    expect(byCode.EU.clip.some(p => p.iso === "GB")).toBe(false);
-    const frBox = placementClipBBox(byCode.FR);
-    expect(frBox).not.toBeNull();
-    expect(frBox![0]).toBeGreaterThan(-10);
-    expect(frBox![2]).toBeLessThan(12);
-    expect(frBox![1]).toBeGreaterThan(40);
-    const caDest = placementDestBBox(byCode.CA);
-    expect(caDest).not.toBeNull();
-    expect(caDest![0]).toBeLessThan(-130);
-    expect(caDest![3]).toBeGreaterThan(80);
-    expect(byCode.CA.dest[0].polygons.length).toBeGreaterThan(5);
-    expect(byCode.GB.dest.some(p => p.iso === "IE")).toBe(true);
-    expect(byCode.GB.clip.some(p => p.iso === "IE")).toBe(false);
-    const gbDest = placementDestBBox(byCode.GB);
-    expect(gbDest).not.toBeNull();
-    expect(gbDest![0]).toBeLessThan(-12);
-  });
-});
-
-describe("coverRect and lat strips", () => {
-  it("covers a wide dest by overflowing height, centered", async () => {
-    const { coverRect } = await import("./macroWorldFlags");
-    const r = coverRect({ x: 0, y: 0, w: 10, h: 10 }, { x: 0, y: 0, w: 20, h: 10 });
-    expect(r.w).toBe(20);
-    expect(r.h).toBe(20);
-    expect(r.x).toBe(0);
-    expect(r.y).toBe(-5);
-  });
-
-  it("covers a tall dest by overflowing width, centered", async () => {
-    const { coverRect } = await import("./macroWorldFlags");
-    const r = coverRect({ x: 0, y: 0, w: 10, h: 10 }, { x: 2, y: 4, w: 10, h: 20 });
-    expect(r.w).toBe(20);
-    expect(r.h).toBe(20);
-    expect(r.x).toBe(-3);
-    expect(r.y).toBe(4);
-  });
-
-  it("maps strip 0 to the north edge and the last strip to the south", async () => {
-    const { stripLatRange, FLAG_GEO_STRIPS } = await import("./macroWorldFlags");
-    const [n0, n1] = stripLatRange(70, 40, 0);
-    expect(n0).toBe(70);
-    expect(n1).toBeCloseTo(70 - 30 / FLAG_GEO_STRIPS);
-    const [s0, s1] = stripLatRange(70, 40, FLAG_GEO_STRIPS - 1);
-    expect(s1).toBe(40);
-    expect(s0).toBeCloseTo(40 + 30 / FLAG_GEO_STRIPS);
-    const mid = Math.floor(FLAG_GEO_STRIPS / 2);
-    const [m0] = stripLatRange(70, 40, mid);
-    expect(m0).toBeCloseTo(55, 0);
   });
 });

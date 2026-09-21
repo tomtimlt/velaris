@@ -57,7 +57,7 @@ export const PLANISPHERE_PADDING = {
 } as const;
 
 /**
- * National consultable ISO2 codes. These keep their own colour + flag and are
+ * National consultable ISO2 codes. These keep their own colour and are
  * never absorbed into the EU zone, even when the country is an EU member.
  */
 export const CONSULTABLE_NATIONAL_ISOS = [
@@ -149,29 +149,8 @@ export const MARKET_FILL = {
   },
 } as const;
 
-/** Consultable / EU-zone fill — low enough that clipped flags stay readable. */
+/** Consultable / EU-zone fill — translucent so unpainted land stays distinct. */
 export const FILL_OPACITY = 0.45;
-
-export const FLAG_DIR = "/geo/flags";
-
-export const FLAG_FILES = {
-  US: "usa.png",
-  CA: "canada.png",
-  FR: "france.png",
-  GB: "uk.png",
-  CH: "switzerland.png",
-  CN: "china.png",
-  JP: "japan.png",
-  AU: "australia.png",
-  NZ: "new-zealand.png",
-  EU: "eu.png",
-} as const;
-
-export type FlagCode = keyof typeof FLAG_FILES;
-
-export function flagUrl(code: FlagCode): string {
-  return `${FLAG_DIR}/${FLAG_FILES[code]}`;
-}
 
 const ISO_TO_MARKET: Record<string, string> = {
   US: "US",
@@ -215,16 +194,9 @@ export function isNationalConsultableIso(
   );
 }
 
-/** ISO2 codes that receive a tinted fill (and a clipped flag). */
+/** ISO2 codes that receive a tinted fill. */
 export function paintedIsos(): string[] {
   return [...CONSULTABLE_NATIONAL_ISOS, ...EU_ZONE_ISOS];
-}
-
-export function flagCodeForIso(iso: string | null | undefined): FlagCode | null {
-  if (!iso) return null;
-  if (isEuZoneIso(iso)) return "EU";
-  if ((iso as FlagCode) in FLAG_FILES && iso !== "EU") return iso as FlagCode;
-  return null;
 }
 
 /** Polygons that light up as selected for a market id. */
@@ -294,19 +266,6 @@ export function isFrenchGuianaPolygon(polygon: PolygonCoords): boolean {
   return maxLon < GUYANE_MAX_LON || maxLat < GUYANE_MAX_LAT;
 }
 
-/** Contiguous US — exclude Alaska / Hawaii so the CONUS flag PNG georeferences. */
-export function isContiguousUsPolygon(polygon: PolygonCoords): boolean {
-  const ring = polygon[0];
-  if (!ring?.length) return false;
-  let minLon = Infinity;
-  let maxLat = -Infinity;
-  for (const pos of ring) {
-    if (pos[0] < minLon) minLon = pos[0];
-    if (pos[1] > maxLat) maxLat = pos[1];
-  }
-  return minLon > -130 && maxLat < 50.5;
-}
-
 function asPolygons(
   geometry: Feature["geometry"] | null
 ): PolygonCoords[] {
@@ -370,79 +329,9 @@ export function detachFrenchGuiana(
   return { type: "FeatureCollection", features };
 }
 
-export function featuresWithIso(
-  fc: FeatureCollection,
-  isos: readonly string[]
-): Feature[] {
-  const set = new Set(isos);
-  return fc.features.filter(f => set.has(String(f.properties?.iso2 ?? "")));
-}
-
 export function featureByIso(
   fc: FeatureCollection,
   iso: string
 ): Feature | undefined {
   return fc.features.find(f => f.properties?.iso2 === iso);
-}
-
-export function lonLatBBox(
-  polygons: PolygonCoords[]
-): [number, number, number, number] | null {
-  let west = Infinity;
-  let south = Infinity;
-  let east = -Infinity;
-  let north = -Infinity;
-  let any = false;
-  for (const poly of polygons) {
-    for (const ring of poly) {
-      for (const pos of ring) {
-        any = true;
-        if (pos[0] < west) west = pos[0];
-        if (pos[1] < south) south = pos[1];
-        if (pos[0] > east) east = pos[0];
-        if (pos[1] > north) north = pos[1];
-      }
-    }
-  }
-  if (!any) return null;
-  return [west, south, east, north];
-}
-
-export function centroidOfPolygons(
-  polygons: PolygonCoords[]
-): [number, number] | null {
-  if (!polygons.length) return null;
-  const largest = polygons.reduce((best, poly) =>
-    (poly[0]?.length ?? 0) > (best[0]?.length ?? 0) ? poly : best
-  );
-  const ring = largest[0];
-  if (!ring?.length) return null;
-  const last = ring[ring.length - 1];
-  const closed =
-    ring.length > 1 && last[0] === ring[0][0] && last[1] === ring[0][1];
-  const end = closed ? ring.length - 1 : ring.length;
-  let x = 0;
-  let y = 0;
-  let n = 0;
-  for (let i = 0; i < end; i++) {
-    x += ring[i][0];
-    y += ring[i][1];
-    n += 1;
-  }
-  if (!n) return null;
-  return [x / n, y / n];
-}
-
-export function clipPolygonsForFlag(
-  iso: string,
-  feature: Feature
-): PolygonCoords[] {
-  const polygons = asPolygons(feature.geometry);
-  if (iso === "US") return polygons.filter(isContiguousUsPolygon);
-  if (iso === "FR") return polygons.filter(p => !isFrenchGuianaPolygon(p));
-  return polygons;
-}
-
-export function bboxForFlag(iso: string, feature: Feature) {
-  return lonLatBBox(clipPolygonsForFlag(iso, feature));
 }
