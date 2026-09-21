@@ -9,7 +9,6 @@ import {
   EU_MEMBER_ISOS,
   EU_ZONE_BLUE,
   EU_ZONE_ISOS,
-  FILL_OPACITY,
   MARKET_FILL,
   MARKET_IDS,
   MARKETS,
@@ -23,11 +22,13 @@ import {
   isEuZoneIso,
   isFrenchGuianaPolygon,
   isoToMarket,
+  mainlandRing,
   marketIsos,
   markerFor,
   paintedIsos,
+  ringBounds,
 } from "./macroWorldGlobe";
-import type { FeatureCollection } from "geojson";
+import type { FeatureCollection, Position } from "geojson";
 
 const countries = JSON.parse(
   readFileSync(
@@ -152,17 +153,67 @@ describe("consultableFillFor", () => {
     expect(light[light.length - 1]).toBe(MAP_THEME.light.fillDefault);
   });
 
-  it("lowers opacity on painted countries only", () => {
-    expect(FILL_OPACITY).toBeGreaterThan(0.2);
-    expect(FILL_OPACITY).toBeLessThan(0.7);
+  it("hides the flat fill on painted countries — their flag overlay is the only colour", () => {
     const expr = consultableFillOpacity();
     expect(expr[0]).toBe("match");
-    expect(expr).toContain(FILL_OPACITY);
+    expect(expr).toContain(0);
     expect(expr[expr.length - 1]).toBe(1);
     expect(paintedIsos()).toEqual(
       expect.arrayContaining(["US", "FR", "GB", "DE", "IT", "ES"])
     );
     expect(paintedIsos()).not.toContain("GF");
+  });
+});
+
+describe("mainlandRing", () => {
+  it("picks the largest-bbox ring, not the first one, from a MultiPolygon", () => {
+    const alaska: Position[] = [
+      [-170, 60],
+      [-141, 60],
+      [-141, 71],
+      [-170, 71],
+      [-170, 60],
+    ];
+    const mainland: Position[] = [
+      [-124, 25],
+      [-67, 25],
+      [-67, 49],
+      [-124, 49],
+      [-124, 25],
+    ];
+    const ring = mainlandRing({
+      type: "MultiPolygon",
+      coordinates: [[alaska], [mainland]],
+    });
+    expect(ring).toEqual(mainland);
+  });
+
+  it("returns the whole ring for a single-polygon country", () => {
+    const ring: Position[] = [
+      [6, 46],
+      [10, 46],
+      [10, 48],
+      [6, 48],
+      [6, 46],
+    ];
+    expect(mainlandRing({ type: "Polygon", coordinates: [ring] })).toEqual(ring);
+  });
+
+  it("finds every consultable market's mainland in the real dataset", () => {
+    for (const iso of ["US", "CA", "FR", "GB", "CH", "CN", "JP", "AU", "NZ"]) {
+      const feature = featureByIso(countries, iso);
+      const ring = mainlandRing(feature?.geometry ?? null);
+      expect(ring, iso).not.toBeNull();
+      expect(ring!.length, iso).toBeGreaterThan(2);
+      const { west, south, east, north } = ringBounds(ring!);
+      expect(east, iso).toBeGreaterThan(west);
+      expect(north, iso).toBeGreaterThan(south);
+    }
+  });
+
+  it("returns null for missing or empty geometry", () => {
+    expect(mainlandRing(null)).toBeNull();
+    expect(mainlandRing({ type: "MultiPolygon", coordinates: [] })).toBeNull();
   });
 });
 

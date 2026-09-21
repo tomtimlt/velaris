@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { BRAND_GREEN } from "@/lib/brandColors";
 import { TV_ADVANCED_CHART_CONFIG, TV_ADVANCED_CHART_SRC } from "./TvAdvancedChart";
 
 const root = process.cwd();

@@ -149,9 +149,6 @@ export const MARKET_FILL = {
   },
 } as const;
 
-/** Consultable / EU-zone fill — translucent so unpainted land stays distinct. */
-export const FILL_OPACITY = 0.45;
-
 const ISO_TO_MARKET: Record<string, string> = {
   US: "US",
   CA: "CA",
@@ -243,8 +240,13 @@ export function consultableFillFor(dark: boolean): ExpressionSpecification {
   ];
 }
 
+/**
+ * Painted markets are shown by their flag overlay alone now — no flat tint
+ * underneath it, and none left showing on the sliver a country's own flag
+ * overlay doesn't cover (a small outlying island, or a slow flag decode).
+ */
 export function consultableFillOpacity(): ExpressionSpecification {
-  return ["match", ["get", "iso2"], paintedIsos(), FILL_OPACITY, 1];
+  return ["match", ["get", "iso2"], paintedIsos(), 0, 1];
 }
 
 export type PolygonCoords = Position[][];
@@ -266,13 +268,57 @@ export function isFrenchGuianaPolygon(polygon: PolygonCoords): boolean {
   return maxLon < GUYANE_MAX_LON || maxLat < GUYANE_MAX_LAT;
 }
 
-function asPolygons(
+export function asPolygons(
   geometry: Feature["geometry"] | null
 ): PolygonCoords[] {
   if (!geometry) return [];
   if (geometry.type === "Polygon") return [geometry.coordinates];
   if (geometry.type === "MultiPolygon") return geometry.coordinates;
   return [];
+}
+
+export type LonLatBounds = {
+  west: number;
+  south: number;
+  east: number;
+  north: number;
+};
+
+export function ringBounds(ring: Position[]): LonLatBounds {
+  let west = Infinity;
+  let south = Infinity;
+  let east = -Infinity;
+  let north = -Infinity;
+  for (const [lon, lat] of ring) {
+    if (lon < west) west = lon;
+    if (lon > east) east = lon;
+    if (lat < south) south = lat;
+    if (lat > north) north = lat;
+  }
+  return { west, south, east, north };
+}
+
+/**
+ * A country's mainland — its exterior ring with the largest bounding-box
+ * area. Flag overlays clip to this one ring rather than every polygon, so a
+ * flag drawn across e.g. the continental US isn't squeezed down to fit
+ * Alaska and Hawaii into the same frame; those outlying rings simply keep
+ * the flat market fill underneath.
+ */
+export function mainlandRing(geometry: Feature["geometry"] | null): Position[] | null {
+  let best: Position[] | null = null;
+  let bestArea = -Infinity;
+  for (const polygon of asPolygons(geometry)) {
+    const ring = polygon[0];
+    if (!ring?.length) continue;
+    const { west, south, east, north } = ringBounds(ring);
+    const area = (east - west) * (north - south);
+    if (area > bestArea) {
+      bestArea = area;
+      best = ring;
+    }
+  }
+  return best;
 }
 
 function geometryFromPolygons(polygons: PolygonCoords[]): Polygon | Feature["geometry"] {
