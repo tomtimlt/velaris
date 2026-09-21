@@ -60,6 +60,15 @@ const EU_FLAG_DEST_ISOS = [
   "IS",
 ] as const;
 
+/** Extra degrees on the dest lon/lat box so the PNG silhouette matches land. */
+const FLAG_DEST_PAD: Partial<
+  Record<FlagCode, { west?: number; east?: number; south?: number; north?: number }>
+> = {
+  // Union Jack PNG has a wider Irish Sea than Natural Earth; shift dest west
+  // so Wales samples GB in the PNG, not the gap.
+  GB: { west: 4 },
+};
+
 function imageSize(img: CanvasImageSource): { w: number; h: number } {
   if (img instanceof HTMLImageElement) {
     return { w: img.naturalWidth || img.width, h: img.naturalHeight || img.height };
@@ -210,9 +219,24 @@ export function placementClipBBox(place: FlagPlacement) {
   return lonLatBBox(place.clip.flatMap(p => p.polygons));
 }
 
+function applyDestPad(
+  geo: [number, number, number, number],
+  code: FlagCode
+): [number, number, number, number] {
+  const pad = FLAG_DEST_PAD[code];
+  if (!pad) return geo;
+  return [
+    geo[0] - (pad.west ?? 0),
+    geo[1] - (pad.south ?? 0),
+    geo[2] + (pad.east ?? 0),
+    geo[3] + (pad.north ?? 0),
+  ];
+}
+
 /** Test helper: geographic bbox the PNG is stretched across. */
 export function placementDestBBox(place: FlagPlacement) {
-  return lonLatBBox(place.dest.flatMap(p => p.polygons));
+  const geo = lonLatBBox(place.dest.flatMap(p => p.polygons));
+  return geo ? applyDestPad(geo, place.code) : null;
 }
 
 /**
@@ -369,8 +393,9 @@ export function paintClippedFlags(
     if (!clipParts.length) continue;
 
     const destPolys = place.dest.flatMap(p => p.polygons);
-    const geo = lonLatBBox(destPolys);
-    if (!geo) continue;
+    const geoRaw = lonLatBBox(destPolys);
+    if (!geoRaw) continue;
+    const geo = applyDestPad(geoRaw, place.code);
 
     const clip = projectPolygons(
       map,

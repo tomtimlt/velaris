@@ -290,7 +290,7 @@ describe("flag placements", () => {
     expect(byCode.GB.clip.some(p => p.iso === "IE")).toBe(false);
     const gbDest = placementDestBBox(byCode.GB);
     expect(gbDest).not.toBeNull();
-    expect(gbDest![0]).toBeLessThan(-8);
+    expect(gbDest![0]).toBeLessThan(-12);
   });
 });
 
