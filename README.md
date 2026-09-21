@@ -4,6 +4,10 @@ Terminal macro / trading (style TradingView) : données de marché réelles, san
 
 Clone depuis [tomtimlt/velaris](https://github.com/tomtimlt/velaris). Frontend React + Vite, API Hono + tRPC.
 
+## Conventions & état du projet
+
+Les conventions de branches/PR, les frontières de stack et l'identité des commits sont documentées dans [`AGENTS.md`](./AGENTS.md). Déployé sur Vercel (équipe `envie1`, projet `velaris`) — `master` est la branche de production ; toute modification passe par une branche préfixée (`cursor/`, `claude/`, `thomas/`) + une pull request.
+
 ## Lancer en local
 
 ```bash
