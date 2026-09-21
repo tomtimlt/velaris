@@ -4,6 +4,10 @@ Terminal macro / trading (style TradingView) : données de marché réelles, san
 
 Frontend React + Vite, API Hono + tRPC.
 
+## État du projet & conventions
+
+L’arbre produit est **`origin/master`** (landing ouverte, ticker, heatmap/World, planisphère). Toute nouvelle branche part de là. Conventions : [`AGENTS.md`](./AGENTS.md). Projet Vercel : équipe `envie1`, projet `velaris` (`prj_1geYbIfQxcKtA67XnwyvdZ4Bu1GY`).
+
 ## Lancer en local
 
 ```bash

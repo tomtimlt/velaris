@@ -1,0 +1,8 @@
+---
+description: Velaris repo conventions — always branch from origin/master.
+alwaysApply: true
+---
+
+Read and follow `AGENTS.md` at the repo root. It is the single source of truth for stack, git, and Vercel.
+
+Always start from **current `origin/master`** (`git fetch origin` first). That tree is the product (open landing, ticker, heatmap/World switch, planisphere). Do not start from `cursor/velaris-logos-fddc`, `cursor/laravel-backend-admin-6943` (already merged), or an old remote/folder name. The product is **Velaris**.
