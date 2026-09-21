@@ -18,6 +18,7 @@ import {
 import type { FeatureCollection } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BRAND_GREEN, BRAND_GREEN_NEON } from "@/lib/brandColors";
+import { regionFlagSrc } from "@/lib/flags";
 import {
   EU_ZONE_ISOS,
   MARKETS,
@@ -26,8 +27,10 @@ import {
   consultableFillFor,
   consultableFillOpacity,
   detachFrenchGuiana,
+  featureByIso,
   isoToMarket,
   isEuZoneIso,
+  mainlandRing,
   marketIsos,
   markerFor,
   paintedIsos,
@@ -37,6 +40,7 @@ import {
   MAP_ATTRIBUTION,
   MAP_THEME,
 } from "@/components/monitor/layers/layerStyles";
+import { buildFlagOverlay } from "./flagOverlay";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
@@ -216,6 +220,8 @@ export default function MacroWorldGlobe({
   const fitWorldRef = useRef<(animate?: boolean) => void>(() => {});
   const [hoverMarket, setHoverMarket] = useState<string | null>(null);
   const [hoverIso, setHoverIso] = useState<string | null>(null);
+  const [flagsReady, setFlagsReady] = useState(false);
+  const flagsReadyRef = useRef(false);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -466,7 +472,7 @@ export default function MacroWorldGlobe({
       hoverIso: () => hoverIsoRef.current,
       hoverMarket: () => isoToMarket(hoverIsoRef.current),
       euHover: () => euHoverRef.current,
-      flagsReady: () => false,
+      flagsReady: () => flagsReadyRef.current,
       projection: () => "planisphere",
       fitWorld() {
         fitWorld(false);
@@ -477,6 +483,75 @@ export default function MacroWorldGlobe({
     ).__velarisMacroGlobe = debug;
 
     let cancelled = false;
+
+    /**
+     * One flag per painted country, stretched over its own mainland shape —
+     * not one flag floating at the zone's center. Reuses one decoded
+     * <img> per market (EU alone covers ~26 countries) instead of decoding
+     * the same flag SVG once per country. Runs after the flat fill is
+     * already on screen and never blocks `ready`: a slower decode just
+     * means the flat market colour holds a beat longer before flags land.
+     */
+    const paintFlags = async (fc: FeatureCollection) => {
+      const marketCodes = new Set(
+        paintedIsos()
+          .map(iso => isoToMarket(iso))
+          .filter((code): code is string => code != null)
+      );
+      const images = new Map<string, HTMLImageElement>();
+      await Promise.all(
+        [...marketCodes].map(async code => {
+          const src = regionFlagSrc(code);
+          if (!src) return;
+          const img = new Image();
+          img.src = src;
+          try {
+            await img.decode();
+            if (!cancelled) images.set(code, img);
+          } catch {
+            /* flag asset failed to decode — that market keeps its flat fill */
+          }
+        })
+      );
+      if (cancelled || !map.getLayer("countries-line")) return;
+
+      let painted = 0;
+      for (const iso of paintedIsos()) {
+        const marketCode = isoToMarket(iso);
+        const img = marketCode ? images.get(marketCode) : undefined;
+        if (!img) continue;
+        const ring = mainlandRing(featureByIso(fc, iso)?.geometry ?? null);
+        if (!ring) continue;
+        const overlay = buildFlagOverlay(ring, img);
+        if (!overlay) continue;
+        const sourceId = `flag-${iso}`;
+        if (map.getSource(sourceId)) continue;
+        try {
+          map.addSource(sourceId, {
+            type: "image",
+            url: overlay.dataUrl,
+            coordinates: overlay.coordinates,
+          });
+          map.addLayer(
+            {
+              id: `${sourceId}-layer`,
+              type: "raster",
+              source: sourceId,
+              paint: { "raster-fade-duration": 0 },
+            },
+            "countries-line"
+          );
+          painted++;
+        } catch {
+          /* map torn down mid-loop, or layer already exists */
+        }
+      }
+      if (painted > 0 && !cancelled) {
+        flagsReadyRef.current = true;
+        setFlagsReady(true);
+      }
+    };
+
     const boot = async () => {
       try {
         const [raw] = await Promise.all([
@@ -495,6 +570,7 @@ export default function MacroWorldGlobe({
           if (cancelled) return;
           setReady(true);
         });
+        void paintFlags(fc);
       } catch {
         if (!cancelled) setReady(true);
       }
@@ -545,7 +621,7 @@ export default function MacroWorldGlobe({
       data-macro-world-globe="1"
       data-projection="planisphere"
       data-globe-ready={ready ? "true" : "false"}
-      data-flags-ready="false"
+      data-flags-ready={flagsReady ? "true" : "false"}
       data-hover-iso={hoverIso ?? ""}
       data-hover-market={hoverMarket ?? ""}
       data-eu-hover={euHover ? "true" : "false"}
