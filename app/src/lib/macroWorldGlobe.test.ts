@@ -13,6 +13,8 @@ import {
   FLAG_FILES,
   MARKET_FILL,
   MARKET_IDS,
+  MARKETS,
+  PLANISPHERE_BOUNDS,
   consultableFillFor,
   consultableFillOpacity,
   detachFrenchGuiana,
@@ -58,6 +60,20 @@ describe("Macro World consultable countries", () => {
     expect(eu!.lon).toBeLessThan(16);
     expect(eu!.lat).toBeGreaterThan(45);
     expect(eu!.lat).toBeLessThan(55);
+  });
+
+  it("fits a planisphere that keeps every consultable market on screen", () => {
+    const [[west, south], [east, north]] = PLANISPHERE_BOUNDS;
+    expect(west).toBeLessThan(-140);
+    expect(east).toBeGreaterThan(170);
+    expect(south).toBeLessThan(-40);
+    expect(north).toBeGreaterThan(70);
+    for (const m of MARKETS) {
+      expect(m.lon).toBeGreaterThan(west);
+      expect(m.lon).toBeLessThan(east);
+      expect(m.lat).toBeGreaterThan(south);
+      expect(m.lat).toBeLessThan(north);
+    }
   });
 
   it("maps every EU member except consultable nationals to the euro-area zone", () => {

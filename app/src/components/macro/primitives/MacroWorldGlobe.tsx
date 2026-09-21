@@ -21,6 +21,9 @@ import { BRAND_GREEN, BRAND_GREEN_NEON } from "@/lib/brandColors";
 import {
   EU_ZONE_ISOS,
   MARKETS,
+  PLANISPHERE_BOUNDS,
+  PLANISPHERE_MAX_BOUNDS,
+  PLANISPHERE_PADDING,
   consultableFillFor,
   consultableFillOpacity,
   detachFrenchGuiana,
@@ -222,6 +225,7 @@ export default function MacroWorldGlobe({
   const lockedRef = useRef<string[]>([]);
   const selectedRef = useRef(selected);
   const onSelectRef = useRef(onSelect);
+  const fitWorldRef = useRef<(animate?: boolean) => void>(() => {});
   const [hoverMarket, setHoverMarket] = useState<string | null>(null);
   const [hoverIso, setHoverIso] = useState<string | null>(null);
 
@@ -279,15 +283,23 @@ export default function MacroWorldGlobe({
     const map = new MapLibreMap({
       container: host,
       style: buildStyle(isDarkMode()),
-      center: [15, 20],
-      zoom: 1.6,
-      minZoom: 0.8,
+      center: [10, 20],
+      zoom: 1.3,
+      minZoom: 0,
       maxZoom: 8,
+      maxBounds: PLANISPHERE_MAX_BOUNDS,
+      renderWorldCopies: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      pitch: 0,
+      maxPitch: 0,
       attributionControl: false,
       fadeDuration: 0,
       canvasContextAttributes: { preserveDrawingBuffer: true },
     });
     mapRef.current = map;
+    map.touchZoomRotate.disableRotation();
 
     const paintFlags = () => {
       if (!flagCanvas) return;
@@ -311,9 +323,25 @@ export default function MacroWorldGlobe({
       );
     };
 
+    const fitWorld = (animate = false) => {
+      map.setMinZoom(0);
+      map.fitBounds(PLANISPHERE_BOUNDS, {
+        padding: PLANISPHERE_PADDING,
+        duration: animate ? 450 : 0,
+        essential: true,
+      });
+      map.once("idle", () => {
+        map.setMinZoom(map.getZoom());
+      });
+    };
+    fitWorldRef.current = fitWorld;
+
     const ro = new ResizeObserver(() => {
-      map.resize();
-      paintFlags();
+      requestAnimationFrame(() => {
+        map.resize();
+        if (map.getZoom() <= map.getMinZoom() + 0.12) fitWorld(false);
+        else paintFlags();
+      });
     });
     ro.observe(host);
 
@@ -369,9 +397,9 @@ export default function MacroWorldGlobe({
 
     map.once("style.load", () => {
       try {
-        map.setProjection({ type: "globe" });
+        map.setProjection({ type: "mercator" });
       } catch {
-        /* globe requires a loaded style */
+        /* default is already mercator */
       }
     });
     map.on("move", positionCard);
@@ -477,6 +505,10 @@ export default function MacroWorldGlobe({
       hoverMarket: () => isoToMarket(hoverIsoRef.current),
       euHover: () => euHoverRef.current,
       flagsReady: () => Boolean(atlasRef.current.EU && atlasRef.current.FR),
+      projection: () => "planisphere",
+      fitWorld() {
+        fitWorld(false);
+      },
     };
     (
       window as Window & { __velarisMacroGlobe?: typeof debug }
@@ -500,6 +532,7 @@ export default function MacroWorldGlobe({
         const src = map.getSource("countries") as GeoJSONSource | undefined;
         src?.setData(fc);
         setFlagsReady(Object.keys(atlas).length > 0);
+        fitWorld(false);
         map.once("idle", () => {
           if (cancelled) return;
           paintFlags();
@@ -546,7 +579,7 @@ export default function MacroWorldGlobe({
   const euHover = isEuZoneIso(hoverIso);
 
   const resetView = () => {
-    mapRef.current?.easeTo({ center: [15, 20], zoom: 1.6, duration: 500 });
+    fitWorldRef.current(true);
   };
 
   return (
@@ -554,6 +587,7 @@ export default function MacroWorldGlobe({
       ref={wrapRef}
       className="relative min-h-0 flex-1 overflow-hidden bg-bg-app"
       data-macro-world-globe="1"
+      data-projection="planisphere"
       data-globe-ready={ready ? "true" : "false"}
       data-flags-ready={flagsReady ? "true" : "false"}
       data-hover-iso={hoverIso ?? ""}

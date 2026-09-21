@@ -4,6 +4,7 @@ import {
   CONSULTABLE_NATIONAL_ISOS,
   EU_FLAG_ALIGN_ISOS,
   EU_ZONE_ISOS,
+  centroidOfPolygons,
   clipPolygonsForFlag,
   featureByIso,
   flagUrl,
@@ -27,6 +28,8 @@ export type FlagAtlas = Partial<Record<FlagCode, FlagBitmap>>;
 export type FlagPart = {
   iso: string;
   polygons: PolygonCoords[];
+  lon: number;
+  lat: number;
 };
 
 export type FlagPlacement = {
@@ -134,15 +137,18 @@ export async function loadFlagAtlas(): Promise<FlagAtlas> {
   return atlas;
 }
 
-function partForIso(
-  fc: FeatureCollection,
-  iso: string
-): FlagPart | null {
+function partForIso(fc: FeatureCollection, iso: string): FlagPart | null {
   const feature = featureByIso(fc, iso);
   if (!feature) return null;
   const polygons = clipPolygonsForFlag(iso, feature);
   if (!polygons.length) return null;
-  return { iso, polygons };
+  const c = centroidOfPolygons(polygons);
+  const lon =
+    typeof feature.properties?.lon === "number" ? feature.properties.lon : c?.[0];
+  const lat =
+    typeof feature.properties?.lat === "number" ? feature.properties.lat : c?.[1];
+  if (lon == null || lat == null) return null;
+  return { iso, polygons, lon, lat };
 }
 
 export function placementsFromCountries(fc: FeatureCollection): FlagPlacement[] {
@@ -176,59 +182,73 @@ export function placementClipBBox(place: FlagPlacement) {
 }
 
 type Pt = { x: number; y: number };
+type Box = { minX: number; minY: number; maxX: number; maxY: number };
 
 function projectPolygons(
   map: MapLibreMap,
   polygons: PolygonCoords[],
-  maxSpan: number
-): { rings: Pt[][]; box: { minX: number; minY: number; maxX: number; maxY: number } } {
+  wrapSpan: number
+): { rings: Pt[][]; box: Box } {
   const rings: Pt[][] = [];
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
   let maxY = -Infinity;
   for (const poly of polygons) {
-    const projected: Pt[][] = [];
+    const outer = poly[0];
+    if (!outer || outer.length < 3) continue;
+    const pts: Pt[] = [];
     let pMinX = Infinity;
     let pMaxX = -Infinity;
-    for (const ring of poly) {
-      if (ring.length < 3) continue;
-      const pts: Pt[] = [];
-      for (const pos of ring) {
-        const p = map.project([pos[0], pos[1]]);
-        if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
-          pts.length = 0;
-          break;
-        }
-        pts.push({ x: p.x, y: p.y });
-        if (p.x < pMinX) pMinX = p.x;
-        if (p.x > pMaxX) pMaxX = p.x;
+    let ok = true;
+    for (const pos of outer) {
+      const p = map.project([pos[0], pos[1]]);
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+        ok = false;
+        break;
       }
-      if (pts.length >= 3) projected.push(pts);
+      pts.push({ x: p.x, y: p.y });
+      if (p.x < pMinX) pMinX = p.x;
+      if (p.x > pMaxX) pMaxX = p.x;
     }
-    if (!projected.length || pMaxX - pMinX > maxSpan) continue;
-    for (const pts of projected) {
-      rings.push(pts);
-      for (const p of pts) {
-        if (p.x < minX) minX = p.x;
-        if (p.y < minY) minY = p.y;
-        if (p.x > maxX) maxX = p.x;
-        if (p.y > maxY) maxY = p.y;
-      }
+    if (!ok || pts.length < 3 || pMaxX - pMinX > wrapSpan) continue;
+    rings.push(pts);
+    for (const p of pts) {
+      if (p.x < minX) minX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y > maxY) maxY = p.y;
     }
   }
   return { rings, box: { minX, minY, maxX, maxY } };
 }
 
-function visibleParts(
-  parts: FlagPart[],
-  visibleIsos: ReadonlySet<string>
-): PolygonCoords[] {
-  const out: PolygonCoords[] = [];
-  for (const part of parts) {
-    if (visibleIsos.has(part.iso)) out.push(...part.polygons);
+function geoBBoxToScreen(
+  map: MapLibreMap,
+  bbox: [number, number, number, number]
+): Box | null {
+  const [west, south, east, north] = bbox;
+  if (!(east > west) || !(north > south)) return null;
+  const nw = map.project([west, north]);
+  const se = map.project([east, south]);
+  if (
+    !Number.isFinite(nw.x) ||
+    !Number.isFinite(nw.y) ||
+    !Number.isFinite(se.x) ||
+    !Number.isFinite(se.y)
+  ) {
+    return null;
   }
-  return out;
+  return {
+    minX: Math.min(nw.x, se.x),
+    minY: Math.min(nw.y, se.y),
+    maxX: Math.max(nw.x, se.x),
+    maxY: Math.max(nw.y, se.y),
+  };
+}
+
+function boxHitsCanvas(box: Box, w: number, h: number): boolean {
+  return box.maxX >= 0 && box.maxY >= 0 && box.minX <= w && box.minY <= h;
 }
 
 export function paintClippedFlags(
@@ -236,7 +256,7 @@ export function paintClippedFlags(
   canvas: HTMLCanvasElement,
   atlas: FlagAtlas,
   placements: FlagPlacement[],
-  visibleIsos: ReadonlySet<string>
+  visibleIsos?: ReadonlySet<string>
 ) {
   const wrap = canvas.parentElement;
   const cssW = wrap?.clientWidth || canvas.clientWidth;
@@ -254,25 +274,32 @@ export function paintClippedFlags(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
   ctx.globalAlpha = FLAG_OPACITY;
-  const maxSpan = cssW * 1.35;
+  const wrapSpan = cssW * 1.8;
 
   for (const place of placements) {
     const bmp = atlas[place.code];
     if (!bmp || bmp.opaque.w < 2 || bmp.opaque.h < 2) continue;
-    const clipPolys = visibleParts(place.clip, visibleIsos);
-    if (!clipPolys.length) continue;
-    const destPolys = visibleParts(place.dest, visibleIsos);
-    const clip = projectPolygons(map, clipPolys, maxSpan);
-    const dest = projectPolygons(
+    const clipParts =
+      visibleIsos && visibleIsos.size
+        ? place.clip.filter(p => visibleIsos.has(p.iso))
+        : place.clip;
+    if (!clipParts.length) continue;
+
+    const destPolys = place.dest.flatMap(p => p.polygons);
+    const geo = lonLatBBox(destPolys);
+    if (!geo) continue;
+    const destBox = geoBBoxToScreen(map, geo);
+    if (!destBox || !boxHitsCanvas(destBox, cssW, cssH)) continue;
+    const dw = destBox.maxX - destBox.minX;
+    const dh = destBox.maxY - destBox.minY;
+    if (dw < 4 || dh < 4) continue;
+
+    const clip = projectPolygons(
       map,
-      destPolys.length ? destPolys : clipPolys,
-      maxSpan
+      clipParts.flatMap(p => p.polygons),
+      wrapSpan
     );
     if (!clip.rings.length) continue;
-    const { box } = dest.rings.length ? dest : clip;
-    const dw = box.maxX - box.minX;
-    const dh = box.maxY - box.minY;
-    if (dw < 4 || dh < 4) continue;
 
     ctx.save();
     ctx.beginPath();
@@ -281,15 +308,15 @@ export function paintClippedFlags(
       for (let i = 1; i < ring.length; i++) ctx.lineTo(ring[i].x, ring[i].y);
       ctx.closePath();
     }
-    ctx.clip("evenodd");
+    ctx.clip();
     ctx.drawImage(
       bmp.image,
       bmp.opaque.x,
       bmp.opaque.y,
       bmp.opaque.w,
       bmp.opaque.h,
-      box.minX,
-      box.minY,
+      destBox.minX,
+      destBox.minY,
       dw,
       dh
     );

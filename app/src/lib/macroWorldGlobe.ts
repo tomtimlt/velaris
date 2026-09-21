@@ -36,6 +36,27 @@ export const MARKETS: GlobeMarker[] = [
 export const MARKET_IDS = MARKETS.map(m => m.id);
 
 /**
+ * Flat world frame for Macro World. Tight enough that continents fill the
+ * panel, wide enough that Alaska, New Zealand, and Chile stay on-screen.
+ */
+export const PLANISPHERE_BOUNDS: [[number, number], [number, number]] = [
+  [-172, -56],
+  [179.8, 75],
+];
+
+export const PLANISPHERE_MAX_BOUNDS: [[number, number], [number, number]] = [
+  [-180, -70],
+  [180, 85],
+];
+
+export const PLANISPHERE_PADDING = {
+  top: 28,
+  bottom: 56,
+  left: 24,
+  right: 24,
+} as const;
+
+/**
  * National consultable ISO2 codes. These keep their own colour + flag and are
  * never absorbed into the EU zone, even when the country is an EU member.
  */
@@ -394,6 +415,31 @@ export function lonLatBBox(
   }
   if (!any) return null;
   return [west, south, east, north];
+}
+
+export function centroidOfPolygons(
+  polygons: PolygonCoords[]
+): [number, number] | null {
+  if (!polygons.length) return null;
+  const largest = polygons.reduce((best, poly) =>
+    (poly[0]?.length ?? 0) > (best[0]?.length ?? 0) ? poly : best
+  );
+  const ring = largest[0];
+  if (!ring?.length) return null;
+  const last = ring[ring.length - 1];
+  const closed =
+    ring.length > 1 && last[0] === ring[0][0] && last[1] === ring[0][1];
+  const end = closed ? ring.length - 1 : ring.length;
+  let x = 0;
+  let y = 0;
+  let n = 0;
+  for (let i = 0; i < end; i++) {
+    x += ring[i][0];
+    y += ring[i][1];
+    n += 1;
+  }
+  if (!n) return null;
+  return [x / n, y / n];
 }
 
 export function clipPolygonsForFlag(
