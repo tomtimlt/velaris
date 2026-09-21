@@ -44,12 +44,11 @@ describe('assets-board x-follow (clipToHover)', () => {
     expect(cone).toContain('squareMarker(hover.mouseX')
   })
 
-  it('leaves Highcharts /chart alone', () => {
-    const options = read('src/components/chart/chartOptions.ts')
-    const workspace = read('src/components/chart/ChartWorkspace.tsx')
-    expect(options).not.toContain('HoverXClip')
-    expect(options).not.toContain('clipToHover')
-    expect(workspace).not.toContain('HoverXClip')
-    expect(workspace).not.toContain('clipToHover')
+  it('does not apply x-follow clip to the TradingView /chart route', () => {
+    const page = read('src/pages/Chart.tsx')
+    expect(page).toContain('TvAdvancedChart')
+    expect(page).not.toContain('ChartWorkspace')
+    expect(page).not.toContain('HoverXClip')
+    expect(page).not.toContain('clipToHover')
   })
 })

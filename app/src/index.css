@@ -902,3 +902,39 @@ tr:hover .impact-ecg {
   height: 100%;
   max-height: 100%;
 }
+
+/* /chart Advanced Chart — full route, Velaris black, brand-green attribution. */
+.tv-advanced-chart-host {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #000000;
+}
+
+.tv-advanced-chart-host .tradingview-widget-container__widget {
+  height: calc(100% - 32px);
+  width: 100%;
+}
+
+.tv-advanced-chart-host .tradingview-widget-container__widget iframe {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border: 0;
+}
+
+.tv-advanced-chart-host .tradingview-widget-copyright {
+  height: 32px;
+  line-height: 32px;
+  text-align: center;
+  background: #000000;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13px;
+}
+
+.tv-advanced-chart-host .tradingview-widget-copyright .blue-text {
+  color: #109757;
+}

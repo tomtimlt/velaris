@@ -64,7 +64,7 @@ export interface LineChartProps {
   onBandChange?: (start: number, end: number) => void
   /**
    * Assets-board abscissa scrub: hide the series past the cursor and park a
-   * marker on the remaining tip. On everywhere except Highcharts `/chart`.
+   * marker on the remaining tip. On everywhere except TradingView `/chart`.
    */
   clipToHover?: boolean
   className?: string
