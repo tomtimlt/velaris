@@ -91,7 +91,7 @@ export default function TvWorldMarketSummary({
       title="Market Overview"
       meta={meta}
       className={className}
-      bodyClassName="p-0"
+      bodyClassName="min-h-0 overflow-hidden p-0"
       bare
       error={failed}
       onRetry={() => {

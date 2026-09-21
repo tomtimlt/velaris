@@ -41,6 +41,16 @@ describe("Market Overview heatmap / world switch", () => {
     expect(html).not.toContain(TV_WORLD_MARKET_SUMMARY_SRC);
   });
 
+  it("locks both modes to the heatmap slot height", () => {
+    const page = readFileSync(
+      resolve(process.cwd(), "src/pages/MacroOverview.tsx"),
+      "utf8"
+    );
+    expect(page).toContain(
+      'className="h-[420px] max-h-[420px] min-h-[420px] overflow-hidden lg:h-[600px] lg:max-h-[600px] lg:min-h-[600px]"'
+    );
+  });
+
   it("paints the widget host Velaris black and #109757, not TV lime", () => {
     expect(BRAND_GREEN).toBe("#109757");
     const css = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8");

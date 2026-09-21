@@ -12,7 +12,7 @@ import RiskSentiment from "@/components/macro/RiskSentiment";
 export default function MacroOverview() {
   return (
     <div className="flex flex-col gap-3">
-      <MarketOverview className="min-h-[420px] flex-1 lg:min-h-[600px]" />
+      <MarketOverview className="h-[420px] max-h-[420px] min-h-[420px] overflow-hidden lg:h-[600px] lg:max-h-[600px] lg:min-h-[600px]" />
 
       <div className="grid grid-cols-12 gap-3">
         <MacroDrivers className="col-span-12 min-h-[320px] lg:col-span-6" />
