@@ -2,6 +2,13 @@
 
 Le produit s’appelle **Velaris**. Ne pas le renommer d’après un remote git, un ancien nom de repo, ou un identifiant de package.
 
+**Toute nouvelle branche part de `origin/master` actuel.** C’est l’arbre produit. Ne pas rediscover l’historique git, ne pas partir d’une ancienne feature, d’un remote renommé, ni de `cursor/velaris-logos-fddc` / `cursor/laravel-backend-admin-6943` (déjà mergées dans `master`).
+
+```bash
+git fetch origin
+git checkout -b cursor/<slug> origin/master   # ou claude/<slug> / thomas/<slug>
+```
+
 Ce fichier est la source de vérité unique pour les humains et les agents qui travaillent ici : stack, git, Vercel, et ce qu’il ne faut pas faire. Il ne remplace pas le contexte produit (`plan.md`, `info.md`).
 
 Accent marque : `#109757`. Surfaces : `#000000`.
@@ -10,11 +17,13 @@ Accent marque : `#109757`. Surfaces : `#000000`.
 
 Dashboard macro / trading (style TradingView), données de marché réelles, sans clé API obligatoire par défaut.
 
+**L’arbre produit est `origin/master`** (après [PR #5](https://github.com/tomtimlt/velaris/pull/5)) : landing ouverte (un bouton Enter terminal), ticker TradingView, switch heatmap / World, planisphère en aplats. Pas de Laravel / PHP.
+
 - Frontend : React + Vite + TypeScript + Tailwind, sous `app/`
 - API : Hono + tRPC, sous `app/api/`
 - Déploiement : une seule fonction serverless Vercel, produite par `app/scripts/vercel-build.mjs` (Vite + handler Hono)
 
-Un seul package npm (`app/package.json`). **Ce n’est pas un monorepo.** Clone : [tomtimlt/velaris](https://github.com/tomtimlt/velaris). Trunk : `master`.
+Un seul package npm (`app/package.json`). **Ce n’est pas un monorepo.** Clone : [tomtimlt/velaris](https://github.com/tomtimlt/velaris). Trunk : `master`. Toujours `git fetch origin` avant de brancher.
 
 ## 2. Frontières de stack
 
@@ -25,7 +34,7 @@ Un seul package npm (`app/package.json`). **Ce n’est pas un monorepo.** Clone 
 - Laravel / PHP
 - un second backend, un second serveur, ou une nouvelle stack à côté de Hono/tRPC
 
-Précédent : la branche `cursor/laravel-backend-admin-6943` a ajouté un backend PHP/Laravel entier (227 fichiers) sans que ça ait été demandé. Le PHP a ensuite été retiré sur cette même branche ; le delta utile (landing ouverte, ticker, heatmap/World, planisphère) reste. **La leçon tient toujours : pas de second backend.**
+Précédent : `cursor/laravel-backend-admin-6943` a un temps ajouté un backend PHP/Laravel entier (227 fichiers) sans que ça ait été demandé. Le PHP a été retiré, puis **cette branche a été mergée dans `master` (PR #5)** : le delta utile (landing ouverte, ticker, heatmap/World, planisphère) **est le produit sur `master`**. Ne pas recréer ni rebrancher depuis cette branche. **La leçon tient toujours : pas de second backend.**
 
 Si une tâche semble exiger une techno hors liste, s’arrêter et demander avant d’écrire du code.
 
@@ -50,6 +59,14 @@ Le fichier lu au build est donc `vercel.json` à la racine :
 Ne pas les traduire ni les restructurer sans qu’on le demande. Les contraintes de design vivent dans `plan.md`.
 
 ## 5. Branches et pull requests
+
+**Toujours brancher depuis `origin/master` actuel** (`git fetch origin` d’abord). Cursor, Claude et les humains : même règle.
+
+Ne pas partir de :
+
+- `cursor/velaris-logos-fddc` (mergée, PR #3 — ce n’est plus une base de travail)
+- `cursor/laravel-backend-admin-6943` (mergée, PR #5 — le produit est déjà sur `master`)
+- un ancien nom de remote / dossier (`fucktrader`, `fcknovex`, …)
 
 Tout le monde (humain et agents) passe par une pull request. **Ne jamais pousser `master`.** `master` ne reçoit que des merges de PR. C’est aussi ce qui déclenche le commentaire automatique Vercel (lien de preview) — un push direct ne le génère pas.
 
@@ -104,11 +121,11 @@ Relevé du 21 septembre 2026 (`git fetch origin --prune` puis `git branch -a -v`
 
 Notes (même date, également périmables) :
 
-- Trunk : `master` = logos (PR #3) puis le produit actuel via [PR #5](https://github.com/tomtimlt/velaris/pull/5) (landing ouverte, ticker, heatmap/World, planisphère). Pas de Laravel.
+- **Base de travail : `origin/master` uniquement.** Le produit (landing ouverte, ticker, heatmap/World, planisphère) y est déjà. Logos (PR #3) puis [PR #5](https://github.com/tomtimlt/velaris/pull/5) sont dans cet arbre.
 - `dev` et `cursor/calendar-ticker-asset-board` : supprimées (ancêtre / identique à l’ancien master).
-- `cursor/velaris-logos-fddc` : mergée (PR #3) puis supprimée.
-- `cursor/laravel-backend-admin-6943` : mergée (PR #5) puis supprimée.
-- `cursor/premium-pass-8071` : rebasée sur le nouveau `master` (PR #1 ; overlap 8 fichiers résolu dans cette PR).
+- `cursor/velaris-logos-fddc` : mergée (PR #3) puis supprimée — ne plus s’en servir comme base.
+- `cursor/laravel-backend-admin-6943` : mergée (PR #5) puis supprimée — ne plus s’en servir comme base.
+- `cursor/premium-pass-8071` : rebasée sur `master` (PR #1).
 - `cursor/velaris-brand-logos-d3b8` : **gardée** — pas un sous-ensemble de fddc (PNGs `app/public/brand/` + header MacroOverview uniques).
 - `claude/vercel-project-visibility-u623n4` : copie plus courte des fichiers de visibilité — **ne pas merger** ; préférer [PR #6](https://github.com/tomtimlt/velaris/pull/6).
 
@@ -124,7 +141,7 @@ L’auteur d’une PR doit rester lisible d’un coup d’œil sur GitHub / Verc
 
 - Ne pas introduire une nouvelle stack (Laravel, PHP, second backend, autre framework) sans discussion.
 - Ne pas pousser directement sur `master`.
+- Ne pas brancher depuis une ancienne feature (`cursor/velaris-logos-fddc`, `cursor/laravel-backend-admin-6943`, …) : toujours `origin/master`.
 - Ne pas supprimer un `vercel.json` sans décision explicite (Root Directory = racine, confirmé ; les deux fichiers restent).
 - Ne pas supposer qu’une preview SSO est visible publiquement.
 - Ne pas renommer Velaris d’après un remote git ou un ancien nom de repo.
-- Ne pas créer `.cursor/rules/` tant qu’une session Cursor fraîche charge bien ce fichier.
