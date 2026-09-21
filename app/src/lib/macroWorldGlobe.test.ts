@@ -9,7 +9,6 @@ import {
   EU_MEMBER_ISOS,
   EU_ZONE_BLUE,
   EU_ZONE_ISOS,
-  FILL_OPACITY,
   MARKET_FILL,
   MARKET_IDS,
   MARKETS,
@@ -154,12 +153,10 @@ describe("consultableFillFor", () => {
     expect(light[light.length - 1]).toBe(MAP_THEME.light.fillDefault);
   });
 
-  it("lowers opacity on painted countries only", () => {
-    expect(FILL_OPACITY).toBeGreaterThan(0.2);
-    expect(FILL_OPACITY).toBeLessThan(0.7);
+  it("hides the flat fill on painted countries — their flag overlay is the only colour", () => {
     const expr = consultableFillOpacity();
     expect(expr[0]).toBe("match");
-    expect(expr).toContain(FILL_OPACITY);
+    expect(expr).toContain(0);
     expect(expr[expr.length - 1]).toBe(1);
     expect(paintedIsos()).toEqual(
       expect.arrayContaining(["US", "FR", "GB", "DE", "IT", "ES"])

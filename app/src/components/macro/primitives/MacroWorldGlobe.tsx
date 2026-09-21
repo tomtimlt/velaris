@@ -15,11 +15,12 @@ import {
   type MapMouseEvent,
   type StyleSpecification,
 } from "maplibre-gl";
-import type { FeatureCollection } from "geojson";
+import type { FeatureCollection, Position } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BRAND_GREEN, BRAND_GREEN_NEON } from "@/lib/brandColors";
 import { regionFlagSrc } from "@/lib/flags";
 import {
+  CONSULTABLE_NATIONAL_ISOS,
   EU_ZONE_ISOS,
   MARKETS,
   PLANISPHERE_BOUNDS,
@@ -485,12 +486,17 @@ export default function MacroWorldGlobe({
     let cancelled = false;
 
     /**
-     * One flag per painted country, stretched over its own mainland shape —
-     * not one flag floating at the zone's center. Reuses one decoded
-     * <img> per market (EU alone covers ~26 countries) instead of decoding
-     * the same flag SVG once per country. Runs after the flat fill is
-     * already on screen and never blocks `ready`: a slower decode just
-     * means the flat market colour holds a beat longer before flags land.
+     * A national market gets its own flag over its own mainland shape. The
+     * EU zone is different on purpose: it is one bloc, so it gets one EU
+     * flag stretched across every member's combined shape — the emblem
+     * lands wherever it geometrically falls (typically central Europe) and
+     * every other member just shows the plain part of the same flag, the
+     * way one paper map prints a single flag over a multi-country region
+     * rather than repeating a shrunk copy of it in each member. Either way
+     * the flag is the only colour a painted country shows: the flat market
+     * fill's opacity is 0 for every painted iso (see `consultableFillOpacity`),
+     * so a slow decode or a failed source add just leaves that spot
+     * unpainted for a beat rather than reverting to a flat colour.
      */
     const paintFlags = async (fc: FeatureCollection) => {
       const marketCodes = new Set(
@@ -509,23 +515,18 @@ export default function MacroWorldGlobe({
             await img.decode();
             if (!cancelled) images.set(code, img);
           } catch {
-            /* flag asset failed to decode — that market keeps its flat fill */
+            /* flag asset failed to decode — that market stays unpainted */
           }
         })
       );
       if (cancelled || !map.getLayer("countries-line")) return;
 
-      let painted = 0;
-      for (const iso of paintedIsos()) {
-        const marketCode = isoToMarket(iso);
-        const img = marketCode ? images.get(marketCode) : undefined;
-        if (!img) continue;
-        const ring = mainlandRing(featureByIso(fc, iso)?.geometry ?? null);
-        if (!ring) continue;
-        const overlay = buildFlagOverlay(ring, img);
-        if (!overlay) continue;
-        const sourceId = `flag-${iso}`;
-        if (map.getSource(sourceId)) continue;
+      const addOverlay = (id: string, rings: Position[][], img: HTMLImageElement) => {
+        if (rings.length === 0) return false;
+        const overlay = buildFlagOverlay(rings, img);
+        if (!overlay) return false;
+        const sourceId = `flag-${id}`;
+        if (map.getSource(sourceId)) return false;
         try {
           map.addSource(sourceId, {
             type: "image",
@@ -541,11 +542,31 @@ export default function MacroWorldGlobe({
             },
             "countries-line"
           );
-          painted++;
+          return true;
         } catch {
           /* map torn down mid-loop, or layer already exists */
+          return false;
         }
+      };
+
+      let painted = 0;
+      for (const iso of CONSULTABLE_NATIONAL_ISOS) {
+        const marketCode = isoToMarket(iso);
+        const img = marketCode ? images.get(marketCode) : undefined;
+        if (!img) continue;
+        const ring = mainlandRing(featureByIso(fc, iso)?.geometry ?? null);
+        if (!ring) continue;
+        if (addOverlay(iso, [ring], img)) painted++;
       }
+
+      const euImg = images.get("EU");
+      if (euImg) {
+        const euRings = EU_ZONE_ISOS.map(iso =>
+          mainlandRing(featureByIso(fc, iso)?.geometry ?? null)
+        ).filter((ring): ring is Position[] => ring != null);
+        if (addOverlay("EU", euRings, euImg)) painted++;
+      }
+
       if (painted > 0 && !cancelled) {
         flagsReadyRef.current = true;
         setFlagsReady(true);

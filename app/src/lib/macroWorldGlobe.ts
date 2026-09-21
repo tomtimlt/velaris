@@ -149,9 +149,6 @@ export const MARKET_FILL = {
   },
 } as const;
 
-/** Consultable / EU-zone fill — translucent so unpainted land stays distinct. */
-export const FILL_OPACITY = 0.45;
-
 const ISO_TO_MARKET: Record<string, string> = {
   US: "US",
   CA: "CA",
@@ -243,8 +240,13 @@ export function consultableFillFor(dark: boolean): ExpressionSpecification {
   ];
 }
 
+/**
+ * Painted markets are shown by their flag overlay alone now — no flat tint
+ * underneath it, and none left showing on the sliver a country's own flag
+ * overlay doesn't cover (a small outlying island, or a slow flag decode).
+ */
 export function consultableFillOpacity(): ExpressionSpecification {
-  return ["match", ["get", "iso2"], paintedIsos(), FILL_OPACITY, 1];
+  return ["match", ["get", "iso2"], paintedIsos(), 0, 1];
 }
 
 export type PolygonCoords = Position[][];

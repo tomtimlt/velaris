@@ -45,19 +45,35 @@ function canvasSize(bounds: LonLatBounds): { width: number; height: number } {
   return { width, height };
 }
 
+function combineBounds(bounds: LonLatBounds[]): LonLatBounds {
+  return bounds.reduce((acc, b) => ({
+    west: Math.min(acc.west, b.west),
+    south: Math.min(acc.south, b.south),
+    east: Math.max(acc.east, b.east),
+    north: Math.max(acc.north, b.north),
+  }));
+}
+
 /**
- * Rasterizes `image` (a decoded flag) clipped to `ring`'s own outline,
- * stretched to that ring's bounding box — not tiled, not centered. The
- * result is transparent everywhere outside the country's shape, so it can
- * sit on a MapLibre `image` source positioned at the same bounding box and
- * read as "this country filled with its flag" rather than a sticker on top
- * of it.
+ * Rasterizes `image` (a decoded flag) clipped to the union of `rings`,
+ * stretched once over their combined bounding box — not tiled, not
+ * centered, and not repeated per ring. Pass a single country's mainland
+ * ring for a national flag, or every member's ring for a bloc like the EU
+ * so the whole union reads as one flag draped across it (only the member
+ * whose shape happens to sit under the flag's own emblem shows it; the
+ * rest simply show whatever plain part of the flag falls over them — the
+ * same as a real paper map printed with one flag over a multi-country
+ * region). The result is transparent everywhere outside every ring, so it
+ * can sit on a MapLibre `image` source positioned at that combined
+ * bounding box and read as "this area filled with its flag" rather than a
+ * sticker on top of it.
  */
 export function buildFlagOverlay(
-  ring: Position[],
+  rings: Position[][],
   image: CanvasImageSource
 ): FlagOverlay | null {
-  const bounds = ringBounds(ring);
+  if (rings.length === 0) return null;
+  const bounds = combineBounds(rings.map(ringBounds));
   const { west, south, east, north } = bounds;
   if (!(east > west) || !(north > south)) return null;
 
@@ -74,13 +90,15 @@ export function buildFlagOverlay(
 
   ctx.save();
   ctx.beginPath();
-  ring.forEach(([lon, lat], i) => {
-    const x = ((lon - west) / (east - west)) * width;
-    const y = ((mercNorth - mercatorY(lat)) / mercSpan) * height;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  });
-  ctx.closePath();
+  for (const ring of rings) {
+    ring.forEach(([lon, lat], i) => {
+      const x = ((lon - west) / (east - west)) * width;
+      const y = ((mercNorth - mercatorY(lat)) / mercSpan) * height;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+  }
   ctx.clip();
   ctx.drawImage(image, 0, 0, width, height);
   ctx.restore();
