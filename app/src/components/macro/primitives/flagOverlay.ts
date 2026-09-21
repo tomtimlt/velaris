@@ -16,9 +16,25 @@ export type FlagOverlay = {
   ];
 };
 
+/**
+ * A MapLibre `image` source doesn't paint by latitude — it places the four
+ * corners at their projected (Web Mercator) positions and interpolates the
+ * texture linearly between them. Mercator's vertical scale grows with
+ * latitude, so for a country spanning real latitude range (Canada's ring
+ * reaches past 70°N) "linear in latitude" and "linear in Mercator" land in
+ * very different places — the flag would sit correctly at the equator and
+ * drift further off the coastline the further north the ring goes. Clipping
+ * against this instead of raw latitude keeps the raster aligned with what
+ * MapLibre actually draws.
+ */
+function mercatorY(latDeg: number): number {
+  const lat = (latDeg * Math.PI) / 180;
+  return Math.log(Math.tan(Math.PI / 4 + lat / 2));
+}
+
 function canvasSize(bounds: LonLatBounds): { width: number; height: number } {
   const w = bounds.east - bounds.west;
-  const h = bounds.north - bounds.south;
+  const h = mercatorY(bounds.north) - mercatorY(bounds.south);
   const wide = w >= h;
   const width = wide
     ? FLAG_RASTER_MAX_DIM
@@ -52,11 +68,15 @@ export function buildFlagOverlay(
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
 
+  const mercNorth = mercatorY(north);
+  const mercSouth = mercatorY(south);
+  const mercSpan = mercNorth - mercSouth;
+
   ctx.save();
   ctx.beginPath();
   ring.forEach(([lon, lat], i) => {
     const x = ((lon - west) / (east - west)) * width;
-    const y = ((north - lat) / (north - south)) * height;
+    const y = ((mercNorth - mercatorY(lat)) / mercSpan) * height;
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   });
