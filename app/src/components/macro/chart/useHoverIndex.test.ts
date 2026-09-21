@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { svgMouseX, svgMouseY } from './useHoverIndex'
+import { plotRelative, svgMouseX, svgMouseY } from './useHoverIndex'
 
 describe('svgMouseY', () => {
   it('shifts plot-relative Y into SVG space by padding.top', () => {
@@ -24,5 +24,19 @@ describe('svgMouseX', () => {
   it('clamps to the plot before adding padding', () => {
     expect(svgMouseX(-4, 8, 200)).toBe(8)
     expect(svgMouseX(400, 8, 200)).toBe(208)
+  })
+})
+
+describe('plotRelative', () => {
+  it('is identity when the capture rect matches the plot', () => {
+    expect(plotRelative(50, 200, 200)).toBe(50)
+  })
+
+  it('scales CSS offsets into viewBox units', () => {
+    expect(plotRelative(50, 100, 320)).toBe(160)
+  })
+
+  it('returns 0 when the capture rect has no size', () => {
+    expect(plotRelative(10, 0, 200)).toBe(0)
   })
 })

@@ -1,5 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { X } from 'lucide-react'
+import { HoverCapture, HoverCrosshair } from '@/components/macro/chart/ChartFrame'
+import { createPlot } from '@/components/macro/chart/scale'
+import { useHoverIndex } from '@/components/macro/chart/useHoverIndex'
 import {
   BAND_LABEL,
   bandTextColor,
@@ -36,15 +39,15 @@ const PAD_T = 10
 const PAD_B = 20
 
 function VolConeChart({ cone }: { cone: VolCone }) {
-  const [hover, setHover] = useState<number | null>(null)
   const hs = cone.horizons
+  const n = hs.length
+  const yMax = Math.max(...hs.map((h) => h.p90), 1) * 1.15
+  const pad = { left: PAD_L, right: PAD_R, top: PAD_T, bottom: PAD_B }
+  const plot = createPlot(CONE_W, CONE_H, Math.max(n, 2), { min: 0, max: yMax }, pad)
+  const hover = useHoverIndex(plot)
 
-  const yMax = Math.max(...hs.map((h) => h.p90)) * 1.15
-  const innerW = CONE_W - PAD_L - PAD_R
-  const innerH = CONE_H - PAD_T - PAD_B
-
-  const xAt = (i: number) => PAD_L + (hs.length === 1 ? innerW / 2 : (i / (hs.length - 1)) * innerW)
-  const yAt = (v: number) => PAD_T + innerH - (v / yMax) * innerH
+  const xAt = plot.x
+  const yAt = plot.y
 
   const bandPath = (pick: 'lo' | 'hi', loKey: 'p10' | 'p25' | 'p50' | 'p75', hiKey: 'p25' | 'p50' | 'p75' | 'p90') => {
     void pick
@@ -60,8 +63,8 @@ function VolConeChart({ cone }: { cone: VolCone }) {
   const yTicks = [0, yMax / 2, yMax].map((v) => Math.round(v / 5) * 5)
 
   return (
-    <div>
-      <svg viewBox={`0 0 ${CONE_W} ${CONE_H}`} className="w-full" onMouseLeave={() => setHover(null)}>
+    <div className="relative">
+      <svg viewBox={`0 0 ${CONE_W} ${CONE_H}`} className="w-full">
         {yTicks.map((t) => (
           <g key={t}>
             <line x1={PAD_L} x2={CONE_W - PAD_R} y1={yAt(t)} y2={yAt(t)} stroke="#232329" strokeWidth={1} />
@@ -79,33 +82,15 @@ function VolConeChart({ cone }: { cone: VolCone }) {
 
         {hs.map((h, i) => (
           <g key={h.h}>
-            <line
-              x1={xAt(i)}
-              x2={xAt(i)}
-              y1={PAD_T}
-              y2={CONE_H - PAD_B}
-              stroke="#33333C"
-              strokeWidth={1}
-              strokeDasharray="2 4"
-              opacity={hover === i ? 1 : 0}
-            />
             <text
               x={xAt(i)}
               y={CONE_H - 6}
               textAnchor="middle"
               fontSize={10}
-              fill={hover === i ? '#EDEDF2' : '#85859A'}
+              fill={hover.index === i ? '#EDEDF2' : '#85859A'}
             >
               {h.h}d
             </text>
-            <rect
-              x={xAt(i) - innerW / (hs.length * 2)}
-              width={innerW / hs.length}
-              y={PAD_T}
-              height={innerH}
-              fill="transparent"
-              onMouseEnter={() => setHover(i)}
-            />
             <line
               x1={xAt(i) - 5}
               x2={xAt(i) + 5}
@@ -126,11 +111,17 @@ function VolConeChart({ cone }: { cone: VolCone }) {
             </text>
           </g>
         ))}
+        <HoverCrosshair plot={plot} hover={hover} />
+        <HoverCapture plot={plot} hover={hover} />
       </svg>
 
       <div className="mt-2 space-y-1 pt-2">
-        {hs.map((h) => (
-          <div key={h.h} className="flex items-baseline gap-2 text-mono-sm">
+        {hs.map((h, i) => (
+          <div
+            key={h.h}
+            className="flex items-baseline gap-2 text-mono-sm"
+            style={{ color: hover.index === i ? '#EDEDF2' : undefined }}
+          >
             <span className="w-8 text-text-secondary">{h.h}d</span>
             <span className="tnum text-text-primary">{h.current.toFixed(1)}%</span>
             <span className="tnum" style={{ color: bandTextColor(h.band) }}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createPlot, floatIndexAt, lerpAt, linearDomain, niceStep, pearson, toPercentChange } from "./scale";
+import { createPlot, floatIndexAt, lerpAt, linearDomain, niceStep, pearson, toPercentChange, barIndexAt, createBarPlot } from "./scale";
 
 describe("niceStep", () => {
   it("rounds up to 1/2/5/10 times a power of ten", () => {
@@ -74,6 +74,33 @@ describe("createPlot", () => {
   it("is not ready without a usable area", () => {
     expect(createPlot(0, 0, 5, { min: 0, max: 1 }).ready).toBe(false);
     expect(createPlot(200, 100, 1, { min: 0, max: 1 }).ready).toBe(false);
+  });
+});
+
+describe("barIndexAt", () => {
+  it("floors into the slot under the cursor", () => {
+    expect(barIndexAt(0, 120, 12)).toBe(0);
+    expect(barIndexAt(9, 120, 12)).toBe(0);
+    expect(barIndexAt(10, 120, 12)).toBe(1);
+    expect(barIndexAt(119, 120, 12)).toBe(11);
+  });
+
+  it("clamps past the last bar", () => {
+    expect(barIndexAt(-4, 120, 12)).toBe(0);
+    expect(barIndexAt(400, 120, 12)).toBe(11);
+  });
+});
+
+describe("createBarPlot", () => {
+  const plot = createBarPlot(120, 80, 4, { min: 0, max: 10 }, { left: 0, right: 0, top: 0, bottom: 0 });
+
+  it("centres x on each bar slot", () => {
+    expect(plot.x(0)).toBe(15);
+    expect(plot.x(3)).toBe(105);
+  });
+
+  it("is ready with a single bar", () => {
+    expect(createBarPlot(120, 80, 1, { min: 0, max: 1 }).ready).toBe(true);
   });
 });
 

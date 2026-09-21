@@ -1,6 +1,11 @@
 import { useMemo } from 'react'
 import { useMeasure } from '@/components/macro/utils'
+import ChartTooltip, { TooltipHeader, TooltipRow } from '@/components/macro/chart/ChartTooltip'
+import { HoverCapture, HoverCrosshair } from '@/components/macro/chart/ChartFrame'
 import { AXIS_FONT } from '@/components/macro/chart/format'
+import { squareMarker } from '@/components/macro/chart/path'
+import { createPlot } from '@/components/macro/chart/scale'
+import { useHoverIndex } from '@/components/macro/chart/useHoverIndex'
 import { mmYy, type CotClassPulse } from './shared'
 
 const PAD = { top: 14, right: 42, bottom: 24, left: 36 }
@@ -16,17 +21,18 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
   const hist = pulse?.history ?? []
   const n = hist.length
 
-  const plot = useMemo(() => {
-    const w = Math.max(0, width - PAD.left - PAD.right)
-    const h = Math.max(0, height - PAD.top - PAD.bottom)
-    const x = (i: number) => PAD.left + (n <= 1 ? w / 2 : (i / (n - 1)) * w)
-    const yC = (v: number) => PAD.top + h - (v / 100) * h
-    const yB = (v: number) => PAD.top + h - ((v + 1) / 2) * h
-    return { w, h, x, yC, yB, ready: width > 40 && height > 40 && n > 1 }
-  }, [width, height, n])
+  const plot = createPlot(width, height, n, { min: 0, max: 100 }, PAD)
+  const hover = useHoverIndex(plot)
 
-  const crowdLine = hist.map((p, i) => `${i === 0 ? 'M' : 'L'}${plot.x(i).toFixed(1)},${plot.yC(p.crowding).toFixed(1)}`).join(' ')
-  const biasLine = hist.map((p, i) => `${i === 0 ? 'M' : 'L'}${plot.x(i).toFixed(1)},${plot.yB(p.bias).toFixed(1)}`).join(' ')
+  const yC = (v: number) => plot.y(v)
+  const yB = (v: number) => PAD.top + plot.plotH - ((v + 1) / 2) * plot.plotH
+
+  const crowdLine = hist
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${plot.x(i).toFixed(1)},${yC(p.crowding).toFixed(1)}`)
+    .join(' ')
+  const biasLine = hist
+    .map((p, i) => `${i === 0 ? 'M' : 'L'}${plot.x(i).toFixed(1)},${yB(p.bias).toFixed(1)}`)
+    .join(' ')
 
   const xTicks = useMemo(() => {
     if (n === 0) return []
@@ -38,28 +44,30 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
     return ticks
   }, [n])
 
+  const point = hover.index != null ? hist[hover.index] : null
+
   return (
     <div ref={ref} className="relative min-h-0 min-w-0 flex-1">
       {plot.ready && (
         <svg width={width} height={height} className="overflow-visible">
           <rect
             x={PAD.left}
-            y={plot.yC(100)}
-            width={plot.w}
-            height={plot.yC(50) - plot.yC(100)}
+            y={yC(100)}
+            width={plot.plotW}
+            height={yC(50) - yC(100)}
             fill="rgb(var(--down) / 0.08)"
           />
           {[0, 25, 50, 75, 100].map((t) => (
             <g key={t}>
               <line
                 x1={PAD.left}
-                x2={PAD.left + plot.w}
-                y1={plot.yC(t)}
-                y2={plot.yC(t)}
+                x2={PAD.left + plot.plotW}
+                y1={yC(t)}
+                y2={yC(t)}
                 stroke="#1E1E24"
                 strokeWidth={1}
               />
-              <text x={PAD.left - 6} y={plot.yC(t) + 3} textAnchor="end" fontSize={9} fill="#9A9AA8" style={AXIS_FONT}>
+              <text x={PAD.left - 6} y={yC(t) + 3} textAnchor="end" fontSize={9} fill="#9A9AA8" style={AXIS_FONT}>
                 {t}
               </text>
             </g>
@@ -67,8 +75,8 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
           {[-1, -0.5, 0, 0.5, 1].map((t) => (
             <text
               key={t}
-              x={PAD.left + plot.w + 6}
-              y={plot.yB(t) + 3}
+              x={PAD.left + plot.plotW + 6}
+              y={yB(t) + 3}
               fontSize={9}
               fill="#9A9AA8"
               style={AXIS_FONT}
@@ -78,9 +86,9 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
           ))}
           <line
             x1={PAD.left}
-            x2={PAD.left + plot.w}
-            y1={plot.yB(0)}
-            y2={plot.yB(0)}
+            x2={PAD.left + plot.plotW}
+            y1={yB(0)}
+            y2={yB(0)}
             stroke="#33333C"
             strokeDasharray="3 3"
           />
@@ -99,6 +107,14 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
               {mmYy(hist[i].date)}
             </text>
           ))}
+          <HoverCrosshair plot={plot} hover={hover} />
+          {point && (
+            <g pointerEvents="none">
+              <rect {...squareMarker(plot.x(hover.index as number), yC(point.crowding), 5)} fill={CROWD} />
+              <rect {...squareMarker(plot.x(hover.index as number), yB(point.bias), 5)} fill={BIAS} />
+            </g>
+          )}
+          <HoverCapture plot={plot} hover={hover} />
         </svg>
       )}
       {pulse && (
@@ -112,6 +128,17 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
             Net Bias
           </span>
         </div>
+      )}
+      {point && plot.ready && (
+        <ChartTooltip anchorX={plot.x(hover.index as number)} containerWidth={width} top={PAD.top}>
+          <TooltipHeader>{mmYy(point.date)}</TooltipHeader>
+          <TooltipRow color={CROWD} label="Crowding" value={`${point.crowding.toFixed(1)}%`} />
+          <TooltipRow
+            color={BIAS}
+            label="Bias"
+            value={point.bias >= 0 ? `+${point.bias.toFixed(2)}` : point.bias.toFixed(2)}
+          />
+        </ChartTooltip>
       )}
     </div>
   )

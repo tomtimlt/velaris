@@ -2,7 +2,12 @@ import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatSigned } from '@/components/macro/utils'
 import { useMeasure } from '@/components/macro/utils'
+import ChartTooltip, { TooltipHeader, TooltipRow } from '@/components/macro/chart/ChartTooltip'
+import { HoverCapture, HoverCrosshair } from '@/components/macro/chart/ChartFrame'
 import { AXIS_FONT } from '@/components/macro/chart/format'
+import { squareMarker } from '@/components/macro/chart/path'
+import { createPlot } from '@/components/macro/chart/scale'
+import { useHoverIndex } from '@/components/macro/chart/useHoverIndex'
 import {
   CLASS_LABEL,
   extremeStyle,
@@ -47,11 +52,9 @@ function InstrumentChart({ row, tall }: { row: CotTableRow; tall?: boolean }) {
   const hist = row.history
   const n = hist.length
   const pad = { top: 10, right: 8, bottom: 20, left: 28 }
-  const w = Math.max(0, width - pad.left - pad.right)
-  const h = Math.max(0, height - pad.top - pad.bottom)
-  const x = (i: number) => pad.left + (n <= 1 ? w / 2 : (i / (n - 1)) * w)
-  const y = (v: number) => pad.top + h - (v / 100) * h
-  const ready = width > 40 && height > 40 && n > 1
+  const plot = createPlot(width, height, n, { min: 0, max: 100 }, pad)
+  const hover = useHoverIndex(plot)
+  const { x, y, plotW: w } = plot
 
   const nl = linePath(
     hist.map((p) => p.netLong),
@@ -71,9 +74,11 @@ function InstrumentChart({ row, tall }: { row: CotTableRow; tall?: boolean }) {
     if (xTicks[xTicks.length - 1] !== n - 1) xTicks.push(n - 1)
   }
 
+  const point = hover.index != null ? hist[hover.index] : null
+
   return (
-    <div ref={ref} className={tall ? 'h-[280px] w-full' : 'h-[180px] w-full'}>
-      {ready && (
+    <div ref={ref} className={cn('relative', tall ? 'h-[280px] w-full' : 'h-[180px] w-full')}>
+      {plot.ready && (
         <svg width={width} height={height}>
           <rect x={pad.left} y={y(100)} width={w} height={y(90) - y(100)} fill="rgb(var(--down) / 0.14)" />
           <rect x={pad.left} y={y(10)} width={w} height={y(0) - y(10)} fill="rgb(var(--down) / 0.14)" />
@@ -92,7 +97,22 @@ function InstrumentChart({ row, tall }: { row: CotTableRow; tall?: boolean }) {
               {mmYy(hist[i].date)}
             </text>
           ))}
+          <HoverCrosshair plot={plot} hover={hover} />
+          {point && (
+            <g pointerEvents="none">
+              <rect {...squareMarker(x(hover.index as number), y(point.netLong ?? 0), 5)} fill={NL} />
+              <rect {...squareMarker(x(hover.index as number), y(point.percentile ?? 50), 5)} fill={PCT} />
+            </g>
+          )}
+          <HoverCapture plot={plot} hover={hover} />
         </svg>
+      )}
+      {point && plot.ready && (
+        <ChartTooltip anchorX={x(hover.index as number)} containerWidth={width} top={pad.top}>
+          <TooltipHeader>{mmYy(point.date)}</TooltipHeader>
+          <TooltipRow color={NL} label="Long % of OI" value={`${(point.netLong ?? 0).toFixed(1)}%`} />
+          <TooltipRow color={PCT} label="Percentile" value={String(point.percentile ?? '—')} />
+        </ChartTooltip>
       )}
     </div>
   )

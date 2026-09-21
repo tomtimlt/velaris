@@ -30,6 +30,15 @@ export function svgMouseX(plotRelativeX: number, paddingLeft: number, plotW: num
 }
 
 /**
+ * Map a capture-rect CSS offset into plot units. Identity when the SVG is
+ * 1:1 with the screen; required when a viewBox stretches (vol cone, etc.).
+ */
+export function plotRelative(clientOffset: number, clientSize: number, plotSize: number): number {
+  if (clientSize <= 0) return 0
+  return (clientOffset / clientSize) * plotSize
+}
+
+/**
  * Crosshair tracking for an SVG plot: the vertical line snaps to the nearest
  * data index while the horizontal line follows the cursor freely.
  *
@@ -50,10 +59,10 @@ export function useHoverIndex(
   const onMouseMove = useCallback(
     (e: React.MouseEvent<SVGRectElement>) => {
       const rect = e.currentTarget.getBoundingClientRect()
-      const px = e.clientX - rect.left
+      const px = plotRelative(e.clientX - rect.left, rect.width, plotW)
       setIndex(indexAt(px))
       setMouseX(svgMouseX(px, padding.left, plotW))
-      const py = e.clientY - rect.top
+      const py = plotRelative(e.clientY - rect.top, rect.height, plotH)
       setMouseY(svgMouseY(py, padding.top, plotH))
     },
     [indexAt, padding.left, padding.top, plotH, plotW, setIndex],

@@ -22,6 +22,63 @@ export interface ChartFrameProps {
   hoverLabels?: boolean
 }
 
+/** Vertical (snapped or free) + horizontal (cursor) hair — the suivi primitive. */
+export function HoverCrosshair({
+  plot,
+  hover,
+}: {
+  plot: Pick<Plot, 'padding' | 'plotW' | 'plotH' | 'x'>
+  hover: HoverState
+}) {
+  if (hover.index == null) return null
+  const vx = hover.freeX ? hover.mouseX : plot.x(hover.index)
+  return (
+    <g pointerEvents="none" data-chart-hover="crosshair">
+      <line
+        x1={vx}
+        x2={vx}
+        y1={plot.padding.top}
+        y2={plot.padding.top + plot.plotH}
+        stroke={CHART.axis}
+        strokeWidth={1}
+      />
+      <line
+        x1={plot.padding.left}
+        x2={plot.padding.left + plot.plotW}
+        y1={hover.mouseY}
+        y2={hover.mouseY}
+        stroke={CHART.axis}
+        strokeWidth={1}
+      />
+    </g>
+  )
+}
+
+/** Transparent plot-area rect that drives `useHoverIndex`. */
+export function HoverCapture({
+  plot,
+  hover,
+}: {
+  plot: Pick<Plot, 'padding' | 'plotW' | 'plotH'>
+  hover: HoverState
+}) {
+  return (
+    <rect
+      data-chart-hover="capture"
+      x={plot.padding.left}
+      y={plot.padding.top}
+      width={plot.plotW}
+      height={plot.plotH}
+      fill="transparent"
+      onMouseMove={hover.onMouseMove}
+      onMouseLeave={hover.onMouseLeave}
+      onMouseDown={hover.onMouseDown}
+      onMouseUp={hover.onMouseUp}
+      style={hover.onMouseDown ? { cursor: 'ew-resize' } : undefined}
+    />
+  )
+}
+
 /**
  * Everything in a chart that is not a data mark: grid, axes, zero line,
  * crosshair and the transparent mouse-capture rect.
@@ -107,27 +164,7 @@ export default function ChartFrame({
 
       {children}
 
-      {/* crosshair — vertical snaps to the index, unless freeX follows the cursor */}
-      {hover?.index != null && (
-        <g>
-          <line
-            x1={hover.freeX ? hover.mouseX : x(hover.index)}
-            x2={hover.freeX ? hover.mouseX : x(hover.index)}
-            y1={padding.top}
-            y2={padding.top + plotH}
-            stroke={CHART.axis}
-            strokeWidth={1}
-          />
-          <line
-            x1={padding.left}
-            x2={padding.left + plotW}
-            y1={hover.mouseY}
-            y2={hover.mouseY}
-            stroke={CHART.axis}
-            strokeWidth={1}
-          />
-        </g>
-      )}
+      {hover && <HoverCrosshair plot={plot} hover={hover} />}
 
       {/* axis chips at the crosshair position — inverted cursor value + bar time */}
       {hoverIndex != null && hoverLabels && (
@@ -183,20 +220,7 @@ export default function ChartFrame({
 
       {overlay}
 
-      {hover && (
-        <rect
-          x={padding.left}
-          y={padding.top}
-          width={plotW}
-          height={plotH}
-          fill="transparent"
-          onMouseMove={hover.onMouseMove}
-          onMouseLeave={hover.onMouseLeave}
-          onMouseDown={hover.onMouseDown}
-          onMouseUp={hover.onMouseUp}
-          style={hover.onMouseDown ? { cursor: 'ew-resize' } : undefined}
-        />
-      )}
+      {hover && <HoverCapture plot={plot} hover={hover} />}
     </svg>
   )
 }

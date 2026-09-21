@@ -199,18 +199,14 @@ export default function LineChart({
           maxXLabels={maxXLabels}
           yFormat={yFormat}
           zeroLine={zeroLine}
-          hover={
-            tooltip || onBandChange || clipToHover
-              ? {
-                  ...hover,
-                  freeX: clipToHover,
-                  onMouseMove: onPointerMove,
-                  onMouseLeave: onPointerLeave,
-                  onMouseDown: onPointerDown,
-                  onMouseUp: onPointerUp,
-                }
-              : undefined
-          }
+          hover={{
+            ...hover,
+            freeX: clipToHover,
+            onMouseMove: onPointerMove,
+            onMouseLeave: onPointerLeave,
+            onMouseDown: onPointerDown,
+            onMouseUp: onPointerUp,
+          }}
         >
           {/* Behind the series, so the shaded window reads as background
               rather than as another plotted value. */}

@@ -1,10 +1,11 @@
-import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { EASE, useMeasure } from '../utils'
+import { HoverCapture, HoverCrosshair } from './ChartFrame'
 import { CHART } from './palette'
-import { areaPath, linePath, stepPath } from './path'
-import { linearDomain } from './scale'
+import { areaPath, linePath, squareMarker, stepPath } from './path'
+import { createPlot, linearDomain, ZERO_PADDING } from './scale'
+import { useHoverIndex } from './useHoverIndex'
 
 export interface SparkPoint {
   label: string
@@ -40,42 +41,27 @@ export default function Sparkline({
   className,
 }: SparklineProps) {
   const [ref, { width, height }] = useMeasure<HTMLDivElement>()
-  const [hover, setHover] = useState<number | null>(null)
   const reduce = useReducedMotion()
 
   const n = data.length
-  const ready = width > 0 && height > 0 && n > 1
   const values = data.map((d) => d.value)
   const domain = linearDomain(values, { pad: 0.08, tickCount: 2 })
-
-  const x = (i: number) => (i / (n - 1)) * width
-  const y = (v: number) =>
-    height - ((v - domain.min) / (domain.max - domain.min || 1)) * height
-
+  const plot = createPlot(width, height, n, domain, ZERO_PADDING)
+  const hover = useHoverIndex(plot)
+  const ready = plot.ready
   const build = variant === 'step' ? stepPath : linePath
-  const point = hover != null ? data[hover] : null
+  const point = hover.index != null ? data[hover.index] : null
 
   return (
     <div ref={ref} className={cn('relative h-16 w-full', className)}>
       {ready && (
-        <svg
-          width={width}
-          height={height}
-          className="block"
-          onMouseLeave={() => interactive && setHover(null)}
-          onMouseMove={(e) => {
-            if (!interactive) return
-            const rect = e.currentTarget.getBoundingClientRect()
-            const idx = Math.round(((e.clientX - rect.left) / width) * (n - 1))
-            setHover(Math.min(n - 1, Math.max(0, idx)))
-          }}
-        >
+        <svg width={width} height={height} className="block">
           {baseline != null && (
             <line
               x1={0}
               x2={width}
-              y1={y(baseline)}
-              y2={y(baseline)}
+              y1={plot.y(baseline)}
+              y2={plot.y(baseline)}
               stroke={CHART.axis}
               strokeWidth={1}
               strokeDasharray="3 3"
@@ -83,14 +69,14 @@ export default function Sparkline({
           )}
           {area && (
             <path
-              d={areaPath(values, x, y, height, build)}
+              d={areaPath(values, plot.x, plot.y, height, build)}
               fill={color}
               opacity={0.08}
               stroke="none"
             />
           )}
           <motion.path
-            d={build(values, x, y)}
+            d={build(values, plot.x, plot.y)}
             fill="none"
             stroke={color}
             className="neon-line"
@@ -101,25 +87,18 @@ export default function Sparkline({
             animate={{ pathLength: 1 }}
             transition={{ pathLength: { duration: 0.8, ease: EASE } }}
           />
-          {hover != null && (
-            <line x1={x(hover)} x2={x(hover)} y1={0} y2={height} stroke={CHART.axis} strokeWidth={1} />
+          {interactive && <HoverCrosshair plot={plot} hover={hover} />}
+          {interactive && hover.index != null && point && (
+            <rect {...squareMarker(plot.x(hover.index), plot.y(point.value), 5)} fill={CHART.marker} />
           )}
-          {hover != null && point && (
-            <rect
-              x={x(hover) - 2.5}
-              y={y(point.value) - 2.5}
-              width={5}
-              height={5}
-              fill={CHART.marker}
-            />
-          )}
+          {interactive && <HoverCapture plot={plot} hover={hover} />}
         </svg>
       )}
-      {hover != null && point && (
+      {interactive && hover.index != null && point && (
         <div
           className="tnum pointer-events-none absolute z-10 border border-border-strong bg-bg-panel-raised px-2 py-1 text-mono-sm text-text-primary"
           style={{
-            left: Math.min(Math.max(x(hover) + 8, 0), Math.max(width - 110, 0)),
+            left: Math.min(Math.max(plot.x(hover.index) + 8, 0), Math.max(width - 110, 0)),
             top: 0,
           }}
         >
@@ -138,19 +117,23 @@ export function DualSparkline({
   up,
   down,
   className,
+  format = (v) => v.toFixed(0),
 }: {
   up: number[]
   down: number[]
   className?: string
+  format?: (v: number) => string
 }) {
   const [ref, { width, height }] = useMeasure<HTMLDivElement>()
   const reduce = useReducedMotion()
   const n = Math.min(up.length, down.length)
-  const ready = width > 0 && height > 0 && n > 1
   const domain = linearDomain([...up, ...down], { pad: 0.1, tickCount: 2 })
+  const plot = createPlot(width, height, n, domain, ZERO_PADDING)
+  const hover = useHoverIndex(plot)
+  const ready = plot.ready
 
-  const x = (i: number) => (i / (n - 1)) * width
-  const y = (v: number) => height - ((v - domain.min) / (domain.max - domain.min || 1)) * height
+  const upV = hover.index != null ? up[hover.index] : null
+  const downV = hover.index != null ? down[hover.index] : null
 
   return (
     <div ref={ref} className={cn('relative h-9 w-full', className)}>
@@ -161,9 +144,9 @@ export function DualSparkline({
             { values: up.slice(0, n), color: CHART.up },
           ].map((s) => (
             <g key={s.color}>
-              <path d={areaPath(s.values, x, y, height)} fill={s.color} opacity={0.1} stroke="none" />
+              <path d={areaPath(s.values, plot.x, plot.y, height)} fill={s.color} opacity={0.1} stroke="none" />
               <motion.path
-                d={linePath(s.values, x, y)}
+                d={linePath(s.values, plot.x, plot.y)}
                 fill="none"
                 stroke={s.color}
                 className="neon-line"
@@ -176,7 +159,26 @@ export function DualSparkline({
               />
             </g>
           ))}
+          <HoverCrosshair plot={plot} hover={hover} />
+          {hover.index != null && upV != null && (
+            <rect {...squareMarker(plot.x(hover.index), plot.y(upV), 5)} fill={CHART.up} />
+          )}
+          {hover.index != null && downV != null && (
+            <rect {...squareMarker(plot.x(hover.index), plot.y(downV), 5)} fill={CHART.down} />
+          )}
+          <HoverCapture plot={plot} hover={hover} />
         </svg>
+      )}
+      {hover.index != null && upV != null && downV != null && (
+        <div
+          className="tnum pointer-events-none absolute z-10 border border-border-strong bg-bg-panel-raised px-2 py-1 text-mono-sm text-text-primary"
+          style={{
+            left: Math.min(Math.max(plot.x(hover.index) + 8, 0), Math.max(width - 110, 0)),
+            top: 0,
+          }}
+        >
+          {format(upV)} / {format(downV)}
+        </div>
       )}
     </div>
   )
