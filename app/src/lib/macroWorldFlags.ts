@@ -151,6 +151,15 @@ function partForIso(fc: FeatureCollection, iso: string): FlagPart | null {
   return { iso, polygons, lon, lat };
 }
 
+function largestOnly(polygons: PolygonCoords[]): PolygonCoords[] {
+  if (polygons.length <= 1) return polygons;
+  return [
+    polygons.reduce((best, poly) =>
+      (poly[0]?.length ?? 0) > (best[0]?.length ?? 0) ? poly : best
+    ),
+  ];
+}
+
 export function placementsFromCountries(fc: FeatureCollection): FlagPlacement[] {
   const out: FlagPlacement[] = [];
 
@@ -171,7 +180,15 @@ export function placementsFromCountries(fc: FeatureCollection): FlagPlacement[] 
   for (const iso of CONSULTABLE_NATIONAL_ISOS) {
     const part = partForIso(fc, iso);
     if (!part) continue;
-    out.push({ code: iso, clip: [part], dest: [part] });
+    // Canada (and similar) include tiny arctic islands that stretch the
+    // georeference; keep them in the clip but size the PNG to the mainland.
+    const destPolygons =
+      part.polygons.length > 5 ? largestOnly(part.polygons) : part.polygons;
+    out.push({
+      code: iso,
+      clip: [part],
+      dest: [{ ...part, polygons: destPolygons }],
+    });
   }
   return out;
 }
