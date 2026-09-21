@@ -140,6 +140,26 @@
     @apply bg-accent-solid font-semibold text-white;
   }
 
+  /* Command chrome parallelograms — /____/ via skewX; labels counter-skew. */
+  .chrome-para {
+    --chrome-skew: -12deg;
+    transform: skewX(var(--chrome-skew));
+    border-radius: 0;
+  }
+
+  .chrome-para-inner {
+    --chrome-skew: -12deg;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    transform: skewX(calc(-1 * var(--chrome-skew)));
+  }
+
+  .chrome-para-track {
+    position: relative;
+    border-radius: 0;
+  }
+
   /* Liquid glass — floating surfaces: translucent tint, specular top edge,
      refraction blur. Owns its border; do not pair with border-* utilities. */
   .ui-glass {

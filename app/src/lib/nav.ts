@@ -101,6 +101,15 @@ export const NAV_SECTIONS: NavSection[] = isBetaTest
 
 export const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items)
 
+/** Colored nav thumb: hover, else open tray, else the route section. */
+export function chromeIndicatorKey(
+  hoverGroup: string | null,
+  openGroup: string | null,
+  currentGroup: string | null
+): string | null {
+  return hoverGroup ?? openGroup ?? currentGroup
+}
+
 export function pageTitleForPath(pathname: string): string {
   if (pathname === '/monitor') return 'Monitor'
   if (pathname === '/presets') return 'Presets'
