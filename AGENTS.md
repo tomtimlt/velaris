@@ -31,9 +31,16 @@ Si une tâche semble exiger une techno hors liste, s’arrêter et demander avan
 
 ## 3. Deux `vercel.json`
 
-Il y a `vercel.json` à la racine et `app/vercel.json`. Les deux existent parce que le build Vercel (`app/scripts/vercel-build.mjs`) s’adapte selon que le **Root Directory** du projet est la racine du repo ou `app/`.
+Il y a `vercel.json` à la racine et `app/vercel.json`. Les deux existent parce que le build (`app/scripts/vercel-build.mjs`) s’adapte selon le **Root Directory** Vercel.
 
-Ne supprimer **aucun** des deux tant que le Root Directory réel n’est pas confirmé dans le dashboard Vercel (Project Settings → General). Ce n’est pas à trancher dans une PR de docs.
+**Root Directory confirmé** (21 septembre 2026, projet `prj_1geYbIfQxcKtA67XnwyvdZ4Bu1GY`, équipe `envie1`) : **racine du repo** (`rootDirectory: null`). Ce n’est pas `app/`. Source : payload du bot Vercel sur [PR #6](https://github.com/tomtimlt/velaris/pull/6) (`"rootDirectory":null`) + les commandes racine réellement utilisées.
+
+Le fichier lu au build est donc `vercel.json` à la racine :
+
+- `installCommand`: `npm install --prefix app`
+- `buildCommand`: `node app/scripts/vercel-build.mjs`
+
+`app/vercel.json` n’est **pas** celui du projet actuel (il servirait seulement si le Root Directory passait à `app/`). Ne supprimer **aucun** des deux tant qu’une passe suivante n’a pas décidé de retirer le doublon. La confirmation est faite ; la suppression n’est pas faite ici.
 
 ## 4. Contexte produit
 
@@ -61,7 +68,17 @@ Ne pas déduire « c’est en prod » ou « c’est déployé » depuis le seul 
 - Id projet : `prj_1geYbIfQxcKtA67XnwyvdZ4Bu1GY`
 - Dashboard : [vercel.com/envie1/velaris](https://vercel.com/envie1/velaris)
 
-À regarder dans le dashboard (ou via les outils Vercel de la session, s’ils sont disponibles) : dernier déploiement **Production** vs **Preview**, branche de production (Settings → Git), Root Directory (Settings → General), domaines attachés.
+Réglages confirmés le 21 septembre 2026 (outils Vercel, pas une déduction git) :
+
+- **Production Branch** : `master` (default GitHub = `master` ; les déploiements git de `master` ont `target: production` ; les autres branches ont `target: null` = Preview). Rien à changer.
+- **Intégration GitHub** : preview sur les branches / PRs, production sur les merges dans `master`. Un *promote* / redeploy manuel peut aussi coller les aliases Production sur une preview (arrivé pour `cursor/laravel-backend-admin-6943`).
+- **Root Directory** : racine du repo — voir §3.
+- **Bot Vercel** : commente les PR avec le lien Preview (vérifié sur [PR #6](https://github.com/tomtimlt/velaris/pull/6) ; aussi #3 et #5). Check GitHub : `Vercel` + `Vercel Preview Comments`.
+- **Domaines projet** (tous `gitBranch: null` → Production, aucun scopé à une branche) :
+  - `velaris-envie1.vercel.app`
+  - `velaris-trading.vercel.app` (présent sur le projet, pas dans le plan d’origine)
+- `fcknovex.vercel.app` n’est plus un alias de ce projet (liste vide). Ancien nom ; des restes `fcknovex-git-…` existent encore.
+- **SSO previews** : inchangé (`all_except_custom_domains`). Ne pas y toucher.
 
 Les previews sont protégées par SSO (sauf domaines custom). Une URL `*.vercel.app` de preview n’est pas publique.
 
@@ -97,8 +114,8 @@ Notes (même date, également périmables) :
 
 ## 8. Identité des commits
 
-- **Thomas** : un seul nom (`Thomas`) et l’email `thomaslhostete855@gmail.com`. Ne pas réintroduire les variantes historiques (`Thomas` / `Thomas L'hostete` / `thomas L'hostete`, parfois un autre email).
-- **Cursor** : identité labellisée `Cursor Agent` (déjà la norme des sessions cloud).
+- **Thomas** : un seul nom (`Thomas`) et l’email `thomaslhostete855@gmail.com`. Ne pas réintroduire les variantes historiques (`Thomas` / `Thomas L'hostete` / `thomas L'hostete`, parfois un autre email). La config git du **laptop** de Thomas n’est pas faite ici — autre passe.
+- **Cursor** : identité labellisée `Cursor Agent` (`cursoragent@cursor.com`) — garder.
 - **Claude Code** : trailer `Co-Authored-By` déjà ajouté par l’outil — le garder.
 
 L’auteur d’une PR doit rester lisible d’un coup d’œil sur GitHub / Vercel.
@@ -107,7 +124,7 @@ L’auteur d’une PR doit rester lisible d’un coup d’œil sur GitHub / Verc
 
 - Ne pas introduire une nouvelle stack (Laravel, PHP, second backend, autre framework) sans discussion.
 - Ne pas pousser directement sur `master`.
-- Ne pas supprimer un `vercel.json` avant confirmation du Root Directory.
+- Ne pas supprimer un `vercel.json` sans décision explicite (Root Directory = racine, confirmé ; les deux fichiers restent).
 - Ne pas supposer qu’une preview SSO est visible publiquement.
 - Ne pas renommer Velaris d’après un remote git ou un ancien nom de repo.
 - Ne pas créer `.cursor/rules/` tant qu’une session Cursor fraîche charge bien ce fichier.
