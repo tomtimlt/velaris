@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import { BRAND_GREEN } from "@/lib/brandColors";
 import {
   TV_ADVANCED_CHART_CONFIG,
+  TV_ADVANCED_CHART_OVERRIDES,
   TV_ADVANCED_CHART_SRC,
+  TV_ADVANCED_CHART_STUDIES_OVERRIDES,
+  TV_CHART_DOWN,
 } from "./TvAdvancedChart";
 
 const root = process.cwd();
@@ -25,6 +28,20 @@ describe("TradingView Advanced Chart on /chart", () => {
     expect(TV_ADVANCED_CHART_CONFIG.hide_side_toolbar).toBe(false);
     expect(TV_ADVANCED_CHART_CONFIG.hide_top_toolbar).toBe(false);
     expect(TV_ADVANCED_CHART_CONFIG.symbol).toBe("NASDAQ:AAPL");
+    expect(TV_ADVANCED_CHART_CONFIG.toolbar_bg).toBe("#000000");
+    expect(TV_ADVANCED_CHART_CONFIG.loading_screen.backgroundColor).toBe("#000000");
+    expect(TV_ADVANCED_CHART_OVERRIDES["paneProperties.background"]).toBe("#000000");
+    expect(TV_ADVANCED_CHART_OVERRIDES["paneProperties.backgroundType"]).toBe("solid");
+    expect(TV_ADVANCED_CHART_OVERRIDES["mainSeriesProperties.candleStyle.upColor"]).toBe(
+      BRAND_GREEN,
+    );
+    expect(TV_ADVANCED_CHART_OVERRIDES["mainSeriesProperties.candleStyle.downColor"]).toBe(
+      TV_CHART_DOWN,
+    );
+    expect(TV_ADVANCED_CHART_STUDIES_OVERRIDES["volume.volume.color.1"]).toBe(BRAND_GREEN);
+    expect(TV_CHART_DOWN).toBe("#D62839");
+    expect(JSON.stringify(TV_ADVANCED_CHART_CONFIG)).not.toContain("#0F0F0F");
+    expect(JSON.stringify(TV_ADVANCED_CHART_CONFIG)).not.toContain("#089981");
   });
 
   it("mounts the snippet script once in the page, not in index.html", () => {

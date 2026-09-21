@@ -917,6 +917,7 @@ tr:hover .impact-ecg {
 .tv-advanced-chart-host .tradingview-widget-container__widget {
   height: calc(100% - 32px);
   width: 100%;
+  background: #000000;
 }
 
 .tv-advanced-chart-host .tradingview-widget-container__widget iframe {
@@ -924,6 +925,8 @@ tr:hover .impact-ecg {
   height: 100%;
   width: 100%;
   border: 0;
+  background: #000000;
+  color-scheme: dark;
 }
 
 .tv-advanced-chart-host .tradingview-widget-copyright {

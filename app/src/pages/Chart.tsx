@@ -8,7 +8,7 @@ import TvAdvancedChart from "@/components/TvAdvancedChart";
 
 export default function Chart() {
   return (
-    <div className="relative h-full min-h-0 w-full flex-1 bg-black">
+    <div className="relative h-full min-h-0 w-full flex-1 bg-[#000000]">
       <TvAdvancedChart />
     </div>
   );
