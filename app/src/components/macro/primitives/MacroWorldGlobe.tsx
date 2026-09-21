@@ -22,7 +22,6 @@ import {
   EU_ZONE_ISOS,
   MARKETS,
   PLANISPHERE_BOUNDS,
-  PLANISPHERE_MAX_BOUNDS,
   PLANISPHERE_PADDING,
   consultableFillFor,
   consultableFillOpacity,
@@ -287,40 +286,40 @@ export default function MacroWorldGlobe({
       zoom: 1.3,
       minZoom: 0,
       maxZoom: 8,
-      maxBounds: PLANISPHERE_MAX_BOUNDS,
       renderWorldCopies: false,
       dragRotate: false,
-      pitchWithRotate: false,
-      touchPitch: false,
       pitch: 0,
-      maxPitch: 0,
       attributionControl: false,
       fadeDuration: 0,
       canvasContextAttributes: { preserveDrawingBuffer: true },
     });
     mapRef.current = map;
-    map.touchZoomRotate.disableRotation();
+    try {
+      map.touchZoomRotate.disableRotation();
+    } catch {
+      /* older builds */
+    }
 
     const paintFlags = () => {
       if (!flagCanvas) return;
-      const visible = new Set<string>();
       try {
+        const visible = new Set<string>();
         for (const feat of map.queryRenderedFeatures({
           layers: ["countries-fill"],
         })) {
           const iso = feat.properties?.iso2 as string | undefined;
           if (iso) visible.add(iso);
         }
+        paintClippedFlags(
+          map,
+          flagCanvas,
+          atlasRef.current,
+          placementsRef.current,
+          visible
+        );
       } catch {
-        return;
+        /* style/source may not be ready on the first render frames */
       }
-      paintClippedFlags(
-        map,
-        flagCanvas,
-        atlasRef.current,
-        placementsRef.current,
-        visible
-      );
     };
 
     const fitWorld = (animate = false) => {
