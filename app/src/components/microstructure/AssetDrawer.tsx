@@ -1,5 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import { X } from 'lucide-react'
+import { HoverCapture, HoverCrosshair, HoverXClip } from '@/components/macro/chart/ChartFrame'
+import { squareMarker } from '@/components/macro/chart/path'
+import { createPlot, floatIndexAt, lerpAt } from '@/components/macro/chart/scale'
+import { useHoverIndex } from '@/components/macro/chart/useHoverIndex'
 import {
   BAND_LABEL,
   bandTextColor,
@@ -36,15 +40,20 @@ const PAD_T = 10
 const PAD_B = 20
 
 function VolConeChart({ cone }: { cone: VolCone }) {
-  const [hover, setHover] = useState<number | null>(null)
+  const uid = useId().replace(/:/g, '')
   const hs = cone.horizons
+  const n = hs.length
+  const yMax = Math.max(...hs.map((h) => h.p90), 1) * 1.15
+  const pad = { left: PAD_L, right: PAD_R, top: PAD_T, bottom: PAD_B }
+  const plot = createPlot(CONE_W, CONE_H, Math.max(n, 2), { min: 0, max: yMax }, pad)
+  const hover = useHoverIndex(plot)
+  const follow = hover.index != null
+  const t = follow ? floatIndexAt(hover.mouseX - pad.left, plot.plotW, n) : 0
+  const medTip = follow ? lerpAt(hs.map((h) => h.p50), t) : 0
+  const followHover = { ...hover, freeX: true }
 
-  const yMax = Math.max(...hs.map((h) => h.p90)) * 1.15
-  const innerW = CONE_W - PAD_L - PAD_R
-  const innerH = CONE_H - PAD_T - PAD_B
-
-  const xAt = (i: number) => PAD_L + (hs.length === 1 ? innerW / 2 : (i / (hs.length - 1)) * innerW)
-  const yAt = (v: number) => PAD_T + innerH - (v / yMax) * innerH
+  const xAt = plot.x
+  const yAt = plot.y
 
   const bandPath = (pick: 'lo' | 'hi', loKey: 'p10' | 'p25' | 'p50' | 'p75', hiKey: 'p25' | 'p50' | 'p75' | 'p90') => {
     void pick
@@ -60,8 +69,8 @@ function VolConeChart({ cone }: { cone: VolCone }) {
   const yTicks = [0, yMax / 2, yMax].map((v) => Math.round(v / 5) * 5)
 
   return (
-    <div>
-      <svg viewBox={`0 0 ${CONE_W} ${CONE_H}`} className="w-full" onMouseLeave={() => setHover(null)}>
+    <div className="relative">
+      <svg viewBox={`0 0 ${CONE_W} ${CONE_H}`} className="w-full">
         {yTicks.map((t) => (
           <g key={t}>
             <line x1={PAD_L} x2={CONE_W - PAD_R} y1={yAt(t)} y2={yAt(t)} stroke="#232329" strokeWidth={1} />
@@ -71,66 +80,63 @@ function VolConeChart({ cone }: { cone: VolCone }) {
           </g>
         ))}
 
-        <path d={bandPath('hi', 'p75', 'p90')} fill="rgb(var(--down) / 0.10)" />
-        <path d={bandPath('hi', 'p50', 'p75')} fill="rgba(255,255,255,0.05)" />
-        <path d={bandPath('hi', 'p25', 'p50')} fill="rgba(255,255,255,0.08)" />
-        <path d={bandPath('hi', 'p10', 'p25')} fill="rgba(51,153,255,0.12)" />
-        <path d={medianLine} fill="none" stroke="#EDEDF2" strokeWidth={1} strokeDasharray="3 3" opacity={0.6} />
+        <defs>
+          <HoverXClip id={`${uid}-hover-clip`} plot={plot} mouseX={hover.mouseX} active={follow} />
+        </defs>
+        <g clipPath={follow ? `url(#${uid}-hover-clip)` : undefined}>
+          <path d={bandPath('hi', 'p75', 'p90')} fill="rgb(var(--down) / 0.10)" />
+          <path d={bandPath('hi', 'p50', 'p75')} fill="rgba(255,255,255,0.05)" />
+          <path d={bandPath('hi', 'p25', 'p50')} fill="rgba(255,255,255,0.08)" />
+          <path d={bandPath('hi', 'p10', 'p25')} fill="rgba(51,153,255,0.12)" />
+          <path d={medianLine} fill="none" stroke="#EDEDF2" strokeWidth={1} strokeDasharray="3 3" opacity={0.6} />
+          {hs.map((h, i) => (
+            <g key={h.h}>
+              <line
+                x1={xAt(i) - 5}
+                x2={xAt(i) + 5}
+                y1={yAt(h.current)}
+                y2={yAt(h.current)}
+                stroke={bandTextColor(h.band)}
+                strokeWidth={3}
+                strokeLinecap="square"
+              />
+              <text
+                x={xAt(i) + 9}
+                y={yAt(h.current) + 3}
+                fontSize={9}
+                fill={bandTextColor(h.band)}
+                className="tnum"
+              >
+                {h.current.toFixed(1)}
+              </text>
+            </g>
+          ))}
+        </g>
 
         {hs.map((h, i) => (
-          <g key={h.h}>
-            <line
-              x1={xAt(i)}
-              x2={xAt(i)}
-              y1={PAD_T}
-              y2={CONE_H - PAD_B}
-              stroke="#33333C"
-              strokeWidth={1}
-              strokeDasharray="2 4"
-              opacity={hover === i ? 1 : 0}
-            />
-            <text
-              x={xAt(i)}
-              y={CONE_H - 6}
-              textAnchor="middle"
-              fontSize={10}
-              fill={hover === i ? '#EDEDF2' : '#85859A'}
-            >
-              {h.h}d
-            </text>
-            <rect
-              x={xAt(i) - innerW / (hs.length * 2)}
-              width={innerW / hs.length}
-              y={PAD_T}
-              height={innerH}
-              fill="transparent"
-              onMouseEnter={() => setHover(i)}
-            />
-            <line
-              x1={xAt(i) - 5}
-              x2={xAt(i) + 5}
-              y1={yAt(h.current)}
-              y2={yAt(h.current)}
-              stroke={bandTextColor(h.band)}
-              strokeWidth={3}
-              strokeLinecap="square"
-            />
-            <text
-              x={xAt(i) + 9}
-              y={yAt(h.current) + 3}
-              fontSize={9}
-              fill={bandTextColor(h.band)}
-              className="tnum"
-            >
-              {h.current.toFixed(1)}
-            </text>
-          </g>
+          <text
+            key={h.h}
+            x={xAt(i)}
+            y={CONE_H - 6}
+            textAnchor="middle"
+            fontSize={10}
+            fill={hover.index === i ? '#EDEDF2' : '#85859A'}
+          >
+            {h.h}d
+          </text>
         ))}
+        {follow && <rect {...squareMarker(hover.mouseX, yAt(medTip), 5)} fill="#EDEDF2" />}
+        <HoverCrosshair plot={plot} hover={followHover} />
+        <HoverCapture plot={plot} hover={hover} />
       </svg>
 
       <div className="mt-2 space-y-1 pt-2">
-        {hs.map((h) => (
-          <div key={h.h} className="flex items-baseline gap-2 text-mono-sm">
+        {hs.map((h, i) => (
+          <div
+            key={h.h}
+            className="flex items-baseline gap-2 text-mono-sm"
+            style={{ color: hover.index === i ? '#EDEDF2' : undefined }}
+          >
             <span className="w-8 text-text-secondary">{h.h}d</span>
             <span className="tnum text-text-primary">{h.current.toFixed(1)}%</span>
             <span className="tnum" style={{ color: bandTextColor(h.band) }}>

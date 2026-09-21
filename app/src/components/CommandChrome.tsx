@@ -1,11 +1,12 @@
-import { forwardRef, useEffect, useRef, useState } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router";
 import {
-  AnimatePresence,
-  LayoutGroup,
-  motion,
-  useReducedMotion,
-} from "framer-motion";
+  forwardRef,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+import { NavLink, useLocation, useNavigate } from "react-router";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   Search,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import {
   NAV_SECTIONS,
+  chromeIndicatorKey,
   pageTitleForPath,
   type NavItem,
   type NavSection,
@@ -115,12 +117,50 @@ const spring = {
   mass: 0.9,
 };
 
-function ModeThumb() {
-  const reduce = useReducedMotion();
+function SlidingAccent({
+  anchor,
+  reduce,
+}: {
+  anchor: HTMLElement | null;
+  reduce: boolean | null;
+}) {
+  const [box, setBox] = useState({ x: 0, width: 0, shown: false });
+
+  useLayoutEffect(() => {
+    if (!anchor) {
+      setBox(current =>
+        current.shown ? { ...current, shown: false } : current
+      );
+      return;
+    }
+    const sync = () => {
+      setBox({
+        x: anchor.offsetLeft,
+        width: anchor.offsetWidth,
+        shown: true,
+      });
+    };
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(anchor);
+    window.addEventListener("resize", sync);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", sync);
+    };
+  }, [anchor]);
+
   return (
     <motion.span
-      layoutId="chrome-mode-thumb"
-      className="absolute inset-0 rounded-full bg-accent-solid"
+      aria-hidden
+      className="chrome-para-thumb pointer-events-none absolute inset-y-1 rounded-none bg-accent-solid"
+      style={{ originX: 0 }}
+      initial={false}
+      animate={{
+        x: box.x,
+        width: box.width,
+        opacity: box.shown ? 1 : 0,
+      }}
       transition={reduce ? { duration: 0 } : spring}
     />
   );
@@ -238,13 +278,24 @@ export default function CommandChrome() {
   );
   const [now, setNow] = useState(() => new Date());
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const [hoverGroup, setHoverGroup] = useState<string | null>(null);
   const [pinned, setPinned] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileSection, setMobileSection] = useState<string | null>(null);
   const closeTimer = useRef<number>(0);
   const hoverOpened = useRef<string | null>(null);
   const openRef = useRef<string | null>(null);
+  const navAnchors = useRef(new Map<string, HTMLButtonElement>());
+  const terminalBtn = useRef<HTMLButtonElement>(null);
+  const monitorBtn = useRef<HTMLButtonElement>(null);
+  const [navAnchor, setNavAnchor] = useState<HTMLButtonElement | null>(null);
+  const [modeAnchor, setModeAnchor] = useState<HTMLButtonElement | null>(null);
   const onMonitor = location.pathname === "/monitor";
+  const indicatedGroup = chromeIndicatorKey(
+    hoverGroup,
+    openGroup,
+    currentGroup
+  );
 
   useEffect(() => {
     if (location.pathname !== "/monitor")
@@ -259,15 +310,29 @@ export default function CommandChrome() {
   useEffect(() => {
     setOpenGroup(null);
     openRef.current = null;
+    setHoverGroup(null);
     setPinned(false);
     setMobileOpen(false);
   }, [location.pathname]);
+
+  useLayoutEffect(() => {
+    const next = indicatedGroup
+      ? (navAnchors.current.get(indicatedGroup) ?? null)
+      : null;
+    setNavAnchor(prev => (prev === next ? prev : next));
+  }, [indicatedGroup, sections]);
+
+  useLayoutEffect(() => {
+    const next = onMonitor ? monitorBtn.current : terminalBtn.current;
+    setModeAnchor(prev => (prev === next ? prev : next));
+  }, [onMonitor]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setOpenGroup(null);
         openRef.current = null;
+        setHoverGroup(null);
         setPinned(false);
       }
     };
@@ -301,6 +366,7 @@ export default function CommandChrome() {
     closeTimer.current = window.setTimeout(() => {
       openRef.current = null;
       setOpenGroup(null);
+      setHoverGroup(null);
     }, 180);
   };
 
@@ -310,6 +376,16 @@ export default function CommandChrome() {
     hoverOpened.current = name;
     openRef.current = name;
     setOpenGroup(name);
+  };
+
+  const pointAtGroup = (name: string) => {
+    setHoverGroup(name);
+    revealGroup(name);
+  };
+
+  const bindNavAnchor = (name: string) => (el: HTMLButtonElement | null) => {
+    if (el) navAnchors.current.set(name, el);
+    else navAnchors.current.delete(name);
   };
 
   const toggleGroup = (name: string) => {
@@ -330,7 +406,7 @@ export default function CommandChrome() {
 
   const modeButton = (active: boolean) =>
     cn(
-      "relative flex h-8 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors duration-150",
+      "relative z-10 flex h-8 items-center rounded-none px-3.5 text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors duration-150",
       active ? "text-white" : "text-text-muted hover:text-text-secondary"
     );
 
@@ -345,175 +421,163 @@ export default function CommandChrome() {
       onMouseEnter={cancelClose}
       className="relative z-30 rounded-none border-b border-border bg-bg-app ui-glass-soft"
     >
-      <LayoutGroup>
-        <div className="flex h-[4.25rem] items-center gap-2 overflow-hidden px-2 sm:gap-3 sm:px-3">
-          <NavLink
-            to="/"
-            end
-            title={BRAND_NAME}
-            className="flex min-w-0 shrink-0 items-center gap-2.5"
-          >
-            <BrandMark className="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12" />
-            <span className="min-w-0 truncate font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted md:hidden">
+      <div className="flex h-[4.25rem] items-center gap-2 px-2 sm:gap-3 sm:px-3">
+        <NavLink
+          to="/"
+          end
+          title={BRAND_NAME}
+          className="flex min-w-0 shrink-0 items-center gap-2.5"
+        >
+          <BrandMark className="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12" />
+          <span className="min-w-0 truncate font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted md:hidden">
+            {title}
+          </span>
+          <span className="hidden min-w-0 flex-col justify-center leading-tight md:flex">
+            <span className="truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary">
+              {BRAND_NAME}
+            </span>
+            <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-text-muted">
               {title}
             </span>
-            <span className="hidden min-w-0 flex-col justify-center leading-tight md:flex">
-              <span className="truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary">
-                {BRAND_NAME}
-              </span>
-              <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-text-muted">
-                {title}
-              </span>
-            </span>
-          </NavLink>
+          </span>
+        </NavLink>
 
-          <nav
-            aria-label="Terminal"
-            className="hidden min-w-0 flex-1 justify-center md:flex"
-          >
-            <div className="no-scrollbar flex max-w-full items-center gap-0.5 overflow-x-auto rounded-full bg-bg-input/70 p-1">
-              {sections.map(section => {
-                const Icon = GROUP_ICON[section.title] ?? Orbit;
-                const focused = (openGroup ?? currentGroup) === section.title;
-                const home =
-                  currentGroup === section.title &&
-                  (openGroup == null || openGroup === currentGroup);
-                return (
-                  <button
-                    key={section.title}
-                    type="button"
-                    title={section.title}
-                    aria-expanded={openGroup === section.title}
-                    aria-controls="command-constellation"
-                    onMouseEnter={() => revealGroup(section.title)}
-                    onFocus={() => revealGroup(section.title)}
-                    onClick={() => toggleGroup(section.title)}
-                    className={cn(
-                      "relative isolate flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-150",
-                      home
-                        ? "text-white"
-                        : focused
-                          ? "text-text-primary"
-                          : "text-text-muted hover:text-text-secondary"
-                    )}
-                  >
-                    {focused && (
-                      <motion.span
-                        layoutId="chrome-group-thumb"
-                        className={cn(
-                          "absolute inset-0 rounded-full",
-                          home ? "bg-accent-solid" : "bg-bg-panel-raised"
-                        )}
-                        transition={reduce ? { duration: 0 } : spring}
-                      />
-                    )}
-                    <Icon
-                      size={13}
-                      strokeWidth={2}
-                      className="relative z-10 shrink-0"
-                    />
-                    <span className="relative z-10">{section.title}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
+        <nav
+          aria-label="Terminal"
+          className="hidden min-w-0 flex-1 justify-center md:flex"
+          onMouseLeave={() => setHoverGroup(null)}
+          onBlur={event => {
+            if (
+              !event.currentTarget.contains(event.relatedTarget as Node | null)
+            ) {
+              setHoverGroup(null);
+            }
+          }}
+        >
+          <div className="chrome-para chrome-para-track no-scrollbar flex max-w-full items-center overflow-hidden border border-border bg-bg-input/70 p-1">
+            <SlidingAccent anchor={navAnchor} reduce={reduce} />
+            {sections.map(section => {
+              const Icon = GROUP_ICON[section.title] ?? Orbit;
+              const on = indicatedGroup === section.title;
+              return (
+                <button
+                  key={section.title}
+                  ref={bindNavAnchor(section.title)}
+                  type="button"
+                  title={section.title}
+                  aria-expanded={openGroup === section.title}
+                  aria-controls="command-constellation"
+                  onMouseEnter={() => pointAtGroup(section.title)}
+                  onFocus={() => pointAtGroup(section.title)}
+                  onClick={() => toggleGroup(section.title)}
+                  className={cn(
+                    "relative z-10 flex h-8 shrink-0 items-center rounded-none px-3.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-150",
+                    on
+                      ? "text-white"
+                      : "text-text-muted hover:text-text-secondary"
+                  )}
+                >
+                  <span className="chrome-para-inner relative z-10">
+                    <Icon size={13} strokeWidth={2} className="shrink-0" />
+                    <span>{section.title}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
 
-          <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <div className="flex shrink-0 overflow-hidden rounded-full bg-bg-input p-0.5">
-              <button
-                type="button"
-                title="Terminal"
-                onClick={goTerminal}
-                className={modeButton(!onMonitor)}
-              >
-                {!onMonitor && <ModeThumb />}
-                <TowerControl
-                  size={13}
-                  strokeWidth={2}
-                  className="relative z-10 shrink-0"
-                />
-                <span className="relative z-10 hidden sm:inline">Terminal</span>
-              </button>
-              <button
-                type="button"
-                title="Monitor"
-                onClick={() => navigate("/monitor")}
-                className={modeButton(onMonitor)}
-              >
-                {onMonitor && <ModeThumb />}
-                <SatelliteDish
-                  size={13}
-                  strokeWidth={2}
-                  className="relative z-10 shrink-0"
-                />
-                <span className="relative z-10 hidden sm:inline">Monitor</span>
-              </button>
-            </div>
-
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="chrome-para chrome-para-track flex shrink-0 items-center overflow-hidden border border-border bg-bg-input p-1">
+            <SlidingAccent anchor={modeAnchor} reduce={reduce} />
             <button
+              ref={terminalBtn}
               type="button"
-              onClick={openPalette}
-              className="hidden h-8 items-center gap-2 rounded-full border border-border bg-bg-input/80 px-3 text-left text-[12px] text-text-muted transition-colors duration-100 hover:border-accent/40 hover:text-text-secondary md:flex"
+              title="Terminal"
+              onClick={goTerminal}
+              className={modeButton(!onMonitor)}
             >
-              <Search size={13} strokeWidth={2} className="shrink-0" />
-              <span className="hidden xl:inline">Jump</span>
-              <kbd className="rounded-sm bg-bg-panel-raised px-1.5 py-0.5 font-mono text-[9px] uppercase text-text-muted">
-                ⌘K
-              </kbd>
+              <span className="chrome-para-inner relative z-10">
+                <TowerControl size={13} strokeWidth={2} className="shrink-0" />
+                <span className="hidden sm:inline">Terminal</span>
+              </span>
             </button>
-
             <button
+              ref={monitorBtn}
               type="button"
-              onClick={openPalette}
-              aria-label="Search"
-              className="flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors duration-100 hover:bg-bg-input hover:text-text-primary md:hidden"
+              title="Monitor"
+              onClick={() => navigate("/monitor")}
+              className={modeButton(onMonitor)}
             >
-              <Search size={15} strokeWidth={2} />
-            </button>
-
-            <AlertBell />
-            <span className="hidden sm:inline">
-              <PresetMenu />
-            </span>
-            <ThemeToggle />
-
-            <div className="hidden shrink-0 items-center gap-3 2xl:flex">
-              {SESSION_CITIES.map(city => {
-                const state = sessionState(city.timeZone, now);
-                return (
-                  <div key={city.label} className="flex items-center gap-1.5">
-                    <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-text-disabled">
-                      {city.label}
-                    </span>
-                    <span className="tnum text-[11px] font-medium text-text-secondary">
-                      {localTime(city.timeZone, now)}
-                    </span>
-                    <span
-                      className={cn(
-                        "block h-1 w-1 rounded-full",
-                        SESSION_DOT[state]
-                      )}
-                    />
-                  </div>
-                );
-              })}
-              <span className="tnum font-mono text-[10px] text-text-muted">
-                {utcTime} UTC
+              <span className="chrome-para-inner relative z-10">
+                <SatelliteDish size={13} strokeWidth={2} className="shrink-0" />
+                <span className="hidden sm:inline">Monitor</span>
               </span>
-            </div>
-
-            <button
-              type="button"
-              aria-label="Open navigation"
-              onClick={openMobile}
-              className="flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors duration-100 hover:bg-bg-input hover:text-text-primary md:hidden"
-            >
-              <Menu size={16} strokeWidth={2} />
             </button>
           </div>
+
+          <button
+            type="button"
+            onClick={openPalette}
+            className="hidden h-8 items-center gap-2 rounded-full border border-border bg-bg-input/80 px-3 text-left text-[12px] text-text-muted transition-colors duration-100 hover:border-accent/40 hover:text-text-secondary md:flex"
+          >
+            <Search size={13} strokeWidth={2} className="shrink-0" />
+            <span className="hidden xl:inline">Jump</span>
+            <kbd className="rounded-sm bg-bg-panel-raised px-1.5 py-0.5 font-mono text-[9px] uppercase text-text-muted">
+              ⌘K
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={openPalette}
+            aria-label="Search"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors duration-100 hover:bg-bg-input hover:text-text-primary md:hidden"
+          >
+            <Search size={15} strokeWidth={2} />
+          </button>
+
+          <AlertBell />
+          <span className="hidden sm:inline">
+            <PresetMenu />
+          </span>
+          <ThemeToggle />
+
+          <div className="hidden shrink-0 items-center gap-3 2xl:flex">
+            {SESSION_CITIES.map(city => {
+              const state = sessionState(city.timeZone, now);
+              return (
+                <div key={city.label} className="flex items-center gap-1.5">
+                  <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-text-disabled">
+                    {city.label}
+                  </span>
+                  <span className="tnum text-[11px] font-medium text-text-secondary">
+                    {localTime(city.timeZone, now)}
+                  </span>
+                  <span
+                    className={cn(
+                      "block h-1 w-1 rounded-full",
+                      SESSION_DOT[state]
+                    )}
+                  />
+                </div>
+              );
+            })}
+            <span className="tnum font-mono text-[10px] text-text-muted">
+              {utcTime} UTC
+            </span>
+          </div>
+
+          <button
+            type="button"
+            aria-label="Open navigation"
+            onClick={openMobile}
+            className="flex h-8 w-8 items-center justify-center rounded-full text-text-muted transition-colors duration-100 hover:bg-bg-input hover:text-text-primary md:hidden"
+          >
+            <Menu size={16} strokeWidth={2} />
+          </button>
         </div>
-      </LayoutGroup>
+      </div>
 
       <AnimatePresence initial={false}>
         {traySection && (

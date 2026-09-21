@@ -106,7 +106,6 @@ export default function MatrixTable({
                   data={r.spark30.map((v, i) => ({ label: String(i), value: v }))}
                   color={signedColor(r.overall)}
                   baseline={0}
-                  interactive={false}
                   className="h-8"
                   format={(v) => formatScore(v)}
                 />

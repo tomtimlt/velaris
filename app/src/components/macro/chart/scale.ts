@@ -58,6 +58,9 @@ export interface Padding {
 /** Default padding: room on the right for y labels, below for x labels. */
 export const DEFAULT_PADDING: Padding = { left: 8, right: 48, top: 8, bottom: 22 }
 
+/** No-axis spark / dual-spark frames sit flush in their box. */
+export const ZERO_PADDING: Padding = { left: 0, right: 0, top: 0, bottom: 0 }
+
 export interface Plot {
   padding: Padding
   width: number
@@ -95,6 +98,40 @@ export function createPlot(
     x: (i) => padding.left + (i / divisor) * plotW,
     y: (v) => padding.top + (1 - (v - domain.min) / span) * plotH,
     indexAt: (px) => Math.min(count - 1, Math.max(0, Math.round((px / plotW) * divisor))),
+  }
+}
+
+/**
+ * Pixel → bar slot (floor, not nearest-point). Line charts use `Plot.indexAt`
+ * (round); histograms and monthly bars occupy a full slot each.
+ */
+export function barIndexAt(px: number, plotW: number, count: number): number {
+  if (count <= 0 || plotW <= 0) return 0
+  return Math.min(count - 1, Math.max(0, Math.floor((px / plotW) * count)))
+}
+
+/** Builds the coordinate helpers for a vertical-bar plot (slot-centred x). */
+export function createBarPlot(
+  width: number,
+  height: number,
+  count: number,
+  domain: Pick<Domain, 'min' | 'max'>,
+  padding: Padding = { left: 0, right: 0, top: 4, bottom: 18 },
+): Plot {
+  const plotW = Math.max(width - padding.left - padding.right, 0)
+  const plotH = Math.max(height - padding.top - padding.bottom, 0)
+  const span = domain.max - domain.min || 1
+  const slot = count > 0 ? plotW / count : plotW
+  return {
+    padding,
+    width,
+    height,
+    plotW,
+    plotH,
+    ready: plotW > 0 && plotH > 0 && count > 0,
+    x: (i) => padding.left + (i + 0.5) * slot,
+    y: (v) => padding.top + (1 - (v - domain.min) / span) * plotH,
+    indexAt: (px) => barIndexAt(px, plotW, count),
   }
 }
 

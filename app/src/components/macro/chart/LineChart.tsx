@@ -2,7 +2,7 @@ import { useId, useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { EASE } from '../utils'
-import ChartFrame from './ChartFrame'
+import ChartFrame, { HoverXClip } from './ChartFrame'
 import ChartTooltip, { TooltipHeader, TooltipRow } from './ChartTooltip'
 import { CHART } from './palette'
 import { areaPath, linePath, squareMarker, stepPath } from './path'
@@ -63,8 +63,8 @@ export interface LineChartProps {
   /** Drag across the plot to pick an inclusive index window. */
   onBandChange?: (start: number, end: number) => void
   /**
-   * Isolated-series scrub: hide the line past the cursor and park a marker
-   * on the remaining tip. Multi-series charts leave this off.
+   * Assets-board abscissa scrub: hide the series past the cursor and park a
+   * marker on the remaining tip. On everywhere except TradingView `/chart`.
    */
   clipToHover?: boolean
   className?: string
@@ -97,7 +97,7 @@ export default function LineChart({
   tickCount = 4,
   band = null,
   onBandChange,
-  clipToHover = false,
+  clipToHover = true,
   className,
 }: LineChartProps) {
   const [ref, { width, height }] = useMeasure<HTMLDivElement>()
@@ -199,18 +199,14 @@ export default function LineChart({
           maxXLabels={maxXLabels}
           yFormat={yFormat}
           zeroLine={zeroLine}
-          hover={
-            tooltip || onBandChange || clipToHover
-              ? {
-                  ...hover,
-                  freeX: clipToHover,
-                  onMouseMove: onPointerMove,
-                  onMouseLeave: onPointerLeave,
-                  onMouseDown: onPointerDown,
-                  onMouseUp: onPointerUp,
-                }
-              : undefined
-          }
+          hover={{
+            ...hover,
+            freeX: clipToHover,
+            onMouseMove: onPointerMove,
+            onMouseLeave: onPointerLeave,
+            onMouseDown: onPointerDown,
+            onMouseUp: onPointerUp,
+          }}
         >
           {/* Behind the series, so the shaded window reads as background
               rather than as another plotted value. */}
@@ -233,16 +229,12 @@ export default function LineChart({
                 </linearGradient>
               ) : null,
             )}
-            {clipToHover && hover.index != null && (
-              <clipPath id={`${uid}-hover-clip`}>
-                <rect
-                  x={pad.left}
-                  y={pad.top}
-                  width={Math.max(0, hover.mouseX - pad.left)}
-                  height={plot.plotH}
-                />
-              </clipPath>
-            )}
+            <HoverXClip
+              id={`${uid}-hover-clip`}
+              plot={plot}
+              mouseX={hover.mouseX}
+              active={clipToHover && hover.index != null}
+            />
           </defs>
           <g
             clipPath={

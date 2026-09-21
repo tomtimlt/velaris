@@ -140,6 +140,26 @@
     @apply bg-accent-solid font-semibold text-white;
   }
 
+  /* Command chrome parallelograms — /____/ via skewX; labels counter-skew. */
+  .chrome-para {
+    --chrome-skew: -18deg;
+    transform: skewX(var(--chrome-skew));
+    border-radius: 0;
+  }
+
+  .chrome-para-inner {
+    --chrome-skew: -18deg;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    transform: skewX(calc(-1 * var(--chrome-skew)));
+  }
+
+  .chrome-para-track {
+    position: relative;
+    border-radius: 0;
+  }
+
   /* Liquid glass — floating surfaces: translucent tint, specular top edge,
      refraction blur. Owns its border; do not pair with border-* utilities. */
   .ui-glass {
@@ -259,6 +279,13 @@ tr:hover .impact-ecg {
     0 0 16px rgb(var(--accent-solid) / 0.32),
     0 0 28px rgb(var(--accent) / 0.16),
     inset 0 1px 0 rgb(255 255 255 / 0.24);
+}
+
+/* Nav thumbs sit in a skewed track — drop the pill glow so edges stay /____/. */
+.chrome-para-thumb,
+.dark .chrome-para-thumb {
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* Accent / P&L text and icons bloom softly — flat by day, glows by night. */
@@ -874,4 +901,43 @@ tr:hover .impact-ecg {
   width: 100%;
   height: 100%;
   max-height: 100%;
+}
+
+/* /chart Advanced Chart — full route, Velaris black, brand-green attribution. */
+.tv-advanced-chart-host {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #000000;
+}
+
+.tv-advanced-chart-host .tradingview-widget-container__widget {
+  height: calc(100% - 32px);
+  width: 100%;
+  background: #000000;
+}
+
+.tv-advanced-chart-host .tradingview-widget-container__widget iframe {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border: 0;
+  background: #000000;
+  color-scheme: dark;
+}
+
+.tv-advanced-chart-host .tradingview-widget-copyright {
+  height: 32px;
+  line-height: 32px;
+  text-align: center;
+  background: #000000;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13px;
+}
+
+.tv-advanced-chart-host .tradingview-widget-copyright .blue-text {
+  color: #109757;
 }
