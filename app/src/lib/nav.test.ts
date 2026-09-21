@@ -32,7 +32,7 @@ describe("command chrome parallelograms", () => {
 
   it("does not round the nav cluster or Terminal / Monitor", () => {
     expect(chrome).toContain("chrome-para chrome-para-track");
-    expect(chrome).toContain("SlidingAccent");
+    expect(chrome).toContain("chrome-para-thumb");
     expect(chrome).not.toMatch(/rounded-full bg-bg-input\/70/);
     expect(chrome).not.toMatch(/overflow-hidden rounded-full bg-bg-input/);
     expect(chrome).not.toMatch(/layoutId="chrome-group-thumb"/);

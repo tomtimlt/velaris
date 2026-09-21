@@ -153,7 +153,7 @@ function SlidingAccent({
   return (
     <motion.span
       aria-hidden
-      className="pointer-events-none absolute inset-y-1 rounded-none bg-accent-solid"
+      className="chrome-para-thumb pointer-events-none absolute inset-y-1 rounded-none bg-accent-solid"
       style={{ originX: 0 }}
       initial={false}
       animate={{
