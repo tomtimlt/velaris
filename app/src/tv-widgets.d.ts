@@ -17,13 +17,10 @@ declare module "react" {
         HTMLElement
       > & {
         symbols?: string;
-        theme?: "light" | "dark";
-        transparent?: boolean | string;
         direction?: "horizontal" | "vertical";
-        "item-size"?: "compact" | "normal";
+        "item-size"?: "compact" | "normal" | "large";
         "hide-chart"?: boolean | string;
-        "line-chart-type"?: "Area" | "Line" | string;
-        "show-hover"?: boolean | string;
+        theme?: "light" | "dark";
       };
     }
   }
