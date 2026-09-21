@@ -788,39 +788,40 @@ tr:hover .impact-ecg {
   --tv-widget-legend-text-color: rgb(var(--text-secondary));
 }
 
-/* Chrome ticker tape — Velaris black strip, brand-green ups, no neon. */
+/* Chrome ticker tape — Velaris black, white figures, brand-green ups.
+   Compact items are 48px; do not clip the names / prices / percents. */
 .tv-ticker-host {
   --tv-widget-font-family: Archivo, system-ui, sans-serif;
   --tv-widget-background-color: #000000;
   --tv-widget-popup-background-color: #000000;
-  --tv-widget-hover-background-color: #000000;
-  --tv-widget-text-color: rgba(255, 255, 255, 0.82);
-  --tv-widget-text-secondary-color: rgba(255, 255, 255, 0.55);
-  --tv-widget-text-tertiary-color: rgba(255, 255, 255, 0.4);
-  --tv-widget-price-text-color: rgba(255, 255, 255, 0.82);
-  --tv-widget-border-color: #141414;
-  --tv-widget-attribution-border-color: #141414;
+  --tv-widget-hover-background-color: #111111;
+  --tv-widget-text-color: #ffffff;
+  --tv-widget-text-secondary-color: rgba(255, 255, 255, 0.78);
+  --tv-widget-text-tertiary-color: rgba(255, 255, 255, 0.6);
+  --tv-widget-price-text-color: #ffffff;
+  --tv-widget-border-color: #1a1a1a;
+  --tv-widget-attribution-border-color: #1a1a1a;
   --tv-widget-positive-color: #109757;
-  --tv-widget-negative-color: #8f3d44;
+  --tv-widget-negative-color: #d62839;
   --tv-widget-accent-color: #109757;
   --tv-widget-link-color: #109757;
   --tv-widget-focus-outline-color: #109757;
   --tv-widget-tooltip-background-color: #111111;
   --tv-widget-tooltip-text-color: #ffffff;
-  --tv-widget-scrollbar-color: rgba(255, 255, 255, 0.28);
-  --tv-widget-legend-text-color: rgba(255, 255, 255, 0.55);
+  --tv-widget-scrollbar-color: rgba(255, 255, 255, 0.35);
+  --tv-widget-legend-text-color: rgba(255, 255, 255, 0.78);
   display: flex;
-  height: 24px;
+  height: 48px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   background: #000000;
-  border-bottom: 1px solid #141414;
+  border-bottom: 1px solid #1a1a1a;
 }
 
 .tv-ticker-host tv-ticker-tape {
   display: block;
-  height: 100%;
+  height: 48px;
   width: 100%;
 }

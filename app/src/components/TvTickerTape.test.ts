@@ -31,11 +31,12 @@ describe("TradingView ticker tape symbols", () => {
     expect(TAPE_ENTRIES.length).toBeLessThanOrEqual(12);
   });
 
-  it("calms the WC tape: hide logos, shrink type, thin strip", () => {
-    expect(TAPE_STRIP_PX).toBeLessThanOrEqual(24);
-    expect(QUIET_TV_TICKER_CSS).toContain("tv-symbol-logo");
-    expect(QUIET_TV_TICKER_CSS).toMatch(/tv-symbol-logo\s*\{[^}]*display:\s*none/s);
-    expect(QUIET_TV_TICKER_CSS).toContain("font-size: 11px");
-    expect(QUIET_TV_TICKER_CSS).toContain(`block-size: ${TAPE_STRIP_PX}px`);
+  it("does not crush the compact row, and only hides logos", () => {
+    expect(TAPE_STRIP_PX).toBeGreaterThanOrEqual(48);
+    expect(QUIET_TV_TICKER_CSS).toMatch(
+      /tv-symbol-logo\s*\{[^}]*display:\s*none/s
+    );
+    expect(QUIET_TV_TICKER_CSS).not.toContain("font-size: 11px");
+    expect(QUIET_TV_TICKER_CSS).not.toContain("block-size:");
   });
 });

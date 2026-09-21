@@ -1,13 +1,11 @@
 /**
- * The TradingView `tv-ticker-tape` web component has no hide-logo attribute
- * (iframe embeds expose `showSymbolLogo`; this WC does not). Compact items
- * are 48px with 24px carnival logos. Closed shadow DOM blocks page CSS.
- *
- * We wrap `attachShadow` so we can adopt a calming stylesheet into shadows
- * that belong to the chrome tape: hide logos, shrink type, drop padding.
+ * The TradingView `tv-ticker-tape` web component has no hide-logo attribute.
+ * Compact items are 48px with 16px names/prices; we do not shrink that row.
+ * Closed shadow DOM blocks page CSS, so we adopt a sheet that only hides
+ * exchange logos — figures stay at the widget's own size and contrast.
  */
 
-export const TAPE_STRIP_PX = 24;
+export const TAPE_STRIP_PX = 48;
 
 export const QUIET_TV_TICKER_CSS = `
 tv-symbol-logo {
@@ -17,51 +15,19 @@ tv-market-status-text,
 tv-symbol-status {
   display: none !important;
 }
-.ticker-item {
-  padding: 0 12px !important;
-  margin: 0 !important;
-  border-radius: 0 !important;
-  block-size: ${TAPE_STRIP_PX}px !important;
-}
-.ticker-item:hover {
-  background-color: transparent !important;
-}
-.horizontal .ticker-item {
-  margin: 0 !important;
-}
-tv-infinite-ticker.horizontal {
-  margin-block: 0 !important;
-}
-.desc {
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  line-height: 16px !important;
-}
-.change,
-.price[data-size="small"] {
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  line-height: 16px !important;
-}
-#info {
-  padding-block-start: 0 !important;
-  gap: 8px !important;
-}
-.row.gap-4,
-.gap-4 {
-  gap: 8px !important;
-}
-.border {
-  padding: 0 !important;
-  border: none !important;
-  border-radius: 0 !important;
-}
 .bottom-link {
   display: none !important;
 }
 `.trim();
 
-let patched = false;
+declare global {
+  interface Window {
+    __velarisQuietTapePatched?: boolean | "css";
+    __velarisAttachShadowOrig?: typeof Element.prototype.attachShadow;
+    __velarisTapeShadows?: Array<{ el: Element; root: ShadowRoot }>;
+  }
+}
+
 let sheet: CSSStyleSheet | null = null;
 
 function inTapeTree(el: Element): boolean {
@@ -86,42 +52,34 @@ function adoptQuietSheet(root: ShadowRoot): void {
       if (!root.adoptedStyleSheets.includes(sheet)) {
         root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
       }
-      return;
     } catch {
-      /* style-tag fallback */
+      /* style-tag fallback below */
     }
   }
-  if (root.querySelector("style[data-velaris-quiet-tape]")) return;
-  const style = document.createElement("style");
-  style.setAttribute("data-velaris-quiet-tape", "");
-  style.textContent = QUIET_TV_TICKER_CSS;
-  root.appendChild(style);
+  if (!root.querySelector("style[data-velaris-quiet-tape]")) {
+    const style = document.createElement("style");
+    style.setAttribute("data-velaris-quiet-tape", "");
+    style.textContent = QUIET_TV_TICKER_CSS;
+    root.appendChild(style);
+  }
 }
 
-function whenInTape(el: Element, root: ShadowRoot): void {
-  let done = false;
-  const apply = (): boolean => {
-    if (done) return true;
-    if (!inTapeTree(el)) return false;
-    adoptQuietSheet(root);
-    done = true;
-    return true;
+function scheduleAdopt(el: Element, root: ShadowRoot): void {
+  const apply = () => {
+    if (inTapeTree(el)) adoptQuietSheet(root);
   };
-  if (apply()) return;
-  let frames = 0;
-  const tick = () => {
-    if (apply() || ++frames > 60) return;
-    requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
+  apply();
+  queueMicrotask(apply);
+  setTimeout(apply, 0);
+  setTimeout(apply, 100);
+  setTimeout(apply, 400);
 }
 
 export function installQuietTvTickerShadows(): void {
-  if (patched) return;
-  if (typeof Element === "undefined" || !Element.prototype.attachShadow) {
-    return;
-  }
-  patched = true;
+  if (typeof window === "undefined" || typeof Element === "undefined") return;
+  if (window.__velarisQuietTapePatched === "css") return;
+  if (!Element.prototype.attachShadow) return;
+
   if (typeof CSSStyleSheet !== "undefined") {
     try {
       sheet = new CSSStyleSheet();
@@ -130,13 +88,24 @@ export function installQuietTvTickerShadows(): void {
       sheet = null;
     }
   }
-  const orig = Element.prototype.attachShadow;
+
+  const orig =
+    window.__velarisAttachShadowOrig ?? Element.prototype.attachShadow;
+  window.__velarisAttachShadowOrig = orig;
   Element.prototype.attachShadow = function patchedAttachShadow(
     this: Element,
     init?: ShadowRootInit
   ) {
     const root = orig.call(this, init ?? { mode: "open" });
-    whenInTape(this, root);
+    (window.__velarisTapeShadows ??= []).push({ el: this, root });
+    scheduleAdopt(this, root);
     return root;
   };
+  window.__velarisQuietTapePatched = "css";
+
+  for (const item of window.__velarisTapeShadows ?? []) {
+    scheduleAdopt(item.el, item.root);
+  }
 }
+
+installQuietTvTickerShadows();

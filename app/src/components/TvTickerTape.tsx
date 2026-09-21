@@ -1,9 +1,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
-import {
-  TAPE_STRIP_PX,
-  installQuietTvTickerShadows,
-} from "@/components/quietTvTickerTape";
+import { installQuietTvTickerShadows } from "@/components/quietTvTickerTape";
 
 const SCRIPT_SRC =
   "https://widgets.tradingview-widget.com/w/en/tv-ticker-tape.js";
@@ -93,10 +90,9 @@ export const REQUIRED_TAPE_SYMBOLS = [
 export const TAPE_SYMBOLS = TAPE_ENTRIES.map(row => row.tv).join(",");
 
 /**
- * Thin TradingView ticker tape in the chrome, replacing the news marquee.
- * Black strip, brand-green ups, white figures. Mini charts stay off so the
- * row stays one chrome line. Exchange logos are muted in quietTvTickerTape
- * because the web component has no hide-logo flag.
+ * TradingView ticker tape in the chrome, replacing the news marquee.
+ * Compact row at the widget's own 48px — names, prices, and % stay readable.
+ * Black strip, brand-green ups, white figures. Mini charts stay off.
  */
 export default function TvTickerTape({ className }: { className?: string }) {
   const [failed, setFailed] = useState(false);
@@ -117,7 +113,6 @@ export default function TvTickerTape({ className }: { className?: string }) {
       className={cn("tv-ticker-host", className)}
       role="region"
       aria-label="Market ticker"
-      style={{ height: TAPE_STRIP_PX }}
     >
       {failed ? (
         <p className="px-3 text-[11px] text-white/70">Ticker unavailable</p>
