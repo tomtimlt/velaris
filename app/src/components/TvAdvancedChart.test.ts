@@ -80,4 +80,16 @@ describe("TradingView Advanced Chart on /chart", () => {
     expect(block).not.toContain("#0F0F0F");
     expect(block).not.toContain("#22ab67");
   });
+
+  it("hides the TradingView attribution link without removing it from the DOM", () => {
+    const widget = read("src/components/TvAdvancedChart.tsx");
+    expect(widget).toContain('copyright.className = "tradingview-widget-copyright"');
+    expect(widget).toContain("host.append(widget, copyright, script)");
+
+    const css = read("src/index.css");
+    const start = css.indexOf(".tv-advanced-chart-host .tradingview-widget-copyright {");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const block = css.slice(start, start + 200);
+    expect(block).toContain("display: none;");
+  });
 });
