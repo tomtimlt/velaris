@@ -90,8 +90,8 @@ describe("heat scale", () => {
     expect(heatFigureStyle(null, 2)).toBeNull();
     const ink = heatFigureStyle(2, 2);
     expect(ink?.color).toBe("#FFFFFF");
-    expect(ink?.WebkitTextStroke).toContain("#000000");
     expect(ink?.textShadow).toContain("#000000");
+    expect(ink?.textShadow).not.toContain("-1px");
     expect(heatFill(2, 2)).toBe("rgb(var(--up) / 1.000)");
   });
 

@@ -84,13 +84,13 @@ export function heatTone(changePct: number | null): "up" | "down" | "neutral" {
 export type HeatFigureStyle = {
   color: string;
   textShadow: string;
-  WebkitTextStroke: string;
-  paintOrder: "stroke fill";
 };
 
 /**
  * Ink for type sitting on `heatFill` tiles. Fills stay red/green; figures
  * go white with a black halo so +/−% is readable on a same-hue cell.
+ * A 1px four-side outline on 11px type collapses into a black blob, so
+ * this is a soft halo only.
  */
 export function heatFigureStyle(
   changePct: number | null,
@@ -99,10 +99,8 @@ export function heatFigureStyle(
   if (changePct == null || changePct === 0 || scale <= 0) return null;
   return {
     color: "#FFFFFF",
-    WebkitTextStroke: "0.45px #000000",
-    paintOrder: "stroke fill",
     textShadow:
-      "-1px 0 0 #000000, 1px 0 0 #000000, 0 -1px 0 #000000, 0 1px 0 #000000, 0 0 4px rgba(0,0,0,0.7)",
+      "0 0 2px #000000, 0 1px 2px rgba(0,0,0,0.9), 0 0 6px rgba(0,0,0,0.55)",
   };
 }
 
