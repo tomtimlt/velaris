@@ -915,7 +915,7 @@ tr:hover .impact-ecg {
 }
 
 .tv-advanced-chart-host .tradingview-widget-container__widget {
-  height: calc(100% - 32px);
+  height: 100%;
   width: 100%;
   background: #000000;
 }
@@ -929,8 +929,11 @@ tr:hover .impact-ecg {
   color-scheme: dark;
 }
 
+/* TradingView's embed ToS asks for this link to stay in the page; we only
+   hide it visually, we don't strip it from the DOM. */
 .tv-advanced-chart-host .tradingview-widget-copyright {
-  height: 32px;
+  display: none;
+  height: 0;
   line-height: 32px;
   text-align: center;
   background: #000000;

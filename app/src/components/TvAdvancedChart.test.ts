@@ -1,20 +1,13 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BRAND_GREEN } from "@/lib/brandColors";
-import {
-  TV_ADVANCED_CHART_CONFIG,
-  TV_ADVANCED_CHART_OVERRIDES,
-  TV_ADVANCED_CHART_SRC,
-  TV_ADVANCED_CHART_STUDIES_OVERRIDES,
-  TV_CHART_DOWN,
-} from "./TvAdvancedChart";
+import { TV_ADVANCED_CHART_CONFIG, TV_ADVANCED_CHART_SRC } from "./TvAdvancedChart";
 
 const root = process.cwd();
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
 
 describe("TradingView Advanced Chart on /chart", () => {
-  it("uses the official embed snippet with Velaris black", () => {
+  it("uses the official embed snippet with Velaris black, only documented keys", () => {
     expect(TV_ADVANCED_CHART_SRC).toBe(
       "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js"
     );
@@ -29,19 +22,13 @@ describe("TradingView Advanced Chart on /chart", () => {
     expect(TV_ADVANCED_CHART_CONFIG.hide_top_toolbar).toBe(false);
     expect(TV_ADVANCED_CHART_CONFIG.symbol).toBe("NASDAQ:AAPL");
     expect(TV_ADVANCED_CHART_CONFIG.toolbar_bg).toBe("#000000");
-    expect(TV_ADVANCED_CHART_CONFIG.loading_screen.backgroundColor).toBe("#000000");
-    expect(TV_ADVANCED_CHART_OVERRIDES["paneProperties.background"]).toBe("#000000");
-    expect(TV_ADVANCED_CHART_OVERRIDES["paneProperties.backgroundType"]).toBe("solid");
-    expect(TV_ADVANCED_CHART_OVERRIDES["mainSeriesProperties.candleStyle.upColor"]).toBe(
-      BRAND_GREEN,
-    );
-    expect(TV_ADVANCED_CHART_OVERRIDES["mainSeriesProperties.candleStyle.downColor"]).toBe(
-      TV_CHART_DOWN,
-    );
-    expect(TV_ADVANCED_CHART_STUDIES_OVERRIDES["volume.volume.color.1"]).toBe(BRAND_GREEN);
-    expect(TV_CHART_DOWN).toBe("#D62839");
     expect(JSON.stringify(TV_ADVANCED_CHART_CONFIG)).not.toContain("#0F0F0F");
-    expect(JSON.stringify(TV_ADVANCED_CHART_CONFIG)).not.toContain("#089981");
+    // `overrides` / `studies_overrides` / `loading_screen` are Charting
+    // Library-only keys the embed widget doesn't understand — including
+    // them tipped the widget into TradingView's static fallback render.
+    expect(TV_ADVANCED_CHART_CONFIG).not.toHaveProperty("overrides");
+    expect(TV_ADVANCED_CHART_CONFIG).not.toHaveProperty("studies_overrides");
+    expect(TV_ADVANCED_CHART_CONFIG).not.toHaveProperty("loading_screen");
   });
 
   it("mounts the snippet script once in the page, not in index.html", () => {
@@ -79,5 +66,17 @@ describe("TradingView Advanced Chart on /chart", () => {
     expect(block).toContain("color: #109757;");
     expect(block).not.toContain("#0F0F0F");
     expect(block).not.toContain("#22ab67");
+  });
+
+  it("hides the TradingView attribution link without removing it from the DOM", () => {
+    const widget = read("src/components/TvAdvancedChart.tsx");
+    expect(widget).toContain('copyright.className = "tradingview-widget-copyright"');
+    expect(widget).toContain("host.append(widget, copyright, script)");
+
+    const css = read("src/index.css");
+    const start = css.indexOf(".tv-advanced-chart-host .tradingview-widget-copyright {");
+    expect(start).toBeGreaterThanOrEqual(0);
+    const block = css.slice(start, start + 200);
+    expect(block).toContain("display: none;");
   });
 });
