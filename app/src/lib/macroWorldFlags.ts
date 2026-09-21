@@ -6,14 +6,13 @@ import {
   EU_ZONE_ISOS,
   clipPolygonsForFlag,
   featureByIso,
-  featuresWithIso,
   flagUrl,
   lonLatBBox,
   type FlagCode,
   type PolygonCoords,
 } from "@/lib/macroWorldGlobe";
 
-export const FLAG_OPACITY = 0.86;
+export const FLAG_OPACITY = 0.92;
 const FLAG_MAX_DIM = 1280;
 
 export type FlagBitmap = {
@@ -25,10 +24,15 @@ export type FlagBitmap = {
 
 export type FlagAtlas = Partial<Record<FlagCode, FlagBitmap>>;
 
+export type FlagPart = {
+  iso: string;
+  polygons: PolygonCoords[];
+};
+
 export type FlagPlacement = {
   code: FlagCode;
-  polygons: PolygonCoords[];
-  bbox: [number, number, number, number];
+  clip: FlagPart[];
+  dest: FlagPart[];
 };
 
 function imageSize(img: CanvasImageSource): { w: number; h: number } {
@@ -105,18 +109,18 @@ async function loadOne(src: string): Promise<FlagBitmap | null> {
 }
 
 export async function loadFlagAtlas(): Promise<FlagAtlas> {
-  const codes = Object.keys({
-    US: 1,
-    CA: 1,
-    FR: 1,
-    GB: 1,
-    CH: 1,
-    CN: 1,
-    JP: 1,
-    AU: 1,
-    NZ: 1,
-    EU: 1,
-  }) as FlagCode[];
+  const codes: FlagCode[] = [
+    "US",
+    "CA",
+    "FR",
+    "GB",
+    "CH",
+    "CN",
+    "JP",
+    "AU",
+    "NZ",
+    "EU",
+  ];
   const entries = await Promise.all(
     codes.map(async code => {
       const bmp = await loadOne(flagUrl(code));
@@ -130,107 +134,101 @@ export async function loadFlagAtlas(): Promise<FlagAtlas> {
   return atlas;
 }
 
+function partForIso(
+  fc: FeatureCollection,
+  iso: string
+): FlagPart | null {
+  const feature = featureByIso(fc, iso);
+  if (!feature) return null;
+  const polygons = clipPolygonsForFlag(iso, feature);
+  if (!polygons.length) return null;
+  return { iso, polygons };
+}
+
 export function placementsFromCountries(fc: FeatureCollection): FlagPlacement[] {
   const out: FlagPlacement[] = [];
 
-  const euClip = featuresWithIso(fc, EU_ZONE_ISOS).flatMap(f =>
-    clipPolygonsForFlag(String(f.properties?.iso2 ?? ""), f)
+  const euClip = EU_ZONE_ISOS.map(iso => partForIso(fc, iso)).filter(
+    (p): p is FlagPart => p != null
   );
-  const euAlign = featuresWithIso(fc, EU_FLAG_ALIGN_ISOS).flatMap(f =>
-    clipPolygonsForFlag(String(f.properties?.iso2 ?? ""), f)
+  const euDest = EU_FLAG_ALIGN_ISOS.map(iso => partForIso(fc, iso)).filter(
+    (p): p is FlagPart => p != null
   );
-  const euBbox = lonLatBBox(euAlign.length ? euAlign : euClip);
-  if (euClip.length && euBbox) {
-    out.push({ code: "EU", polygons: euClip, bbox: euBbox });
+  if (euClip.length) {
+    out.push({
+      code: "EU",
+      clip: euClip,
+      dest: euDest.length ? euDest : euClip,
+    });
   }
 
   for (const iso of CONSULTABLE_NATIONAL_ISOS) {
-    const feature = featureByIso(fc, iso);
-    if (!feature) continue;
-    const polygons = clipPolygonsForFlag(iso, feature);
-    const bbox = lonLatBBox(polygons);
-    if (!polygons.length || !bbox) continue;
-    out.push({ code: iso, polygons, bbox });
+    const part = partForIso(fc, iso);
+    if (!part) continue;
+    out.push({ code: iso, clip: [part], dest: [part] });
   }
   return out;
 }
 
-function addPolygonsToPath(
-  ctx: CanvasRenderingContext2D,
+/** Test helper: geographic bbox of a placement's clip polygons. */
+export function placementClipBBox(place: FlagPlacement) {
+  return lonLatBBox(place.clip.flatMap(p => p.polygons));
+}
+
+type Pt = { x: number; y: number };
+
+function projectPolygons(
   map: MapLibreMap,
   polygons: PolygonCoords[],
   maxSpan: number
-) {
+): { rings: Pt[][]; box: { minX: number; minY: number; maxX: number; maxY: number } } {
+  const rings: Pt[][] = [];
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
   for (const poly of polygons) {
-    const outer = poly[0];
-    if (!outer?.length) continue;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    const pts: { x: number; y: number }[][] = [];
+    const projected: Pt[][] = [];
+    let pMinX = Infinity;
+    let pMaxX = -Infinity;
     for (const ring of poly) {
-      const ringPts: { x: number; y: number }[] = [];
+      if (ring.length < 3) continue;
+      const pts: Pt[] = [];
       for (const pos of ring) {
         const p = map.project([pos[0], pos[1]]);
-        ringPts.push(p);
-        if (p.x < minX) minX = p.x;
-        if (p.x > maxX) maxX = p.x;
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+          pts.length = 0;
+          break;
+        }
+        pts.push({ x: p.x, y: p.y });
+        if (p.x < pMinX) pMinX = p.x;
+        if (p.x > pMaxX) pMaxX = p.x;
       }
-      pts.push(ringPts);
+      if (pts.length >= 3) projected.push(pts);
     }
-    if (maxX - minX > maxSpan) continue;
-    for (const ringPts of pts) {
-      if (ringPts.length < 3) continue;
-      ctx.moveTo(ringPts[0].x, ringPts[0].y);
-      for (let i = 1; i < ringPts.length; i++) {
-        ctx.lineTo(ringPts[i].x, ringPts[i].y);
+    if (!projected.length || pMaxX - pMinX > maxSpan) continue;
+    for (const pts of projected) {
+      rings.push(pts);
+      for (const p of pts) {
+        if (p.x < minX) minX = p.x;
+        if (p.y < minY) minY = p.y;
+        if (p.x > maxX) maxX = p.x;
+        if (p.y > maxY) maxY = p.y;
       }
-      ctx.closePath();
     }
   }
+  return { rings, box: { minX, minY, maxX, maxY } };
 }
 
-function drawGeoreferenced(
-  ctx: CanvasRenderingContext2D,
-  map: MapLibreMap,
-  bmp: FlagBitmap,
-  bbox: [number, number, number, number],
-  maxSpan: number
-) {
-  const [west, south, east, north] = bbox;
-  const nw = map.project([west, north]);
-  const ne = map.project([east, north]);
-  const sw = map.project([west, south]);
-  const se = map.project([east, south]);
-  const xs = [nw.x, ne.x, sw.x, se.x];
-  const ys = [nw.y, ne.y, sw.y, se.y];
-  const spanX = Math.max(...xs) - Math.min(...xs);
-  const spanY = Math.max(...ys) - Math.min(...ys);
-  if (spanX > maxSpan || spanY > maxSpan) return;
-  const area = Math.abs((ne.x - nw.x) * (sw.y - nw.y) - (sw.x - nw.x) * (ne.y - nw.y));
-  if (area < 24) return;
-  const { opaque } = bmp;
-  if (opaque.w < 2 || opaque.h < 2) return;
-  ctx.save();
-  ctx.transform(
-    (ne.x - nw.x) / opaque.w,
-    (ne.y - nw.y) / opaque.w,
-    (sw.x - nw.x) / opaque.h,
-    (sw.y - nw.y) / opaque.h,
-    nw.x,
-    nw.y
-  );
-  ctx.drawImage(
-    bmp.image,
-    opaque.x,
-    opaque.y,
-    opaque.w,
-    opaque.h,
-    0,
-    0,
-    opaque.w,
-    opaque.h
-  );
-  ctx.restore();
+function visibleParts(
+  parts: FlagPart[],
+  visibleIsos: ReadonlySet<string>
+): PolygonCoords[] {
+  const out: PolygonCoords[] = [];
+  for (const part of parts) {
+    if (visibleIsos.has(part.iso)) out.push(...part.polygons);
+  }
+  return out;
 }
 
 export function paintClippedFlags(
@@ -256,21 +254,45 @@ export function paintClippedFlags(
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, cssW, cssH);
   ctx.globalAlpha = FLAG_OPACITY;
-  const maxSpan = cssW * 0.92;
+  const maxSpan = cssW * 1.35;
 
   for (const place of placements) {
     const bmp = atlas[place.code];
-    if (!bmp) continue;
-    const visible =
-      place.code === "EU"
-        ? EU_ZONE_ISOS.some(iso => visibleIsos.has(iso))
-        : visibleIsos.has(place.code);
-    if (!visible) continue;
+    if (!bmp || bmp.opaque.w < 2 || bmp.opaque.h < 2) continue;
+    const clipPolys = visibleParts(place.clip, visibleIsos);
+    if (!clipPolys.length) continue;
+    const destPolys = visibleParts(place.dest, visibleIsos);
+    const clip = projectPolygons(map, clipPolys, maxSpan);
+    const dest = projectPolygons(
+      map,
+      destPolys.length ? destPolys : clipPolys,
+      maxSpan
+    );
+    if (!clip.rings.length) continue;
+    const { box } = dest.rings.length ? dest : clip;
+    const dw = box.maxX - box.minX;
+    const dh = box.maxY - box.minY;
+    if (dw < 4 || dh < 4) continue;
+
     ctx.save();
     ctx.beginPath();
-    addPolygonsToPath(ctx, map, place.polygons, maxSpan);
+    for (const ring of clip.rings) {
+      ctx.moveTo(ring[0].x, ring[0].y);
+      for (let i = 1; i < ring.length; i++) ctx.lineTo(ring[i].x, ring[i].y);
+      ctx.closePath();
+    }
     ctx.clip("evenodd");
-    drawGeoreferenced(ctx, map, bmp, place.bbox, maxSpan);
+    ctx.drawImage(
+      bmp.image,
+      bmp.opaque.x,
+      bmp.opaque.y,
+      bmp.opaque.w,
+      bmp.opaque.h,
+      box.minX,
+      box.minY,
+      dw,
+      dh
+    );
     ctx.restore();
   }
 }

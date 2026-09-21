@@ -243,7 +243,9 @@ describe("flags and French Guiana", () => {
 
 describe("flag placements", () => {
   it("clips the EU silhouette to zone members and keeps France on its own PNG", async () => {
-    const { placementsFromCountries } = await import("./macroWorldFlags");
+    const { placementsFromCountries, placementClipBBox } = await import(
+      "./macroWorldFlags"
+    );
     const split = detachFrenchGuiana(countries);
     const places = placementsFromCountries(split);
     const byCode = Object.fromEntries(places.map(p => [p.code, p]));
@@ -252,9 +254,14 @@ describe("flag placements", () => {
     expect(byCode.US).toBeTruthy();
     expect(byCode.GB).toBeTruthy();
     expect(byCode.CH).toBeTruthy();
-    expect(byCode.EU.polygons.length).toBeGreaterThan(10);
-    expect(byCode.FR.bbox[0]).toBeGreaterThan(-10);
-    expect(byCode.FR.bbox[2]).toBeLessThan(12);
-    expect(byCode.FR.bbox[1]).toBeGreaterThan(40);
+    expect(byCode.EU.clip.length).toBeGreaterThan(10);
+    expect(byCode.EU.clip.some(p => p.iso === "DE")).toBe(true);
+    expect(byCode.EU.clip.some(p => p.iso === "FR")).toBe(false);
+    expect(byCode.EU.dest.some(p => p.iso === "FR")).toBe(true);
+    const frBox = placementClipBBox(byCode.FR);
+    expect(frBox).not.toBeNull();
+    expect(frBox![0]).toBeGreaterThan(-10);
+    expect(frBox![2]).toBeLessThan(12);
+    expect(frBox![1]).toBeGreaterThan(40);
   });
 });
