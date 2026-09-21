@@ -316,15 +316,14 @@ export default function MacroWorldGlobe({
       applyFeatureState(map, iso, { hover: false });
     };
 
-    const onReady = () => {
+    map.once("style.load", () => {
       try {
         map.setProjection({ type: "globe" });
       } catch {
         /* globe requires a loaded style */
       }
-      setReady(true);
-    };
-    map.once("style.load", onReady);
+    });
+    map.once("load", () => setReady(true));
     map.on("move", positionCard);
 
     map.addControl(
@@ -399,6 +398,29 @@ export default function MacroWorldGlobe({
         } catch {
           return {};
         }
+      },
+      isoAt(x: number, y: number) {
+        const hit = map.queryRenderedFeatures([x, y], {
+          layers: ["countries-fill"],
+        });
+        return (hit[0]?.properties?.iso2 as string | undefined) ?? null;
+      },
+      jumpTo(lon: number, lat: number, zoom: number) {
+        map.jumpTo({ center: [lon, lat], zoom });
+      },
+      clickLonLat(lon: number, lat: number) {
+        const canvas = map.getCanvas();
+        const rect = canvas.getBoundingClientRect();
+        const p = map.project([lon, lat]);
+        canvas.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            clientX: rect.left + p.x,
+            clientY: rect.top + p.y,
+            view: window,
+          })
+        );
       },
       hoverIso: () => hoverIsoRef.current,
       hoverMarket: () => isoToMarket(hoverIsoRef.current),
