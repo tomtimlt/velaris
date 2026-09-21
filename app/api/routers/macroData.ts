@@ -11,6 +11,7 @@ import {
   INDICATORS,
   displayUnit,
   fetchFredSeries,
+  fredSource,
   transformSeries,
   type IndicatorMeta,
 } from "../lib/fred";
@@ -73,6 +74,9 @@ async function computeSeries(id: string, years: number) {
   if (!meta) throw new Error(`Unknown indicator ${id}`);
 
   const raw = await fetchFredSeries(meta.series);
+  // Captured right after the fetch so the label rides along in the cache with
+  // the data it describes, rather than reading a Map that may have since moved.
+  const source = fredSource(meta.series);
   const series = transformSeries(raw, meta.transform);
   const cutoff =
     years > 0 ? new Date(Date.now() - years * 365.25 * 86400_000).toISOString().slice(0, 10) : "";
@@ -85,6 +89,7 @@ async function computeSeries(id: string, years: number) {
     digits: meta.digits ?? 1,
     category: meta.category,
     fredSeries: meta.series,
+    source,
     points: points.length > 1 ? points : series.slice(-2),
   };
 }

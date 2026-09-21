@@ -61,25 +61,21 @@ export default function Cot() {
       <GridCell index={0} span="col-span-12" minH="min-h-0">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
-            bare
             label="Net long"
             value={row ? `${row.netLong.toFixed(1)}%` : '—'}
             caption={`Report ${dateCaption}`}
           />
           <StatCard
-            bare
             label="Percentile"
             value={row ? String(row.percentile) : '—'}
             caption={row?.extreme ?? ''}
           />
           <StatCard
-            bare
             label="Bias"
             value={row ? formatSigned(row.netBias, 2) : '—'}
             caption={row?.flow ?? ''}
           />
           <StatCard
-            bare
             label="Z-score"
             value={row ? formatSigned(row.zScore, 2) : '—'}
             caption={row ? `OI ${row.oiTrend.toLowerCase()}` : ''}
@@ -111,7 +107,6 @@ export default function Cot() {
           {...shared}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
-          bare
         >
           <LineChart
             series={[
@@ -139,7 +134,7 @@ export default function Cot() {
       </GridCell>
 
       <GridCell index={2} span="col-span-12 lg:col-span-5" minH="min-h-[360px]">
-        <Panel title="Contract detail" className="flex-1" bodyClassName="p-0" {...shared} bare>
+        <Panel title="Contract detail" className="flex-1" bodyClassName="p-0" {...shared}>
           {row ? (
             <CotDrawer row={row} reportDate={reportDate} embedded />
           ) : (

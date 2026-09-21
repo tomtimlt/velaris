@@ -37,7 +37,7 @@ export default function SearchInput({
         <button
           type="button"
           onClick={() => onChange('')}
-          className="shrink-0 text-text-secondary transition-colors duration-100 hover:text-text-primary"
+          className="shrink-0 text-text-secondary transition-colors duration-150 hover:text-text-primary active:scale-[0.98]"
         >
           <X size={13} strokeWidth={1.5} />
         </button>

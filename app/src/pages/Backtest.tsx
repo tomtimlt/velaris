@@ -124,7 +124,7 @@ export default function Backtest() {
           <Select options={assetOptions.length ? assetOptions : [{ value: asset, label: asset }]} value={asset} onChange={setAsset} width={132} contentWidth={220} ghost />
           <SegmentedControl<Range> options={RANGES.map((r) => ({ value: r, label: r }))} value={range} onChange={setRange} />
           <Select options={stratOptions.length ? stratOptions : [{ value: strategy, label: strategy }]} value={strategy} onChange={(v) => setStrategy(v as StrategyId)} width={160} contentWidth={220} ghost />
-        </span>} className="flex-1" bare>
+        </span>} className="flex-1">
           <div className="flex flex-wrap items-end gap-3">
             {(tmpl?.params ?? []).map((p) => (
               <label key={p.key} className="flex w-28 flex-col gap-1">
@@ -165,7 +165,7 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={1} span="col-span-12 lg:col-span-8" minH="min-h-[280px]" className="h-full">
-        <Panel title="Equity" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
+        <Panel title="Equity" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
           {data && data.equity.length > 1 ? (
             <LineChart
               series={[
@@ -184,7 +184,7 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={2} span="col-span-12 lg:col-span-4" minH="min-h-[280px]" className="h-full">
-        <Panel title="Drawdown" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
+        <Panel title="Drawdown" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
           {data && data.drawdown.length > 1 ? (
             <div className="flex min-h-0 flex-1 flex-col gap-3">
               {m && (
@@ -206,7 +206,7 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={3} span="col-span-12" minH="min-h-0">
-        <Panel title="Metrics" {...shared} skeleton={<Skeleton className="h-24 w-full" />} className="flex-1" bodyClassName="p-0" bare>
+        <Panel title="Metrics" {...shared} skeleton={<Skeleton className="h-24 w-full" />} className="flex-1" bodyClassName="p-0">
           {m ? (
             <div className="grid grid-cols-2 gap-3 px-3 py-2 sm:grid-cols-4 lg:grid-cols-9">
               <StatCell className="px-0" label="Return" value={pct(m.totalReturn)} tone={m.totalReturn >= 0 ? 'up' : 'down'} />
@@ -235,7 +235,7 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={4} span="col-span-12 lg:col-span-8" minH="min-h-[240px]" className="h-full">
-        <Panel title="Trades" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bodyClassName="p-0" bare>
+        <Panel title="Trades" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bodyClassName="p-0">
           <DataTable
             columns={tradeColumns}
             rows={data?.trades ?? []}
@@ -246,7 +246,7 @@ export default function Backtest() {
       </GridCell>
 
       <GridCell index={5} span="col-span-12 lg:col-span-4" minH="min-h-[240px]" className="h-full">
-        <Panel title="Saved runs" skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bodyClassName="p-0" bare>
+        <Panel title="Saved runs" skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bodyClassName="p-0">
           <DataTable
             columns={[
               { key: 'a', header: 'Asset', cell: (r) => r.asset },

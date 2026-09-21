@@ -98,12 +98,12 @@ export default function Trend() {
     <div className="flex flex-col gap-3">
       <div>
         <div className="flex items-baseline">
-          <h1 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-text-muted">
+          <h1 className="text-section-label uppercase text-text-secondary">
             Intel
           </h1>
           {data && <DatePill asOf={data.asOf} stale={data.stale} />}
         </div>
-        <p className="mt-1 max-w-3xl text-[12px] leading-5 text-text-disabled">
+        <p className="mt-1 max-w-3xl text-body text-text-secondary">
           For every tracked asset: a directional score between −100 and +100, its verdict, its
           dynamics, and the factors that carry it.
         </p>
@@ -112,7 +112,7 @@ export default function Trend() {
       {q.isLoading && !data ? (
         <Skeleton className="h-28 w-full" />
       ) : q.isError && !data ? (
-        <div className="ui-card px-4 py-6 text-[12px] text-text-secondary">
+        <div className="ui-card px-4 py-6 text-body text-text-secondary">
           Matrix unavailable.{' '}
           <button type="button" className="text-accent hover:underline" onClick={() => q.refetch()}>
             Retry

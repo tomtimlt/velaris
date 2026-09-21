@@ -201,7 +201,7 @@ export default function CommandPalette() {
                   close()
                 }}
                 className={cn(
-                  'flex h-9 w-full items-center gap-2 rounded-md px-3 text-left transition-colors duration-100',
+                  'flex h-9 w-full items-center gap-2 rounded-md px-3 text-left transition-colors duration-150',
                   i === active ? 'bg-accent/15 text-text-primary' : 'text-text-secondary',
                 )}
               >

@@ -83,7 +83,7 @@ export default function RadioBar({ className }: { className?: string }) {
         onClick={() => setMuted((m) => !m)}
         disabled={!on}
         className={cn(
-          'transition-colors duration-100',
+          'transition-colors duration-150',
           on ? 'text-text-secondary hover:text-text-primary' : 'text-text-disabled',
         )}
       >
@@ -95,7 +95,7 @@ export default function RadioBar({ className }: { className?: string }) {
         onClick={toggle}
         title={on ? 'Stop' : 'Play'}
         className={cn(
-          'flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-150',
+          'flex h-6 w-6 items-center justify-center rounded-full transition-colors duration-150 active:scale-[0.98]',
           on ? 'bg-up text-white' : 'bg-bg-input text-text-secondary hover:text-text-primary',
         )}
       >

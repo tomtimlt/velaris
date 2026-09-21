@@ -70,7 +70,6 @@ export default function Dmx() {
       <GridCell index={0} span="col-span-12" minH="min-h-0">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <StatCard
-            bare
             label="Net Bias"
             value={
               <span
@@ -85,7 +84,6 @@ export default function Dmx() {
             trailing={data ? <ArrowMark dir={biasDir} size={16} /> : undefined}
           />
           <StatCard
-            bare
             label="Momentum"
             value={
               <span
@@ -100,13 +98,11 @@ export default function Dmx() {
             trailing={data ? <ArrowMark dir={momDir} size={16} /> : undefined}
           />
           <StatCard
-            bare
             label="Long"
             value={<span className="text-up">{data ? `${data.long.toFixed(0)}%` : '—'}</span>}
             caption={method === 'myfxbook' ? 'Retail long share' : 'Composite direction'}
           />
           <StatCard
-            bare
             label="Short"
             value={<span className="text-down">{data ? `${data.short.toFixed(0)}%` : '—'}</span>}
             caption="100 − long"
@@ -118,25 +114,21 @@ export default function Dmx() {
         <GridCell index={1} span="col-span-12" minH="min-h-0">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatCard
-              bare
               label="Long lots"
               value={data.longLots?.toLocaleString('en-US', { maximumFractionDigits: 0 }) ?? '—'}
               caption="MyFXBook connected accounts"
             />
             <StatCard
-              bare
               label="Short lots"
               value={data.shortLots?.toLocaleString('en-US', { maximumFractionDigits: 0 }) ?? '—'}
               caption="Retail short volume"
             />
             <StatCard
-              bare
               label="Long positions"
               value={data.longPositions?.toLocaleString('en-US') ?? '—'}
               caption="Open long accounts"
             />
             <StatCard
-              bare
               label="Short positions"
               value={data.shortPositions?.toLocaleString('en-US') ?? '—'}
               caption="Open short accounts"
@@ -152,7 +144,6 @@ export default function Dmx() {
           {...shared}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
-          bare
         >
           <LineChart
             series={[

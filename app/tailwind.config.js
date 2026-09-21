@@ -120,10 +120,6 @@ module.exports = {
           '0%,70%,100%': { opacity: '1' },
           '20%,50%': { opacity: '0' },
         },
-        'ticker-scroll': {
-          from: { transform: 'translateX(0)' },
-          to: { transform: 'translateX(-50%)' },
-        },
         'pulse-dot': {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.35' },

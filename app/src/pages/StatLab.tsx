@@ -109,7 +109,6 @@ export default function StatLab() {
           skeleton={<Skeleton className="h-24 w-full" />}
           className="flex-1"
           bodyClassName="p-0"
-          bare
         >
           {s && data ? (
             <div className="grid grid-cols-2 gap-3 px-3 py-2 sm:grid-cols-4 lg:grid-cols-8">
@@ -140,7 +139,6 @@ export default function StatLab() {
           skeleton={<Skeleton className="h-24 w-full" />}
           className="flex-1"
           bodyClassName="p-0"
-          bare
         >
           {data?.ols ? (
             <div className="grid grid-cols-2 gap-3 px-3 py-2 sm:grid-cols-3">
@@ -158,7 +156,7 @@ export default function StatLab() {
       </GridCell>
 
       <GridCell index={2} span="col-span-12 lg:col-span-8" minH="min-h-[280px]" className="h-full">
-        <Panel title="Price" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
+        <Panel title="Price" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
           {data && data.closes.length > 1 ? (
             <LineChart
               series={[{ key: asset, color: CHART.accent, values: data.closes, area: true }]}
@@ -173,14 +171,14 @@ export default function StatLab() {
 
       <GridCell index={3} span="col-span-12 lg:col-span-4" minH="min-h-[280px]" className="h-full">
         <div className="flex min-h-0 flex-1 flex-col gap-3">
-          <Panel title="Return distribution" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="min-h-0 flex-1" bare>
+          <Panel title="Return distribution" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="min-h-0 flex-1">
             {data ? (
               <BarChart data={data.histogram} signed={false} color={CHART.accent} showLabels={false} className="min-h-0" />
             ) : (
               <EmptyState message="No histogram" />
             )}
           </Panel>
-          <Panel title="Rolling correlation 21" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="min-h-0 flex-1" bare>
+          <Panel title="Rolling correlation 21" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="min-h-0 flex-1">
             {data?.rollingCorr && data.vsDates ? (
               <LineChart
                 series={[
@@ -206,7 +204,7 @@ export default function StatLab() {
       </GridCell>
 
       <GridCell index={4} span="col-span-12 lg:col-span-6" minH="min-h-[240px]" className="h-full">
-        <Panel title="ACF" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
+        <Panel title="ACF" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
           {data ? (
             <BarChart
               data={data.acf.filter((d) => d.lag > 0).map((d) => ({ label: String(d.lag), value: d.value }))}
@@ -222,7 +220,7 @@ export default function StatLab() {
       </GridCell>
 
       <GridCell index={5} span="col-span-12 lg:col-span-6" minH="min-h-[240px]" className="h-full">
-        <Panel title="PACF" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
+        <Panel title="PACF" {...shared} skeleton={<Skeleton className="h-full w-full" />} className="flex-1">
           {data ? (
             <BarChart
               data={data.pacf.filter((d) => d.lag > 0).map((d) => ({ label: String(d.lag), value: d.value }))}

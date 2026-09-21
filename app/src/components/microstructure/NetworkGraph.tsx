@@ -370,7 +370,7 @@ function NetworkGraph({
           type="button"
           title="Zoom out"
           onClick={() => zoomStep(-1)}
-          className="flex h-6 w-6 items-center justify-center text-text-secondary transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+          className="flex h-6 w-6 items-center justify-center text-text-secondary transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
         >
           −
         </button>
@@ -378,7 +378,7 @@ function NetworkGraph({
           type="button"
           title="Reset view"
           onClick={() => setView(HOME)}
-          className="tnum flex h-6 items-center px-1.5 text-mono-sm text-text-secondary transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+          className="tnum flex h-6 items-center px-1.5 text-mono-sm text-text-secondary transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
         >
           {Math.round(view.k * 100)}%
         </button>
@@ -386,7 +386,7 @@ function NetworkGraph({
           type="button"
           title="Zoom in"
           onClick={() => zoomStep(1)}
-          className="flex h-6 w-6 items-center justify-center text-text-secondary transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+          className="flex h-6 w-6 items-center justify-center text-text-secondary transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
         >
           +
         </button>

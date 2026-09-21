@@ -19,7 +19,7 @@ export default function PlaceholderPage({ title, icon: Icon }: PlaceholderPagePr
       </p>
       <Link
         to="/"
-        className="mt-2 flex h-8 items-center rounded-md bg-bg-input px-3.5 text-label-sm text-text-primary transition-colors duration-100 hover:bg-bg-panel-raised"
+        className="mt-2 flex h-8 items-center rounded-md bg-bg-input px-3.5 text-label-sm text-text-primary transition-colors duration-150 hover:bg-bg-panel-raised"
       >
         Back to Macro Pulse
       </Link>

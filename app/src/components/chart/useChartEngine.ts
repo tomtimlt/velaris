@@ -23,6 +23,7 @@ import "highcharts/css/highcharts.css";
 import type { Bars, ChartState } from "./types";
 import {
   buildOptions,
+  effectiveType,
   isLineType,
   priceLabelFormat,
   toSeriesArrays,
@@ -252,7 +253,7 @@ export function useChartEngine(args: Args): ChartEngine {
     const price = chart.get("price");
     if (price instanceof Highcharts.Series) {
       price.setData(
-        (isLineType(state.chartType)
+        (isLineType(effectiveType(state.chartType, bars))
           ? line
           : ohlc) as Highcharts.PointOptionsType[],
         false
@@ -287,14 +288,15 @@ export function useChartEngine(args: Args): ChartEngine {
     if (!chart || !ready) return;
     const price = chart.get("price");
     if (!(price instanceof Highcharts.Series)) return;
+    const et = effectiveType(state.chartType, bars);
     price.update(
       {
-        type: state.chartType === "hlc" ? "ohlc" : state.chartType,
+        type: et === "hlc" ? "ohlc" : et,
       } as Highcharts.SeriesOptionsType,
       false
     );
     chart.redraw();
-  }, [state.chartType, ready]);
+  }, [state.chartType, bars, ready]);
 
   // Scale mode: axis type on the axis, comparison on the series — never a
   // whole-chart update, which re-inits axes and orphans their tick labels.

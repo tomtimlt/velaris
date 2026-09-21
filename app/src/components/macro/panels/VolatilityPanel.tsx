@@ -154,7 +154,6 @@ export default function VolatilityPanel({
       onRetry={() => query.refetch()}
       className={className}
       bodyClassName="flex-col lg:flex-row"
-      bare
     >
       <LineChart
         series={chartSeries}

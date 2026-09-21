@@ -118,7 +118,6 @@ export default function PolymarketRadar() {
           error={query.isError && !query.data}
           onRetry={() => query.refetch()}
           className="flex-1"
-          bare
         >
           {markets.length === 0 ? (
             <EmptyState message="No macro markets available right now." />

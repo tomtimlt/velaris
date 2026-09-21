@@ -2,6 +2,7 @@ import { Outlet, useLocation } from "react-router";
 import CommandChrome from "@/components/CommandChrome";
 import TvTickerTape from "@/components/TvTickerTape";
 import CommandPalette from "@/components/CommandPalette";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,7 +34,9 @@ export default function Layout() {
           legacy && "theme-bloomberg"
         )}
       >
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
       <CommandPalette />
     </div>

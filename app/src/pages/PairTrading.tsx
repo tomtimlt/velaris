@@ -135,7 +135,6 @@ export default function PairTrading() {
           onRetry={() => detail.refetch()}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
-          bare
         >
           {d && d.dates.length > 1 ? (
             <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -205,7 +204,6 @@ export default function PairTrading() {
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
           bodyClassName="p-0"
-          bare
         >
           <DataTable
             columns={columns}

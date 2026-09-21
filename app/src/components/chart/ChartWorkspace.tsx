@@ -539,7 +539,7 @@ export default function ChartWorkspace({
               <button
                 type="button"
                 onClick={() => updateState({ position: null })}
-                className="text-text-muted transition-colors duration-100 hover:text-down"
+                className="text-text-muted transition-colors duration-150 hover:text-down"
                 title="Close position"
               >
                 <X size={13} />

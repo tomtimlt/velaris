@@ -8,6 +8,7 @@ import Select from '@/components/macro/primitives/Select'
 import SegmentedControl from '@/components/macro/primitives/SegmentedControl'
 import SearchInput from '@/components/macro/primitives/SearchInput'
 import StatCard from '@/components/macro/primitives/StatCard'
+import Tag from '@/components/macro/primitives/Tag'
 import EmptyState from '@/components/macro/primitives/EmptyState'
 import LineChart from '@/components/macro/chart/LineChart'
 import BarChart from '@/components/macro/chart/BarChart'
@@ -107,7 +108,6 @@ export default function MacroData() {
           skeleton={<CardsSkeleton />}
           error={overview.isError && !overview.data}
           onRetry={() => overview.refetch()}
-          bare
         >
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
             {(overview.data?.cards ?? []).map((c) => (
@@ -116,7 +116,7 @@ export default function MacroData() {
                 type="button"
                 onClick={() => setSelected(c.id)}
                 className={cn(
-                  'text-left transition-colors duration-100 hover:bg-bg-panel-raised',
+                  'text-left transition-colors duration-150 hover:bg-bg-panel-raised',
                   c.id === selected && 'outline outline-1 outline-accent',
                 )}
               >
@@ -145,14 +145,14 @@ export default function MacroData() {
 
       {/* Library */}
       <GridCell index={1} span="col-span-12 lg:col-span-3" minH="min-h-[360px]">
-        <Panel title="Library" className="flex-1" bodyClassName="gap-2" bare>
+        <Panel title="Library" className="flex-1" bodyClassName="gap-2">
           <SearchInput value={search} onChange={setSearch} placeholder="Search indicators" />
           <div className="min-h-0 flex-1 overflow-y-auto">
             <button
               type="button"
               onClick={() => setCategory(null)}
               className={cn(
-                'flex h-8 w-full items-center justify-between px-2 text-label-sm transition-colors duration-100',
+                'flex h-8 w-full items-center justify-between px-2 text-label-sm transition-colors duration-150',
                 category === null
                   ? 'bg-accent-dim text-text-primary'
                   : 'text-text-secondary hover:bg-bg-panel-raised hover:text-text-primary',
@@ -167,7 +167,7 @@ export default function MacroData() {
                 type="button"
                 onClick={() => setCategory(c.name === category ? null : c.name)}
                 className={cn(
-                  'flex h-8 w-full items-center justify-between px-2 text-label-sm transition-colors duration-100',
+                  'flex h-8 w-full items-center justify-between px-2 text-label-sm transition-colors duration-150',
                   category === c.name
                     ? 'bg-accent-dim text-text-primary'
                     : 'text-text-secondary hover:bg-bg-panel-raised hover:text-text-primary',
@@ -185,7 +185,7 @@ export default function MacroData() {
                   type="button"
                   onClick={() => setSelected(i.id)}
                   className={cn(
-                    'flex h-8 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-body transition-colors duration-100',
+                    'flex h-8 w-full items-center justify-between gap-2 rounded-md px-2 text-left text-body transition-colors duration-150',
                     i.id === selected
                       ? 'bg-accent-dim text-text-primary'
                       : 'text-text-secondary hover:bg-bg-panel-raised hover:text-text-primary',
@@ -211,6 +211,18 @@ export default function MacroData() {
           title={series.data?.label ?? 'Indicator'}
           meta={
             <span className="flex items-center gap-2">
+              {series.data?.source && (
+                <Tag
+                  tone={series.data.source === 'FRED' ? 'neutral' : 'warn'}
+                  title={
+                    series.data.source === 'FRED'
+                      ? 'Served by FRED (St. Louis Fed).'
+                      : `FRED was unavailable — served by ${series.data.source} as a stand-in.`
+                  }
+                >
+                  {series.data.source}
+                </Tag>
+              )}
               <SegmentedControl<Mode>
                 options={[
                   { value: 'bars', label: 'BARS' },
@@ -224,14 +236,15 @@ export default function MacroData() {
           }
           updatedAt={series.data?.updatedAt}
           stale={series.data?.stale}
-          loading={!selected || series.isPending}
+          loading={series.isPending && !!selected}
           skeleton={<Skeleton className="h-full w-full" />}
           error={series.isError && !series.data}
           onRetry={() => series.refetch()}
           className="flex-1"
-          bare
         >
-          {points.length === 0 ? (
+          {!selected ? (
+            <EmptyState message="Pick an indicator" />
+          ) : points.length === 0 ? (
             <EmptyState message="No observations for this indicator." />
           ) : mode === 'line' ? (
             <LineChart

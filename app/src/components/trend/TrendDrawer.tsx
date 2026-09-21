@@ -33,7 +33,7 @@ export default function TrendDrawer({
           <div className="flex items-center gap-2">
             <span className="h-3 w-0.5" style={{ background: classColor(row.klass) }} />
             <span className="text-body-strong text-text-primary">{row.label}</span>
-            <span className="text-[11px] text-text-disabled">{row.name}</span>
+            <span className="text-[11px] text-text-muted">{row.name}</span>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="tnum text-2xl font-semibold" style={{ color: signedColor(row.overall) }}>
@@ -80,20 +80,20 @@ export default function TrendDrawer({
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-[0.06em] text-text-primary">{cat.id}</span>
               {cat.score == null ? (
-                <span className="text-[11px] text-text-disabled">N/A</span>
+                <span className="text-[11px] text-text-muted">N/A</span>
               ) : (
                 <span className="tnum text-[13px]" style={{ color: signedColor(cat.score) }}>
                   {formatScore(cat.score)}
                   {cat.delta != null && (
-                    <span className="ml-1 text-[10px] text-text-disabled">{formatVel(cat.delta)}</span>
+                    <span className="ml-1 text-[10px] text-text-muted">{formatVel(cat.delta)}</span>
                   )}
                 </span>
               )}
             </div>
             {cat.score != null && <BipolarBar value={cat.score} className="mt-1" />}
-            <p className="mt-1 text-[11px] leading-4 text-text-disabled">{cat.blurb}</p>
+            <p className="mt-1 text-[11px] leading-4 text-text-muted">{cat.blurb}</p>
             {cat.score == null && (
-              <p className="mt-1 text-[11px] text-text-disabled">No applicable factor — weight redistributed.</p>
+              <p className="mt-1 text-[11px] text-text-muted">No applicable factor — weight redistributed.</p>
             )}
             <div className="mt-2 flex flex-col gap-2">
               {cat.factors.map((f) => (
@@ -118,8 +118,8 @@ function FactorRow({ f }: { f: TrendFactor }) {
         </span>
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1.5">
-        <span className="tnum text-[10px] text-text-disabled">P{f.pct}</span>
-        <span className="tnum text-[10px] text-text-disabled">n={f.n}</span>
+        <span className="tnum text-[10px] text-text-muted">P{f.pct}</span>
+        <span className="tnum text-[10px] text-text-muted">n={f.n}</span>
         <span
           className={cn('border px-1 text-[9px] font-semibold uppercase')}
           style={{ color: SEV_COLOR[f.severity], borderColor: 'currentColor' }}
@@ -127,7 +127,7 @@ function FactorRow({ f }: { f: TrendFactor }) {
           {f.severity}
         </span>
         {f.drivers.map((d) => (
-          <span key={d} className="border border-border px-1 text-[9px] uppercase text-text-disabled">
+          <span key={d} className="border border-border px-1 text-[9px] uppercase text-text-muted">
             {d}
           </span>
         ))}

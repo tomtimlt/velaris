@@ -77,7 +77,7 @@ export default function AssetCorrelation() {
       <button
         type="button"
         onClick={() => setPickerOpen(true)}
-        className="flex h-6 items-center rounded-md px-2 text-mono-sm text-text-primary transition-colors duration-100 hover:bg-bg-input/60"
+        className="flex h-6 items-center rounded-md px-2 text-mono-sm text-text-primary transition-colors duration-150 hover:bg-bg-input/60"
       >
         {query.data?.baseLabel ?? base}
       </button>
@@ -100,7 +100,6 @@ export default function AssetCorrelation() {
             onRetry={() => query.refetch()}
             className="flex-1"
             bodyClassName="p-0"
-            bare
           >
             <div className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
               {rows.map((row, i) => (

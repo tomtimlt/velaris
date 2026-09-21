@@ -108,7 +108,7 @@ export default function SquawkPanel({ className, bare }: { className?: string; b
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.2, delay: Math.min(i * 0.015, 0.3), ease: 'easeOut' }}
               className={cn(
-                'relative flex gap-3 px-4 py-2 transition-colors duration-100 hover:bg-bg-panel-raised',
+                'relative flex gap-3 px-4 py-2 transition-colors duration-150 hover:bg-bg-panel-raised',
                 item.urgent && 'bg-down-dim',
                 isNew && !item.urgent && 'bg-accent-dim',
               )}

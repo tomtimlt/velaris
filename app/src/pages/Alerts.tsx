@@ -156,7 +156,7 @@ export default function Alerts() {
             type="button"
             aria-label={r.active ? 'Pause alert' : 'Re-arm alert'}
             onClick={() => setActive.mutate({ id: r.id, active: !r.active })}
-            className="flex h-6 w-6 items-center justify-center text-text-secondary transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+            className="flex h-6 w-6 items-center justify-center text-text-secondary transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
           >
             {r.active ? <Pause size={13} strokeWidth={1.5} /> : <Play size={13} strokeWidth={1.5} />}
           </button>
@@ -164,7 +164,7 @@ export default function Alerts() {
             type="button"
             aria-label="Delete alert"
             onClick={() => remove.mutate({ id: r.id })}
-            className="flex h-6 w-6 items-center justify-center text-text-secondary transition-colors duration-100 hover:bg-bg-input hover:text-down"
+            className="flex h-6 w-6 items-center justify-center text-text-secondary transition-colors duration-150 hover:bg-bg-input hover:text-down"
           >
             <Trash2 size={13} strokeWidth={1.5} />
           </button>
@@ -205,7 +205,7 @@ export default function Alerts() {
   return (
     <div className="grid grid-cols-12 gap-3">
       <GridCell index={0} span="col-span-12 lg:col-span-4" minH="min-h-[380px]">
-        <Panel title="New Alert" className="flex-1" bare>
+        <Panel title="New Alert" className="flex-1">
           <div className="flex flex-col gap-3">
             <Field label="Instrument">
               <Select
@@ -285,7 +285,6 @@ export default function Alerts() {
           title="Active Alerts"
           className="flex-1"
           bodyClassName="p-0"
-          bare
           loading={alerts.isLoading}
           meta={
             <span className="text-mono-sm uppercase text-text-secondary">
@@ -307,14 +306,13 @@ export default function Alerts() {
           title="Triggered"
           className="flex-1"
           bodyClassName="p-0"
-          bare
           loading={history.isLoading}
           meta={
             unread > 0 ? (
               <button
                 type="button"
                 onClick={() => markRead.mutate({})}
-                className="text-mono-sm uppercase text-accent transition-colors duration-100 hover:text-text-primary"
+                className="text-mono-sm uppercase text-accent transition-colors duration-150 hover:text-text-primary"
               >
                 Mark {unread} read
               </button>

@@ -41,7 +41,7 @@ export default function Dropdown({
           type="button"
           style={width ? { width } : undefined}
           className={cn(
-            'flex h-7 items-center justify-between gap-2 rounded-md px-2 text-mono-sm text-text-primary transition-colors duration-150',
+            'flex h-7 items-center justify-between gap-2 rounded-md px-2 text-mono-sm text-text-primary transition-colors duration-150 active:scale-[0.98]',
             ghost
               ? 'border border-transparent'
               : 'border border-border-strong bg-bg-input',
@@ -89,8 +89,8 @@ export function DropdownItem({
         type="button"
         onClick={onSelect}
         className={cn(
-          'flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm transition-colors duration-100',
-          active ? 'bg-accent/15 text-text-primary' : 'text-text-secondary hover:bg-bg-input hover:text-text-primary',
+          'flex h-8 w-full items-center gap-2 px-3 text-left text-label-sm transition-colors duration-150',
+          active ? 'bg-accent/15 text-text-primary' : 'text-text-secondary hover:bg-bg-panel-raised hover:text-text-primary',
         )}
       >
         <span className="min-w-0 flex-1 truncate">{children}</span>

@@ -71,7 +71,7 @@ function PresetEditor({
           <button
             type="submit"
             disabled={rename.isPending || !name.trim()}
-            className="flex h-9 items-center rounded-md bg-accent-solid px-3 text-label-sm font-semibold text-white transition-colors duration-100 hover:bg-accent-solid-hover disabled:opacity-50"
+            className="flex h-9 items-center rounded-md bg-accent-solid px-3 text-label-sm font-semibold text-white transition-colors duration-150 hover:bg-accent-solid-hover disabled:opacity-50"
           >
             {rename.isPending ? "Saving" : "Save"}
           </button>
@@ -81,7 +81,7 @@ function PresetEditor({
               setEditing(false);
               setName(preset.name);
             }}
-            className="flex h-9 items-center rounded-md bg-bg-input px-3 text-label-sm text-text-secondary transition-colors duration-100 hover:text-text-primary"
+            className="flex h-9 items-center rounded-md bg-bg-input px-3 text-label-sm text-text-secondary transition-colors duration-150 hover:text-text-primary"
           >
             Cancel
           </button>
@@ -98,7 +98,7 @@ function PresetEditor({
             type="button"
             onClick={() => setEditing(true)}
             title="Rename preset"
-            className="flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-text-muted transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
           >
             <Pencil size={13} strokeWidth={2} />
           </button>
@@ -119,7 +119,7 @@ function PresetEditor({
         <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
           {NAV_SECTIONS.map(section => (
             <div key={section.title}>
-              <div className="mb-1 text-mono-sm uppercase tracking-[0.1em] text-text-disabled">
+              <div className="mb-1 text-mono-sm uppercase tracking-[0.1em] text-text-muted">
                 {section.title}
               </div>
               <div className="flex flex-col gap-0.5">
@@ -212,7 +212,7 @@ export default function Presets() {
                     }
                   }}
                   className={cn(
-                    "flex cursor-pointer items-center gap-2 border-b border-border px-4 py-2.5 text-left transition-colors duration-100",
+                    "flex cursor-pointer items-center gap-2 border-b border-border px-4 py-2.5 text-left transition-colors duration-150",
                     p.id === selected?.id
                       ? "bg-bg-input"
                       : "hover:bg-bg-input/60"
@@ -227,7 +227,7 @@ export default function Presets() {
                     <span className="block truncate text-body-strong text-text-primary">
                       {p.name}
                     </span>
-                    <span className="block truncate text-mono-sm text-text-disabled">
+                    <span className="block truncate text-mono-sm text-text-muted">
                       {p.hiddenPaths.length === 0
                         ? "All items visible"
                         : `${p.hiddenPaths.length} item${p.hiddenPaths.length > 1 ? "s" : ""} hidden`}
@@ -247,7 +247,7 @@ export default function Presets() {
                       e.stopPropagation();
                       setActivePreset(p.id);
                     }}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center text-text-secondary transition-colors duration-100 hover:text-accent disabled:cursor-not-allowed disabled:text-text-disabled"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center text-text-secondary transition-colors duration-150 hover:text-accent disabled:cursor-not-allowed disabled:text-text-disabled"
                   >
                     <Check size={14} strokeWidth={2.5} />
                   </button>
@@ -264,7 +264,7 @@ export default function Presets() {
                       e.stopPropagation();
                       remove.mutate({ id: p.id });
                     }}
-                    className="flex h-6 w-6 shrink-0 items-center justify-center text-text-secondary transition-colors duration-100 hover:text-down disabled:cursor-not-allowed disabled:text-text-disabled disabled:hover:text-text-disabled"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center text-text-secondary transition-colors duration-150 hover:text-down disabled:cursor-not-allowed disabled:text-text-disabled disabled:hover:text-text-disabled"
                   >
                     <Trash2 size={13} strokeWidth={1.5} />
                   </button>

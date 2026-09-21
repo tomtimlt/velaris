@@ -187,7 +187,6 @@ export default function Seasonality() {
           {...shared}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
-          bare
         >
           <p className="mb-2 text-label-sm text-text-muted">
             Overlay Jan–Dec · drag to set the window · {windowLabel}
@@ -225,7 +224,6 @@ export default function Seasonality() {
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
           bodyClassName="p-0"
-          bare
           meta={
             w ? (
               <span className="text-mono-sm uppercase text-text-secondary">
@@ -281,7 +279,6 @@ export default function Seasonality() {
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
           bodyClassName="p-0"
-          bare
         >
           <DataTable
             columns={tradeColumns}
@@ -299,7 +296,6 @@ export default function Seasonality() {
           {...shared}
           skeleton={<Skeleton className="h-full w-full" />}
           className="flex-1"
-          bare
         >
           <BarChart
             data={data?.monthly ?? []}

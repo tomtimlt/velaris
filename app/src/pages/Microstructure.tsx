@@ -124,7 +124,7 @@ export default function Microstructure() {
   )
 
   const networkMeta = network ? (
-    <span className="text-mono-sm text-text-disabled">
+    <span className="text-mono-sm text-text-muted">
       {network.bars} bars · {network.windowDays}d · {network.links.length} links ·{' '}
       {network.leads.length} leads
     </span>
@@ -138,7 +138,7 @@ export default function Microstructure() {
       ) : vol ? (
         <motion.div {...entrance(0)} className="grid shrink-0 grid-cols-12 gap-3">
           {/* Regime */}
-          <div className="col-span-12 flex items-center gap-4 px-4 py-2.5 lg:col-span-3">
+          <div className="ui-card col-span-12 flex items-center gap-4 px-4 py-2.5 lg:col-span-3">
             <div>
               <div className="text-section-label text-text-secondary">Regime</div>
               <div
@@ -151,17 +151,17 @@ export default function Microstructure() {
             <div className="ml-auto text-right">
               <div className="tnum text-mono-sm">
                 <span className="text-down">{vol.pctExtended}% stretched</span>
-                <span className="text-text-disabled"> · </span>
+                <span className="text-text-muted"> · </span>
                 <span style={{ color: '#66B2FF' }}>{vol.pctCompressed}% compressed</span>
               </div>
-              <div className="tnum text-mono-sm text-text-disabled">
+              <div className="tnum text-mono-sm text-text-muted">
                 {vol.cellCount} cells · {vol.assetCount} assets
               </div>
             </div>
           </div>
 
           {/* Class filter chips */}
-          <div className="col-span-12 flex flex-wrap items-center gap-1.5 px-4 py-2.5 lg:col-span-4">
+          <div className="ui-card col-span-12 flex flex-wrap items-center gap-1.5 px-4 py-2.5 lg:col-span-4">
             {classChips.map(({ klass, n }) => {
               const active = classFilter === klass
               return (
@@ -179,7 +179,7 @@ export default function Microstructure() {
                 >
                   <span className="h-2 w-2" style={{ background: classColor(klass) }} />
                   {CLASS_LABEL[klass] ?? klass.toUpperCase()}
-                  <span className="tnum text-text-disabled">{n}</span>
+                  <span className="tnum text-text-muted">{n}</span>
                 </button>
               )
             })}
@@ -187,7 +187,7 @@ export default function Microstructure() {
               <button
                 type="button"
                 onClick={() => setClassFilter(null)}
-                className="h-6 px-2 text-mono-sm uppercase text-accent transition-colors duration-100 hover:text-accent-hover"
+                className="h-6 px-2 text-mono-sm uppercase text-accent transition-colors duration-150 hover:text-accent-hover"
               >
                 show all
               </button>
@@ -195,12 +195,12 @@ export default function Microstructure() {
           </div>
 
           {/* Tightest links */}
-          <div className="col-span-12 px-4 py-2 lg:col-span-5">
+          <div className="ui-card col-span-12 px-4 py-2 lg:col-span-5">
             <div className="text-section-label mb-1 text-text-secondary">Tightest links</div>
             {networkQuery.isLoading && !network ? (
               <Skeleton className="h-4 w-2/3" />
             ) : tightest.length === 0 ? (
-              <p className="text-mono-sm text-text-disabled">—</p>
+              <p className="text-mono-sm text-text-muted">—</p>
             ) : (
               <ul className="flex flex-wrap gap-x-4 gap-y-0.5">
                 {tightest.map((l) => (
@@ -210,7 +210,7 @@ export default function Microstructure() {
                       onClick={() => openAsset(l.target)}
                       onMouseEnter={() => setHoverKey(l.target)}
                       onMouseLeave={() => setHoverKey(null)}
-                      className="flex items-baseline gap-1.5 text-mono-sm transition-colors duration-100 hover:text-text-primary"
+                      className="flex items-baseline gap-1.5 text-mono-sm transition-colors duration-150 hover:text-text-primary"
                     >
                       <span className="text-text-secondary">
                         {l.source} ~ {l.target}
@@ -246,7 +246,6 @@ export default function Microstructure() {
             }
             error={volQuery.isError && !vol}
             onRetry={() => volQuery.refetch()}
-            bare
           >
             <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1.5">
               <span className="text-section-label text-text-secondary">Bars</span>
@@ -274,7 +273,7 @@ export default function Microstructure() {
               />
               {network && (
                 <span
-                  className="tnum ml-auto text-mono-sm text-text-disabled"
+                  className="tnum ml-auto text-mono-sm text-text-muted"
                   title="Network computed at"
                 >
                   net {formatUtc(network.updatedAt) ?? '—'} UTC
@@ -301,7 +300,6 @@ export default function Microstructure() {
             skeleton={<Skeleton className="h-full min-h-[400px] w-full" />}
             error={networkQuery.isError && !network}
             onRetry={() => networkQuery.refetch()}
-            bare
           >
             {network && (
               <>
@@ -311,7 +309,7 @@ export default function Microstructure() {
                     type="button"
                     onClick={() => setShowComove((v) => !v)}
                     className={cn(
-                      'h-6 shrink-0 px-2 text-mono-sm uppercase transition-colors duration-100',
+                      'h-6 shrink-0 px-2 text-mono-sm uppercase transition-colors duration-150',
                       showComove ? 'bg-bg-input text-text-primary' : 'text-text-disabled',
                     )}
                   >
@@ -321,7 +319,7 @@ export default function Microstructure() {
                     type="button"
                     onClick={() => setShowLeads((v) => !v)}
                     className={cn(
-                      'h-6 shrink-0 px-2 text-mono-sm uppercase transition-colors duration-100',
+                      'h-6 shrink-0 px-2 text-mono-sm uppercase transition-colors duration-150',
                       showLeads ? 'bg-bg-input text-text-primary' : 'text-text-disabled',
                     )}
                   >

@@ -59,7 +59,7 @@ function ArticleRow({ a, index }: { a: Article; index: number }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.2, delay: Math.min(index * 0.012, 0.25), ease: 'easeOut' }}
       className={cn(
-        'group relative flex gap-3 px-4 py-2.5 transition-colors duration-100 hover:bg-bg-panel-raised',
+        'group relative flex gap-3 px-4 py-2.5 transition-colors duration-150 hover:bg-bg-panel-raised',
         a.urgent && 'bg-down-dim',
       )}
     >
@@ -86,7 +86,7 @@ function ArticleRow({ a, index }: { a: Article; index: number }) {
         </span>
       </span>
 
-      <span className="flex shrink-0 items-center gap-1 pt-px text-label-sm uppercase text-text-muted opacity-0 transition-opacity duration-100 group-hover:opacity-100">
+      <span className="flex shrink-0 items-center gap-1 pt-px text-label-sm uppercase text-text-muted opacity-0 transition-opacity duration-150 group-hover:opacity-100">
         Open
         <ArrowUpRight size={11} strokeWidth={2} />
       </span>
@@ -131,7 +131,6 @@ export default function ArticleFeed() {
             </div>
           }
           bodyClassName="p-0"
-          bare
           meta={
             <span className="flex items-center gap-2">
               <SegmentedControl<Horizon> options={HORIZONS} value={horizon} onChange={setHorizon} />

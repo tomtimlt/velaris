@@ -61,7 +61,7 @@ function MarketCard({ marker, onClose }: { marker: GlobeMarker; onClose: () => v
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="flex h-5 w-5 shrink-0 items-center justify-center text-text-secondary transition-colors duration-100 hover:bg-bg-input hover:text-text-primary"
+          className="flex h-5 w-5 shrink-0 items-center justify-center text-text-secondary transition-colors duration-150 hover:bg-bg-input hover:text-text-primary"
         >
           ×
         </button>

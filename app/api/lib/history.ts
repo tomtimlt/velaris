@@ -229,6 +229,14 @@ export function trimOhlc(o: Ohlc, days: number, now: number = Date.now()): Ohlc 
   return sliceOhlc(o, start);
 }
 
+/**
+ * ponytail: `source` provenance stops at this type. `History` and `AssetSeries`
+ * (api/routers/assets.ts) don't carry it, so multi-asset pages (correlation,
+ * seasonality, StatLab, pairs, the volatility panel) can't tell a real Yahoo
+ * line from an ECB/LBMA/FRED fallback — a structural blind spot, not a display
+ * bug. Exit path: thread `source` through `History` -> `AssetSeries` and surface
+ * it per series the way the chart StatusBar already flags `synthetic`.
+ */
 export type AssetOhlc = Ohlc & {
   key: string;
   source: "yahoo" | "coinbase" | "synthetic";
