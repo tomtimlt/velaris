@@ -1,3 +1,4 @@
+import { BRAND_GREEN, BRAND_GREEN_MID } from "@/lib/brandColors";
 import {
   IMPORTANCE_COLOR,
   QUAKE_COLOR,
@@ -221,7 +222,7 @@ export function PmCard({
   onClose: () => void;
 }) {
   const kalshi = source === "kalshi";
-  const brand = kalshi ? "#16A34A" : "#B9FF66";
+  const brand = kalshi ? BRAND_GREEN_MID : BRAND_GREEN;
   const label = kalshi ? "Kalshi" : "Polymarket";
   return (
     <Shell onClose={onClose} glass>

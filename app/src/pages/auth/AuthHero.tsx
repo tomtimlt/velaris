@@ -1,6 +1,5 @@
-import BrandMark from "@/components/BrandMark";
-import { BRAND } from "@/lib/brand";
-import { positivus as c } from "./palette";
+import { BrandWordmark } from "@/components/BrandMark";
+import { ACCENT_SOFT, brand as c } from "./palette";
 
 export const AUTH_TAGS = [
   "Advanced Technical Analysis/Charting Tools",
@@ -9,7 +8,7 @@ export const AUTH_TAGS = [
   "Customer Support",
 ];
 
-/** Left-hand Positivus hero used by the live beta gate and the auth preview. */
+/** Left-hand hero used by the live beta gate and the auth preview. */
 export default function AuthHero() {
   return (
     <section className="hidden min-w-0 flex-1 p-3 lg:flex">
@@ -19,23 +18,21 @@ export default function AuthHero() {
           alt=""
           width={2500}
           height={1666}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover grayscale"
         />
         <div
           aria-hidden
           className="absolute inset-0"
           style={{
             background:
-              "linear-gradient(155deg, rgba(185,255,102,0.42) 0%, rgba(25,26,35,0.55) 38%, #191A23 100%)",
+              "linear-gradient(180deg, rgba(0,0,0,0.55) 0%, rgba(0,0,0,0.82) 42%, #000000 100%)",
           }}
         />
         <div className="relative z-10 flex flex-col gap-5">
-          <div className="flex items-center gap-2.5">
-            <BrandMark className="h-10 w-10 shrink-0 object-contain" />
-            <span className="text-[13px] font-bold uppercase tracking-[0.18em] text-white">
-              {BRAND}
-            </span>
-          </div>
+          <BrandWordmark
+            onDark
+            className="h-8 w-auto max-w-[220px] object-contain object-left xl:h-10 xl:max-w-[280px]"
+          />
           <h1 className="max-w-[16ch] font-sans text-[40px] font-extrabold leading-[1] tracking-[-0.03em] text-white xl:text-[72px] xl:leading-[80px]">
             Navigate the Markets with Confidence
           </h1>
@@ -84,7 +81,7 @@ export default function AuthHero() {
             </p>
             <span
               className="rounded-full px-2 py-0.5 text-[12px] leading-[18px]"
-              style={{ background: "rgba(185,255,102,0.12)", color: c.lime }}
+              style={{ background: ACCENT_SOFT, color: c.accent }}
             >
               Pro Account
             </span>

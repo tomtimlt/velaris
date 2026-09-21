@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BRAND_GREEN } from "@/lib/brandColors";
 import {
   IMPORTANCE_CHIPS,
   MIL_COLOR,
@@ -108,7 +109,7 @@ export default function MapLegend({
         )}
         {layers.pm && (
           <Block title="Predictions">
-            <Swatch color="#B9FF66" label="Market ground" />
+            <Swatch color={BRAND_GREEN} label="Market ground" />
           </Block>
         )}
       </div>

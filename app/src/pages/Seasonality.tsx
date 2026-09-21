@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { pausedOnError, useLocalState } from '@/components/macro/hooks'
 import { trpc } from '@/providers/trpc'
 import Panel from '@/components/macro/Panel'
@@ -12,6 +13,10 @@ import LineChart, { type ChartSeries } from '@/components/macro/chart/LineChart'
 import BarChart from '@/components/macro/chart/BarChart'
 import WinRateDonut from '@/components/macro/chart/WinRateDonut'
 import { CHART, SERIES_COLORS } from '@/components/macro/chart/palette'
+import { movingAverage } from '@/components/macro/chart/smooth'
+
+/** ~3-week centered window — strips daily noise, keeps the seasonal shape. */
+const AVERAGE_SMOOTH = 21
 
 type Years = '5' | '10' | '25'
 
@@ -67,6 +72,27 @@ export default function Seasonality() {
 
   const data = query.data
   const w = windowQuery.data
+  const path = data?.path ?? []
+  const yearly = data?.yearly ?? []
+  const pathSeries: ChartSeries[] = useMemo(() => {
+    const raw = path.map((p) => p.value)
+    return [
+      ...yearly.map((y, i) => ({
+        key: String(y.year),
+        color: SERIES_COLORS[i % SERIES_COLORS.length],
+        values: y.values,
+        opacity: 0.52,
+        width: 1.45,
+        silent: true,
+      })),
+      {
+        key: 'Average',
+        color: CHART.marker,
+        values: movingAverage(raw, AVERAGE_SMOOTH),
+        width: 2.4,
+      },
+    ]
+  }, [path, yearly])
 
   const options = (catalogue.data?.assets ?? []).map((a) => ({
     value: a.key,
@@ -145,25 +171,6 @@ export default function Seasonality() {
       align: 'right',
       hideOnMobile: true,
       cell: (t) => <span className="tnum text-text-secondary">{signed(t.drawdown)}</span>,
-    },
-  ]
-
-  const path = data?.path ?? []
-  const yearly = data?.yearly ?? []
-  const pathSeries: ChartSeries[] = [
-    ...yearly.map((y, i) => ({
-      key: String(y.year),
-      color: SERIES_COLORS[i % SERIES_COLORS.length],
-      values: y.values,
-      opacity: 0.72,
-      width: 1.4,
-      silent: true,
-    })),
-    {
-      key: 'Average',
-      color: CHART.marker,
-      values: path.map((p) => p.value),
-      width: 2.4,
     },
   ]
 

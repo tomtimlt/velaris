@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import type { GeoJSONSource } from 'maplibre-gl'
+import { BRAND_GREEN } from '@/lib/brandColors'
 import type { PmEvent } from '../shared'
 import { useMonitorMap } from '../mapContext'
 import { zoneIdForQuestion, zoneRing } from '../zoneShapes'
@@ -8,7 +9,7 @@ import { wipeLayersAndSource } from './clustered'
 const LEGACY = ['pm-fill', 'pm-arc', 'pm-clusters', 'pm-cluster-count', 'pm-ring', 'pm-core'] as const
 const PM_LAYERS = ['pm-country-fill', 'pm-country-line', 'pm-water-fill', 'pm-water-line'] as const
 
-const PM_COLOR = '#B9FF66'
+const PM_COLOR = BRAND_GREEN
 
 /**
  * Markets are drawn as the ground they are about: a country gets its own
@@ -29,7 +30,7 @@ function ensure(map: NonNullable<ReturnType<typeof useMonitorMap>['map']>) {
       type: 'fill',
       source: 'countries',
       filter: ['in', ['get', 'iso2'], ['literal', []]],
-      paint: { 'fill-color': PM_COLOR, 'fill-opacity': 0.14 },
+      paint: { 'fill-color': PM_COLOR, 'fill-opacity': 0.22 },
     })
   }
   if (!map.getLayer('pm-country-line')) {
@@ -47,7 +48,7 @@ function ensure(map: NonNullable<ReturnType<typeof useMonitorMap>['map']>) {
       id: 'pm-water-fill',
       type: 'fill',
       source: 'pm-water',
-      paint: { 'fill-color': PM_COLOR, 'fill-opacity': 0.16 },
+      paint: { 'fill-color': PM_COLOR, 'fill-opacity': 0.24 },
     })
     map.addLayer({
       id: 'pm-water-line',

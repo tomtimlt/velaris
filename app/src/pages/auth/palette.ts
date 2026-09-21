@@ -1,8 +1,17 @@
-/** Positivus palette — Figma zaIDk4qBMYaDIYKva6oHYO (node 403:362 = #191A23). Do not remap. */
-export const positivus = {
-  dark: "#191A23",
-  lime: "#B9FF66",
-  grey: "#F3F3F3",
-  white: "#FFFFFF",
+import {
+  ACCENT_GLOW,
+  ACCENT_SOFT,
+  BRAND_GREEN,
+  accentButtonStyle,
+} from "@/lib/brandColors";
+
+/** Velaris brand colors. Accent #109757 is the brand green. */
+export const brand = {
   black: "#000000",
+  white: "#FFFFFF",
+  dark: "#191A23",
+  grey: "#F3F3F3",
+  accent: BRAND_GREEN,
 } as const;
+
+export { ACCENT_GLOW, ACCENT_SOFT, accentButtonStyle };

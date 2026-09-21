@@ -30,8 +30,7 @@ import { cn } from "@/lib/utils";
 import AlertBell from "@/components/AlertBell";
 import PresetMenu from "@/components/PresetMenu";
 import ThemeToggle from "@/components/ThemeToggle";
-import BrandMark from "@/components/BrandMark";
-import { BRAND } from "@/lib/brand";
+import BrandMark, { BRAND_NAME } from "@/components/BrandMark";
 import { useLocalState } from "@/components/macro/hooks";
 import { usePresets } from "@/lib/presets";
 
@@ -351,16 +350,16 @@ export default function CommandChrome() {
           <NavLink
             to="/"
             end
-            title="Macro Pulse"
+            title={BRAND_NAME}
             className="flex min-w-0 shrink-0 items-center gap-2.5"
           >
-            <BrandMark className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16" />
+            <BrandMark className="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12" />
             <span className="min-w-0 truncate font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted md:hidden">
               {title}
             </span>
             <span className="hidden min-w-0 flex-col justify-center leading-tight md:flex">
-              <span className="hidden truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary xl:inline">
-                {BRAND}
+              <span className="truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary">
+                {BRAND_NAME}
               </span>
               <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-text-muted">
                 {title}
@@ -533,10 +532,10 @@ export default function CommandChrome() {
           <Dialog.Content className="command-island fixed inset-x-2 bottom-2 z-50 flex max-h-[78dvh] flex-col overflow-hidden rounded-[20px] md:hidden">
             <Dialog.Title className="sr-only">Navigate</Dialog.Title>
             <div className="flex items-center gap-3 border-b border-white/5 px-3 py-3">
-              <BrandMark className="h-12 w-12 object-contain" />
+              <BrandMark className="h-11 w-11 object-contain" />
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-bold uppercase tracking-[0.16em]">
-                  {BRAND}
+                  {BRAND_NAME}
                 </div>
                 <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-text-muted">
                   {title}

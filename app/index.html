@@ -3,6 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="application-name" content="Velaris" />
+    <meta name="apple-mobile-web-app-title" content="Velaris" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Velaris market terminal" />
+    <meta property="og:site_name" content="Velaris" />
+    <meta property="og:title" content="Velaris" />
+    <meta property="og:description" content="Velaris market terminal" />
+    <title>Velaris</title>
     <script>
       // Set .dark before first paint so there's no flash of the wrong theme.
       try {
@@ -12,16 +22,26 @@
       } catch (e) {}
     </script>
     <link rel="icon" type="image/png" href="/logo.png" />
-    <link rel="apple-touch-icon" href="/logo.png" />
-    <meta name="application-name" content="Velaris" />
-    <meta name="apple-mobile-web-app-title" content="Velaris" />
+    <link
+      rel="icon"
+      type="image/png"
+      href="/logo.png"
+      media="(prefers-color-scheme: light)"
+    />
+    <link
+      rel="icon"
+      type="image/png"
+      href="/logo-on-dark.png"
+      media="(prefers-color-scheme: dark)"
+    />
+    <link rel="apple-touch-icon" href="/logo-on-dark.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <title>Velaris</title>
   </head>
   <body>
     <div id="root"></div>

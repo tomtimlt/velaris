@@ -74,8 +74,8 @@ describe("heat scale", () => {
   });
 
   it("paints green up and red down from the shared tokens", () => {
-    expect(heatFill(2, 2)).toBe("rgb(var(--up) / 0.800)");
-    expect(heatFill(-2, 2)).toBe("rgb(var(--down) / 0.800)");
+    expect(heatFill(2, 2)).toBe("rgb(var(--up) / 1.000)");
+    expect(heatFill(-2, 2)).toBe("rgb(var(--down) / 1.000)");
     expect(heatFill(0, 2)).toBe("transparent");
     expect(heatFill(null, 2)).toBe("transparent");
     expect(heatTone(1)).toBe("up");

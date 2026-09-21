@@ -4,7 +4,7 @@
 - Style TradingView : angulaire, **aucun border-radius**, dense, professionnel
 - Thème sombre (gris anthracite/noir), accents verts/rouges pour up/down
 - **Pas de "//" décoratifs**, pas de micro-textes épars, pas de nom de projet en bas de page
-- PAS une copie du design Novex des captures — layout original, épuré, droit
+- Layout original, épuré, droit — pas une copie d’un autre terminal
 - Interface en anglais
 
 ## Décisions (user = no preference → orchestrateur tranche)

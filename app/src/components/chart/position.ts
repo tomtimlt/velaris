@@ -5,14 +5,15 @@
  * axis. The multipliers are read from chart settings instead of hard-coded.
  */
 import type Highcharts from "highcharts/highstock";
+import { BRAND_GREEN, BRAND_GREEN_NEON } from "@/lib/brandColors";
 import type { Bars, Pos, PosDir } from "./types";
 
 // Literal colours: Highcharts writes plot-line colours as SVG stroke
 // attributes, where var(...) is invalid and renders nothing.
 const POS_LINE = {
-  entry: "#B9FF66",
+  entry: BRAND_GREEN,
   stop: "#FF4D5E",
-  target: "#2EE59D",
+  target: BRAND_GREEN_NEON,
 } as const;
 const POS_IDS = ["pos-entry", "pos-stop", "pos-target"] as const;
 
@@ -56,7 +57,7 @@ export function applyPosition(
     id: "pos-reward",
     from: Math.min(pos.entry, pos.target),
     to: Math.max(pos.entry, pos.target),
-    color: "rgba(74, 222, 128, 0.14)",
+    color: "rgba(16, 151, 87, 0.18)",
   });
   const line = (id: string, value: number, color: string, text: string) =>
     ax.addPlotLine({

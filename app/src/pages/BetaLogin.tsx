@@ -1,10 +1,9 @@
 import { type FormEvent, useState } from "react";
 import { trpc } from "@/providers/trpc";
-import BrandMark from "@/components/BrandMark";
+import { BrandFull } from "@/components/BrandMark";
 import { writeBetaSession } from "@/lib/beta";
 import AuthHero from "@/pages/auth/AuthHero";
-import { positivus as c } from "@/pages/auth/palette";
-import { BRAND } from "@/lib/brand";
+import { accentButtonStyle, brand as c } from "@/pages/auth/palette";
 
 export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
   const [uuid, setUuid] = useState("");
@@ -41,23 +40,21 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
 
       <section
         className="relative flex w-full shrink-0 flex-col items-center justify-center px-6 py-10 sm:px-10 lg:w-[575px]"
-        style={{ background: c.dark, color: c.white }}
+        style={{ background: c.black, color: c.white }}
       >
         <form
           onSubmit={submit}
           className="flex w-full max-w-[495px] flex-col gap-[22px]"
         >
-          <div className="flex items-center gap-2.5">
-            <BrandMark className="h-9 w-9 shrink-0 object-contain" />
-            <span className="text-[13px] font-bold uppercase tracking-[0.16em]">
-              {BRAND}
-            </span>
-          </div>
+          <BrandFull
+            onDark
+            className="h-32 w-auto max-w-[240px] self-start object-contain object-left sm:h-40 sm:max-w-[300px]"
+          />
 
           <div className="flex flex-col gap-2">
             <p
               className="text-[12px] font-semibold uppercase tracking-[0.18em]"
-              style={{ color: c.lime }}
+              style={{ color: c.accent }}
             >
               Beta testing
             </p>
@@ -87,7 +84,7 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
                 if (error) setError("");
               }}
               placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              className="h-10 w-full rounded-md border-[0.5px] px-3 font-mono text-[14px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-40 focus:shadow-[0_0_0_3px_rgba(185,255,102,0.3)]"
+              className="h-10 w-full rounded-md border-[0.5px] px-3 font-mono text-[14px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-40 focus:shadow-[0_0_0_3px_rgba(16,151,87,0.35)]"
               style={{
                 background: c.black,
                 borderColor: c.white,
@@ -104,11 +101,7 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
             type="submit"
             disabled={login.isPending}
             className="relative h-10 w-full rounded text-[14px] font-medium leading-[18px] disabled:opacity-50"
-            style={{
-              background: c.lime,
-              color: c.dark,
-              boxShadow: "0 0 24px rgba(185,255,102,0.35)",
-            }}
+            style={accentButtonStyle(true)}
           >
             {login.isPending ? "Checking" : "Enter terminal"}
           </button>
