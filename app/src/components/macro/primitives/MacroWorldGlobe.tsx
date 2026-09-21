@@ -1,0 +1,490 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  AttributionControl,
+  Map as MapLibreMap,
+  NavigationControl,
+  ScaleControl,
+  setWorkerUrl,
+  type MapMouseEvent,
+  type StyleSpecification,
+} from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { BRAND_GREEN, BRAND_GREEN_NEON } from "@/lib/brandColors";
+import {
+  EU_MEMBER_ISOS,
+  MARKETS,
+  consultableFillFor,
+  isoToMarket,
+  isEuZoneIso,
+  marketIsos,
+  markerFor,
+  type GlobeMarker,
+} from "@/lib/macroWorldGlobe";
+import {
+  MAP_ATTRIBUTION,
+  MAP_THEME,
+} from "@/components/monitor/layers/layerStyles";
+
+setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
+
+function isDarkMode(): boolean {
+  return document.documentElement.classList.contains("dark");
+}
+
+const CONTINENTS = {
+  type: "FeatureCollection" as const,
+  features: [
+    {
+      type: "Feature" as const,
+      properties: { name: "NORTH AMERICA" },
+      geometry: { type: "Point" as const, coordinates: [-100, 54] },
+    },
+    {
+      type: "Feature" as const,
+      properties: { name: "SOUTH AMERICA" },
+      geometry: { type: "Point" as const, coordinates: [-58, -14] },
+    },
+    {
+      type: "Feature" as const,
+      properties: { name: "EUROPE" },
+      geometry: { type: "Point" as const, coordinates: [15, 51] },
+    },
+    {
+      type: "Feature" as const,
+      properties: { name: "AFRICA" },
+      geometry: { type: "Point" as const, coordinates: [20, 2] },
+    },
+    {
+      type: "Feature" as const,
+      properties: { name: "ASIA" },
+      geometry: { type: "Point" as const, coordinates: [90, 45] },
+    },
+    {
+      type: "Feature" as const,
+      properties: { name: "OCEANIA" },
+      geometry: { type: "Point" as const, coordinates: [134, -25] },
+    },
+  ],
+};
+
+function buildStyle(dark: boolean): StyleSpecification {
+  const pal = dark ? MAP_THEME.dark : MAP_THEME.light;
+  return {
+    version: 8,
+    glyphs: "https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf",
+    sources: {
+      countries: {
+        type: "geojson",
+        data: "/geo/countries-110m.geojson",
+        promoteId: "iso2",
+      },
+      continents: { type: "geojson", data: CONTINENTS },
+    },
+    layers: [
+      {
+        id: "background",
+        type: "background",
+        paint: { "background-color": pal.background },
+      },
+      {
+        id: "countries-fill",
+        type: "fill",
+        source: "countries",
+        paint: {
+          "fill-color": consultableFillFor(dark),
+          "fill-opacity": 1,
+        },
+      },
+      {
+        id: "countries-line",
+        type: "line",
+        source: "countries",
+        paint: {
+          "line-color": [
+            "case",
+            ["boolean", ["feature-state", "euHover"], false],
+            "#93C5FD",
+            ["boolean", ["feature-state", "locked"], false],
+            BRAND_GREEN_NEON,
+            ["boolean", ["feature-state", "hover"], false],
+            BRAND_GREEN,
+            pal.line,
+          ],
+          "line-width": [
+            "case",
+            ["boolean", ["feature-state", "euHover"], false],
+            1.35,
+            ["boolean", ["feature-state", "locked"], false],
+            1.7,
+            ["boolean", ["feature-state", "hover"], false],
+            1.25,
+            1.05,
+          ],
+          "line-opacity": 0.9,
+        },
+      },
+      {
+        id: "continent-labels",
+        type: "symbol",
+        source: "continents",
+        maxzoom: 3.2,
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": ["Open Sans Regular", "Arial Unicode MS Regular"],
+          "text-size": 13,
+          "text-letter-spacing": 0.18,
+          "text-allow-overlap": true,
+        },
+        paint: {
+          "text-color": pal.continentLabel,
+          "text-opacity": 0.85,
+        },
+      },
+      {
+        id: "country-labels",
+        type: "symbol",
+        source: "countries",
+        minzoom: 2.6,
+        layout: {
+          "text-field": ["get", "name"],
+          "text-font": ["Open Sans Regular", "Arial Unicode MS Regular"],
+          "text-size": 11,
+          "text-max-width": 8,
+          "text-padding": 4,
+        },
+        paint: {
+          "text-color": pal.countryLabel,
+          "text-halo-color": pal.labelHalo,
+          "text-halo-width": 1.2,
+        },
+      },
+    ],
+  };
+}
+
+function applyFeatureState(
+  map: MapLibreMap,
+  id: string,
+  state: Record<string, boolean>
+) {
+  try {
+    map.setFeatureState({ source: "countries", id }, state);
+  } catch {
+    /* source may not be ready */
+  }
+}
+
+export default function MacroWorldGlobe({
+  selected,
+  onSelect,
+  renderCard,
+}: {
+  selected: string | null;
+  onSelect: (id: string | null) => void;
+  renderCard?: (marker: GlobeMarker) => ReactNode;
+}) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<MapLibreMap | null>(null);
+  const [ready, setReady] = useState(false);
+  const hoverIsoRef = useRef<string | null>(null);
+  const euHoverRef = useRef(false);
+  const lockedRef = useRef<string[]>([]);
+  const selectedRef = useRef(selected);
+  const onSelectRef = useRef(onSelect);
+  const [hoverMarket, setHoverMarket] = useState<string | null>(null);
+  const [hoverIso, setHoverIso] = useState<string | null>(null);
+
+  useEffect(() => {
+    selectedRef.current = selected;
+  }, [selected]);
+  useEffect(() => {
+    onSelectRef.current = onSelect;
+  }, [onSelect]);
+  useEffect(() => {
+    lockedRef.current = marketIsos(selected);
+  }, [selected]);
+
+  const positionCard = useCallback(() => {
+    const card = cardRef.current;
+    const map = mapRef.current;
+    const wrap = wrapRef.current;
+    if (!card || !map || !wrap) return;
+    const marker = markerFor(selectedRef.current);
+    if (!marker) {
+      card.style.visibility = "hidden";
+      return;
+    }
+    const p = map.project([marker.lon, marker.lat]);
+    const width = wrap.clientWidth;
+    const height = wrap.clientHeight;
+    if (
+      !Number.isFinite(p.x) ||
+      !Number.isFinite(p.y) ||
+      p.x < -40 ||
+      p.y < -40 ||
+      p.x > width + 40 ||
+      p.y > height + 40
+    ) {
+      card.style.visibility = "hidden";
+      return;
+    }
+    const w = card.offsetWidth;
+    const h = card.offsetHeight;
+    const left = Math.min(Math.max(8, p.x - w / 2), Math.max(8, width - w - 8));
+    const top = Math.min(
+      Math.max(8, p.y - h - 18),
+      Math.max(8, height - h - 8)
+    );
+    card.style.visibility = "visible";
+    card.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+  }, []);
+
+  useEffect(positionCard, [selected, ready, positionCard]);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const map = new MapLibreMap({
+      container: host,
+      style: buildStyle(isDarkMode()),
+      center: [15, 20],
+      zoom: 1.6,
+      minZoom: 0.8,
+      maxZoom: 8,
+      attributionControl: false,
+      fadeDuration: 0,
+      canvasContextAttributes: { preserveDrawingBuffer: true },
+    });
+    mapRef.current = map;
+
+    const ro = new ResizeObserver(() => map.resize());
+    ro.observe(host);
+
+    const applyTheme = (dark: boolean) => {
+      const pal = dark ? MAP_THEME.dark : MAP_THEME.light;
+      if (!map.getLayer("background")) return;
+      map.setPaintProperty("background", "background-color", pal.background);
+      map.setPaintProperty(
+        "countries-fill",
+        "fill-color",
+        consultableFillFor(dark)
+      );
+      map.setPaintProperty("countries-line", "line-color", [
+        "case",
+        ["boolean", ["feature-state", "euHover"], false],
+        "#93C5FD",
+        ["boolean", ["feature-state", "locked"], false],
+        BRAND_GREEN_NEON,
+        ["boolean", ["feature-state", "hover"], false],
+        BRAND_GREEN,
+        pal.line,
+      ]);
+      map.setPaintProperty(
+        "continent-labels",
+        "text-color",
+        pal.continentLabel
+      );
+      map.setPaintProperty("country-labels", "text-color", pal.countryLabel);
+      map.setPaintProperty("country-labels", "text-halo-color", pal.labelHalo);
+    };
+    const themeObserver = new MutationObserver(() => applyTheme(isDarkMode()));
+    themeObserver.observe(document.documentElement, {
+      attributeFilter: ["class"],
+    });
+
+    const setEuHover = (on: boolean) => {
+      euHoverRef.current = on;
+      for (const iso of EU_MEMBER_ISOS) {
+        applyFeatureState(map, iso, { euHover: on });
+      }
+    };
+
+    const clearIsoHover = (iso: string | null) => {
+      if (!iso) return;
+      if (lockedRef.current.includes(iso)) {
+        applyFeatureState(map, iso, { hover: false });
+        return;
+      }
+      applyFeatureState(map, iso, { hover: false });
+    };
+
+    const onReady = () => {
+      try {
+        map.setProjection({ type: "globe" });
+      } catch {
+        /* globe requires a loaded style */
+      }
+      setReady(true);
+    };
+    map.once("style.load", onReady);
+    map.on("move", positionCard);
+
+    map.addControl(
+      new NavigationControl({ showCompass: false, visualizePitch: false }),
+      "bottom-right"
+    );
+    map.addControl(
+      new ScaleControl({ maxWidth: 120, unit: "metric" }),
+      "bottom-left"
+    );
+    map.addControl(
+      new AttributionControl({
+        compact: true,
+        customAttribution: MAP_ATTRIBUTION,
+      }),
+      "bottom-right"
+    );
+
+    map.on("mousemove", (e: MapMouseEvent) => {
+      const feats = map.queryRenderedFeatures(e.point, {
+        layers: ["countries-fill"],
+      });
+      const iso = (feats[0]?.properties?.iso2 as string | undefined) ?? null;
+      const market = isoToMarket(iso);
+      map.getCanvas().style.cursor = market ? "pointer" : "grab";
+      if (iso === hoverIsoRef.current) return;
+
+      if (euHoverRef.current && !isEuZoneIso(iso)) setEuHover(false);
+      if (hoverIsoRef.current && hoverIsoRef.current !== iso) {
+        clearIsoHover(hoverIsoRef.current);
+      }
+
+      hoverIsoRef.current = iso;
+      setHoverIso(iso);
+      setHoverMarket(market);
+
+      if (isEuZoneIso(iso)) {
+        setEuHover(true);
+        return;
+      }
+      if (iso && market && !lockedRef.current.includes(iso)) {
+        applyFeatureState(map, iso, { hover: true });
+      }
+    });
+
+    map.on("mouseout", () => {
+      if (euHoverRef.current) setEuHover(false);
+      if (hoverIsoRef.current) clearIsoHover(hoverIsoRef.current);
+      hoverIsoRef.current = null;
+      setHoverIso(null);
+      setHoverMarket(null);
+      map.getCanvas().style.cursor = "grab";
+    });
+
+    map.on("click", (e: MapMouseEvent) => {
+      const feats = map.queryRenderedFeatures(e.point, {
+        layers: ["countries-fill"],
+      });
+      const iso = feats[0]?.properties?.iso2 as string | undefined;
+      const market = isoToMarket(iso);
+      onSelectRef.current(market);
+    });
+
+    const debug = {
+      project(lon: number, lat: number) {
+        const p = map.project([lon, lat]);
+        return { x: p.x, y: p.y };
+      },
+      featureState(iso: string) {
+        try {
+          return map.getFeatureState({ source: "countries", id: iso });
+        } catch {
+          return {};
+        }
+      },
+      hoverIso: () => hoverIsoRef.current,
+      hoverMarket: () => isoToMarket(hoverIsoRef.current),
+      euHover: () => euHoverRef.current,
+    };
+    (
+      window as Window & { __velarisMacroGlobe?: typeof debug }
+    ).__velarisMacroGlobe = debug;
+
+    return () => {
+      setReady(false);
+      ro.disconnect();
+      themeObserver.disconnect();
+      delete (window as Window & { __velarisMacroGlobe?: typeof debug })
+        .__velarisMacroGlobe;
+      map.remove();
+      mapRef.current = null;
+    };
+  }, [positionCard]);
+
+  const prevLocked = useRef<string[]>([]);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    const apply = (id: string, on: boolean) => {
+      applyFeatureState(
+        map,
+        id,
+        on ? { locked: true, hover: false } : { locked: false }
+      );
+    };
+    for (const id of prevLocked.current) {
+      if (!lockedRef.current.includes(id)) apply(id, false);
+    }
+    for (const id of lockedRef.current) apply(id, true);
+    prevLocked.current = [...lockedRef.current];
+  }, [selected, ready]);
+
+  const selectedMarker = markerFor(selected);
+  const euHover = isEuZoneIso(hoverIso);
+
+  const resetView = () => {
+    mapRef.current?.easeTo({ center: [15, 20], zoom: 1.6, duration: 500 });
+  };
+
+  return (
+    <div
+      ref={wrapRef}
+      className="relative min-h-0 flex-1 overflow-hidden bg-bg-app"
+      data-macro-world-globe="1"
+      data-globe-ready={ready ? "true" : "false"}
+      data-hover-iso={hoverIso ?? ""}
+      data-hover-market={hoverMarket ?? ""}
+      data-eu-hover={euHover ? "true" : "false"}
+      data-selected={selected ?? ""}
+    >
+      <div ref={hostRef} className="absolute inset-0 h-full w-full" />
+      {ready && (
+        <button
+          type="button"
+          onClick={resetView}
+          className="absolute bottom-[108px] right-2.5 z-10 border border-border bg-bg-panel/90 px-2 py-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-text-secondary hover:text-text-primary"
+        >
+          Reset
+        </button>
+      )}
+
+      <div className="sr-only">
+        {MARKETS.map(m => (
+          <button key={m.id} type="button" onClick={() => onSelect(m.id)}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+
+      {selectedMarker && renderCard && (
+        <div
+          ref={cardRef}
+          style={{ visibility: "hidden" }}
+          className="pointer-events-auto absolute left-0 top-0 z-20 w-[240px]"
+        >
+          {renderCard(selectedMarker)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export type { GlobeMarker };

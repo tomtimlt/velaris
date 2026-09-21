@@ -5,31 +5,10 @@ import { pausedOnError } from '@/components/macro/hooks'
 import { EASE } from '@/components/macro/utils'
 import Panel from '@/components/macro/Panel'
 import Skeleton from '@/components/macro/Skeleton'
-import DotGlobe, { type GlobeMarker } from '@/components/macro/primitives/DotGlobe'
+import MacroWorldGlobe, { type GlobeMarker } from '@/components/macro/primitives/MacroWorldGlobe'
 import RegionFlag from '@/components/macro/primitives/RegionFlag'
 import { StatCell } from '@/components/macro/primitives/StatCard'
 import EmptyState from '@/components/macro/primitives/EmptyState'
-
-/**
- * Marker positions, in degrees. Presentation config rather than live data,
- * same as NAV_SECTIONS in src/lib/nav.ts.
- *
- * Ids match the region codes the world router serves. The euro area sits on
- * central Germany — its economic centre of gravity, and far enough from the
- * French and Swiss markers to stay separately clickable at globe scale.
- */
-const MARKETS: GlobeMarker[] = [
-  { id: 'US', label: 'United States', lon: -98.5, lat: 39.5 },
-  { id: 'CA', label: 'Canada', lon: -106.0, lat: 56.0 },
-  { id: 'EU', label: 'Euro Area', lon: 12.5, lat: 51.5 },
-  { id: 'FR', label: 'France', lon: 2.3, lat: 46.6 },
-  { id: 'UK', label: 'United Kingdom', lon: -2.0, lat: 54.0 },
-  { id: 'CH', label: 'Switzerland', lon: 8.2, lat: 46.8 },
-  { id: 'CN', label: 'China', lon: 104.0, lat: 35.0 },
-  { id: 'JP', label: 'Japan', lon: 138.2, lat: 36.5 },
-  { id: 'AU', label: 'Australia', lon: 134.0, lat: -25.0 },
-  { id: 'NZ', label: 'New Zealand', lon: 172.5, lat: -41.0 },
-]
 
 type Stat = { value: number } | null | undefined
 
@@ -177,7 +156,10 @@ function DetailPanel({ code }: { code: string }) {
 }
 
 /**
- * Macro regimes on a rotating globe sharing one detail panel.
+ * Macro regimes on the Monitor globe, sharing one detail panel.
+ *
+ * Consultable countries are painted as fills — no markers. The euro area
+ * lives on Eastern Europe; hovering that zone paints the whole Union blue.
  *
  * The globe owns the whole row until a market is clicked: the detail panel
  * isn't reserved dead space beside it, it slides in from the right and the
@@ -196,8 +178,7 @@ export default function MacroWorld() {
         className="flex min-h-[560px] min-w-0 flex-col lg:h-full lg:min-h-0 lg:flex-1"
       >
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <DotGlobe
-            markers={MARKETS}
+          <MacroWorldGlobe
             selected={activeCode}
             onSelect={setActiveCode}
             renderCard={(marker) => (
