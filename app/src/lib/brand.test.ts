@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BRAND_NAME } from "@/components/BrandMark";
 import { ADMIN_KEY_STORAGE } from "@/lib/admin";
@@ -8,6 +10,8 @@ import {
   BUTTON_NEON_SHADOW,
   accentButtonStyle,
 } from "@/lib/brandColors";
+import { MAP_THEME } from "@/components/monitor/layers/layerStyles";
+import { brand } from "@/pages/auth/palette";
 import { BRAND } from "./brand";
 
 describe("Velaris identity", () => {
@@ -31,5 +35,26 @@ describe("Velaris identity", () => {
     expect(BUTTON_NEON_SHADOW).toBe(
       "0 0 6px rgba(20, 224, 138, 0.5), 0 0 16px rgba(16, 151, 87, 0.32), 0 0 28px rgba(20, 224, 138, 0.14)"
     );
+  });
+
+  it("paints dark surfaces, chrome, globe, and landing black as #000000", () => {
+    expect(brand.black).toBe("#000000");
+    expect(brand.dark).toBe("#000000");
+    expect(brand.accent).toBe(BRAND_GREEN);
+    expect(MAP_THEME.dark.background).toBe("#000000");
+    expect(MAP_THEME.dark.fillDefault).toBe("#000000");
+    expect(MAP_THEME.dark.labelHalo).toBe("#000000");
+    expect(MAP_THEME.light.background).not.toBe("#000000");
+
+    const css = readFileSync(resolve(process.cwd(), "src/index.css"), "utf8");
+    const darkBlock = css.slice(css.indexOf("  .dark {"), css.indexOf("  html {"));
+    expect(darkBlock).toMatch(/--bg-app:\s*0 0 0;/);
+    expect(darkBlock).toMatch(/--bg-panel:\s*0 0 0;/);
+    expect(darkBlock).toMatch(/--bg-panel-raised:\s*0 0 0;/);
+    expect(darkBlock).toMatch(/--bg-input:\s*0 0 0;/);
+    expect(darkBlock).toContain("--chart-plot-bg: #000000;");
+    expect(css).toContain(".dark .ui-glass-soft");
+    expect(css).toMatch(/\.tv-ticker-host \{[\s\S]*?--tv-widget-hover-background-color: #000000;/);
+    expect(css).not.toMatch(/\.tv-ticker-host \{[\s\S]*?#111111/);
   });
 });

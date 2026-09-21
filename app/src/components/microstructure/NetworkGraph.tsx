@@ -331,7 +331,7 @@ function NetworkGraph({
                   cx={p.x}
                   cy={p.y}
                   r={p.r}
-                  fill="#0B0B0D"
+                  fill="#000000"
                   stroke={color}
                   strokeWidth={hovered ? 3 : 2}
                 />

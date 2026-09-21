@@ -9,7 +9,7 @@ import {
 export const brand = {
   black: "#000000",
   white: "#FFFFFF",
-  dark: "#191A23",
+  dark: "#000000",
   grey: "#F3F3F3",
   accent: BRAND_GREEN,
 } as const;

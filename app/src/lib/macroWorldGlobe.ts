@@ -2,7 +2,7 @@ import type { ExpressionSpecification } from "maplibre-gl";
 
 /** Same chrome as Monitor `MAP_THEME` — unpainted countries match that globe. */
 const FILL_DEFAULT = {
-  dark: "#1B1C22",
+  dark: "#000000",
   light: "#E4E4E1",
 } as const;
 

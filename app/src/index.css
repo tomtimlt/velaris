@@ -54,10 +54,10 @@
   }
 
   .dark {
-    --bg-app: 15 16 20;
-    --bg-panel: 25 26 33;
-    --bg-panel-raised: 36 38 47;
-    --bg-input: 30 32 40;
+    --bg-app: 0 0 0;
+    --bg-panel: 0 0 0;
+    --bg-panel-raised: 0 0 0;
+    --bg-input: 0 0 0;
     --border: 46 48 58;
     --border-strong: 68 71 84;
     --text-primary: 243 243 243;
@@ -90,7 +90,7 @@
     --chart-warn: #FFC53D;
     --chart-accent: #109757;
     --chart-isolate: #14E08A;
-    --chart-plot-bg: #0F1014;
+    --chart-plot-bg: #000000;
     --series-1: #109757;
     --series-2: #14E08A;
     --series-3: #FFC53D;
@@ -189,18 +189,20 @@
 
   .dark .command-island {
     border-color: rgb(var(--accent) / 0.2);
-    background:
-      linear-gradient(
-        135deg,
-        rgb(255 255 255 / 0.09),
-        rgb(255 255 255 / 0.02) 40%,
-        rgb(var(--bg-panel) / 0.58)
-      );
+    background: #000000;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.1),
       0 0 0 1px rgb(var(--accent) / 0.12),
       0 18px 50px rgb(0 0 0 / 0.55),
       0 0 80px rgb(var(--accent-neon) / 0.12);
+  }
+
+  /* Night chrome is true black — no frosted charcoal on the navbar. */
+  .dark .ui-glass,
+  .dark .ui-glass-soft {
+    background: #000000;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
 }
 
@@ -313,13 +315,13 @@ tr:hover .impact-ecg {
 }
 
 .dark .theme-bloomberg {
-  --bg-app: 8 9 12;
-  --bg-panel: 19 20 25;
-  --bg-panel-raised: 30 32 39;
-  --bg-input: 24 26 32;
+  --bg-app: 0 0 0;
+  --bg-panel: 0 0 0;
+  --bg-panel-raised: 0 0 0;
+  --bg-input: 0 0 0;
   --border: 42 44 53;
   --border-strong: 62 65 76;
-  --chart-plot-bg: #08090C;
+  --chart-plot-bg: #000000;
 }
 
 .theme-bloomberg,
@@ -794,19 +796,19 @@ tr:hover .impact-ecg {
   --tv-widget-font-family: Archivo, system-ui, sans-serif;
   --tv-widget-background-color: #000000;
   --tv-widget-popup-background-color: #000000;
-  --tv-widget-hover-background-color: #111111;
+  --tv-widget-hover-background-color: #000000;
   --tv-widget-text-color: #ffffff;
   --tv-widget-text-secondary-color: rgba(255, 255, 255, 0.78);
   --tv-widget-text-tertiary-color: rgba(255, 255, 255, 0.6);
   --tv-widget-price-text-color: #ffffff;
-  --tv-widget-border-color: #1a1a1a;
-  --tv-widget-attribution-border-color: #1a1a1a;
+  --tv-widget-border-color: #000000;
+  --tv-widget-attribution-border-color: #000000;
   --tv-widget-positive-color: #109757;
   --tv-widget-negative-color: #d62839;
   --tv-widget-accent-color: #109757;
   --tv-widget-link-color: #109757;
   --tv-widget-focus-outline-color: #109757;
-  --tv-widget-tooltip-background-color: #111111;
+  --tv-widget-tooltip-background-color: #000000;
   --tv-widget-tooltip-text-color: #ffffff;
   --tv-widget-scrollbar-color: rgba(255, 255, 255, 0.35);
   --tv-widget-legend-text-color: rgba(255, 255, 255, 0.78);
@@ -817,7 +819,7 @@ tr:hover .impact-ecg {
   justify-content: center;
   overflow: hidden;
   background: #000000;
-  border-bottom: 1px solid #1a1a1a;
+  border-bottom: 1px solid #000000;
 }
 
 .tv-ticker-host tv-ticker-tape {

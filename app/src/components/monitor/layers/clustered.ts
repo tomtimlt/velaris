@@ -134,7 +134,7 @@ export function addClusterBubbleLayers(
         },
         paint: {
           "text-color": opts.text ?? "#F4F0FF",
-          "text-halo-color": "#05070C",
+          "text-halo-color": "#000000",
           "text-halo-width": 1,
         },
       },

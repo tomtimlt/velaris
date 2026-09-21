@@ -42,7 +42,7 @@ function ensure(map: NonNullable<ReturnType<typeof useMonitorMap>["map"]>) {
     },
     paint: {
       "text-color": "#EDEDF2",
-      "text-halo-color": "#05070C",
+      "text-halo-color": "#000000",
       "text-halo-width": 1.4,
     },
   });
