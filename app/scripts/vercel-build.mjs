@@ -69,6 +69,11 @@ await writeFile(
       routes: [
         { handle: "filesystem" },
         { src: "^/api(?:/.*)?$", dest: "/api" },
+        {
+          src: "^/admin(?:/.*)?$",
+          status: 308,
+          headers: { Location: "/" },
+        },
         { src: "^/(.*)$", dest: "/index.html" },
       ],
     },

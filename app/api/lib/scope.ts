@@ -1,9 +1,9 @@
 /**
  * Resolves the account a router's reads/writes are scoped to.
  *
- * Signed-in testers get their own UUID account; a local unauthenticated
- * terminal falls back to the shared, single-tenant store — except when this
- * process is the hosted beta, where anonymous access is refused outright.
+ * Signed-in testers get their own UUID account; an unauthenticated
+ * terminal falls back to the shared, single-tenant store. Set
+ * REQUIRE_UUID_AUTH=1 to refuse anonymous access.
  */
 import { TRPCError } from "@trpc/server";
 import { uuidAuthRequired } from "./env";

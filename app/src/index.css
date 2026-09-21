@@ -54,10 +54,10 @@
   }
 
   .dark {
-    --bg-app: 15 16 20;
-    --bg-panel: 25 26 33;
-    --bg-panel-raised: 36 38 47;
-    --bg-input: 30 32 40;
+    --bg-app: 0 0 0;
+    --bg-panel: 0 0 0;
+    --bg-panel-raised: 0 0 0;
+    --bg-input: 0 0 0;
     --border: 46 48 58;
     --border-strong: 68 71 84;
     --text-primary: 243 243 243;
@@ -90,7 +90,7 @@
     --chart-warn: #FFC53D;
     --chart-accent: #109757;
     --chart-isolate: #14E08A;
-    --chart-plot-bg: #0F1014;
+    --chart-plot-bg: #000000;
     --series-1: #109757;
     --series-2: #14E08A;
     --series-3: #FFC53D;
@@ -189,18 +189,20 @@
 
   .dark .command-island {
     border-color: rgb(var(--accent) / 0.2);
-    background:
-      linear-gradient(
-        135deg,
-        rgb(255 255 255 / 0.09),
-        rgb(255 255 255 / 0.02) 40%,
-        rgb(var(--bg-panel) / 0.58)
-      );
+    background: #000000;
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.1),
       0 0 0 1px rgb(var(--accent) / 0.12),
       0 18px 50px rgb(0 0 0 / 0.55),
       0 0 80px rgb(var(--accent-neon) / 0.12);
+  }
+
+  /* Night chrome is true black — no frosted charcoal on the navbar. */
+  .dark .ui-glass,
+  .dark .ui-glass-soft {
+    background: #000000;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
   }
 }
 
@@ -253,10 +255,10 @@ tr:hover .impact-ecg {
 .dark [class~="bg-accent"][class~="text-white"],
 .dark .ui-segment-active {
   box-shadow:
-    0 0 10px rgb(var(--accent-neon) / 0.95),
-    0 0 26px rgb(var(--accent-solid) / 0.72),
-    0 0 52px rgb(var(--accent) / 0.4),
-    inset 0 1px 0 rgb(255 255 255 / 0.38);
+    0 0 6px rgb(var(--accent-neon) / 0.5),
+    0 0 16px rgb(var(--accent-solid) / 0.32),
+    0 0 28px rgb(var(--accent) / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.24);
 }
 
 /* Accent / P&L text and icons bloom softly — flat by day, glows by night. */
@@ -313,13 +315,13 @@ tr:hover .impact-ecg {
 }
 
 .dark .theme-bloomberg {
-  --bg-app: 8 9 12;
-  --bg-panel: 19 20 25;
-  --bg-panel-raised: 30 32 39;
-  --bg-input: 24 26 32;
+  --bg-app: 0 0 0;
+  --bg-panel: 0 0 0;
+  --bg-panel-raised: 0 0 0;
+  --bg-input: 0 0 0;
   --border: 42 44 53;
   --border-strong: 62 65 76;
-  --chart-plot-bg: #08090C;
+  --chart-plot-bg: #000000;
 }
 
 .theme-bloomberg,
@@ -788,21 +790,88 @@ tr:hover .impact-ecg {
   --tv-widget-legend-text-color: rgb(var(--text-secondary));
 }
 
+/* Chrome ticker tape — Velaris black, white figures, brand-green ups.
+   Regular items are 74px plus a little chrome padding so mini charts fit. */
 .tv-ticker-host {
-  color: rgb(var(--text-primary));
-  --tv-widget-background-color: transparent;
-  --tv-widget-border-color: transparent;
-  --tv-widget-attribution-border-color: transparent;
+  --tv-widget-font-family: Archivo, system-ui, sans-serif;
+  --tv-widget-background-color: #000000;
+  --tv-widget-popup-background-color: #000000;
+  --tv-widget-hover-background-color: #000000;
+  --tv-widget-text-color: #ffffff;
+  --tv-widget-text-secondary-color: rgba(255, 255, 255, 0.78);
+  --tv-widget-text-tertiary-color: rgba(255, 255, 255, 0.6);
+  --tv-widget-price-text-color: #ffffff;
+  --tv-widget-border-color: #000000;
+  --tv-widget-attribution-border-color: #000000;
+  --tv-widget-positive-color: #109757;
+  --tv-widget-negative-color: #d62839;
+  --tv-widget-accent-color: #109757;
+  --tv-widget-link-color: #109757;
+  --tv-widget-focus-outline-color: #109757;
+  --tv-widget-tooltip-background-color: #000000;
+  --tv-widget-tooltip-text-color: #ffffff;
+  --tv-widget-scrollbar-color: rgba(255, 255, 255, 0.35);
+  --tv-widget-legend-text-color: rgba(255, 255, 255, 0.78);
+  display: flex;
+  height: 82px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #000000;
+  border-bottom: 1px solid #000000;
 }
 
-/* Compact cells are 48px. Scale into the 40px host, then lift so the
-   glyphs (which sit low in the widget) have equal space top and bottom. */
 .tv-ticker-host tv-ticker-tape {
   display: block;
+  height: 82px;
+  width: 100%;
+}
+
+/* World market summary — Velaris black surfaces, brand-green performance.
+   Closed shadow DOM inherits --tv-widget-* including the map scale fills. */
+.tv-world-summary-host {
+  --tv-widget-font-family: Archivo, system-ui, sans-serif;
+  --tv-widget-background-color: #000000;
+  --tv-widget-popup-background-color: #000000;
+  --tv-widget-hover-background-color: #000000;
+  --tv-widget-text-color: #ffffff;
+  --tv-widget-text-secondary-color: rgba(255, 255, 255, 0.78);
+  --tv-widget-text-tertiary-color: rgba(255, 255, 255, 0.6);
+  --tv-widget-price-text-color: #ffffff;
+  --tv-widget-border-color: #000000;
+  --tv-widget-attribution-border-color: #000000;
+  --tv-widget-positive-color: #109757;
+  --tv-widget-negative-color: #d62839;
+  --tv-widget-accent-color: #109757;
+  --tv-widget-link-color: #109757;
+  --tv-widget-focus-outline-color: #109757;
+  --tv-widget-tooltip-background-color: #000000;
+  --tv-widget-tooltip-text-color: #ffffff;
+  --tv-widget-scrollbar-color: rgba(255, 255, 255, 0.35);
+  --tv-widget-legend-text-color: rgba(255, 255, 255, 0.78);
+  --tv-widget-perf-scale-fill-negative-start: #7a1520;
+  --tv-widget-perf-scale-fill-negative-mid: #d62839;
+  --tv-widget-perf-scale-fill-negative-end: #e85a68;
+  --tv-widget-perf-scale-fill-neutral: #3d3d3d;
+  --tv-widget-perf-scale-fill-positive-start: #0c7a46;
+  --tv-widget-perf-scale-fill-positive-mid: #109757;
+  --tv-widget-perf-scale-fill-positive-end: #109757;
+  display: flex;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  flex: 1;
+  flex-direction: column;
   overflow: hidden;
-  width: 125%;
-  height: 48px;
-  margin-inline: -12.5%;
-  transform: translateY(-10px) scale(0.8);
-  transform-origin: center center;
+  background: #000000;
+}
+
+.tv-world-summary-host tv-world-market-summary {
+  display: block;
+  min-height: 0;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
 }

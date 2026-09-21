@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { adminConfigured, adminKeyMatches } from "./env";
+import { adminConfigured, adminKeyMatches, uuidAuthRequired } from "./env";
 
-const original = process.env.ADMIN_KEY;
+const originalAdmin = process.env.ADMIN_KEY;
+const originalVercel = process.env.VERCEL;
+const originalRequire = process.env.REQUIRE_UUID_AUTH;
 
 afterEach(() => {
-  if (original === undefined) delete process.env.ADMIN_KEY;
-  else process.env.ADMIN_KEY = original;
+  if (originalAdmin === undefined) delete process.env.ADMIN_KEY;
+  else process.env.ADMIN_KEY = originalAdmin;
+  if (originalVercel === undefined) delete process.env.VERCEL;
+  else process.env.VERCEL = originalVercel;
+  if (originalRequire === undefined) delete process.env.REQUIRE_UUID_AUTH;
+  else process.env.REQUIRE_UUID_AUTH = originalRequire;
 });
 
 describe("adminKeyMatches", () => {
@@ -21,5 +27,19 @@ describe("adminKeyMatches", () => {
     expect(adminKeyMatches("secret")).toBe(true);
     expect(adminKeyMatches(" secret\n")).toBe(true);
     expect(adminKeyMatches("other")).toBe(false);
+  });
+});
+
+describe("uuidAuthRequired", () => {
+  it("does not require a UUID on Vercel by default", () => {
+    process.env.VERCEL = "1";
+    delete process.env.REQUIRE_UUID_AUTH;
+    expect(uuidAuthRequired()).toBe(false);
+  });
+
+  it("requires a UUID only when REQUIRE_UUID_AUTH=1", () => {
+    delete process.env.VERCEL;
+    process.env.REQUIRE_UUID_AUTH = "1";
+    expect(uuidAuthRequired()).toBe(true);
   });
 });

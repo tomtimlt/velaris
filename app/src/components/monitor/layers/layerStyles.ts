@@ -21,20 +21,20 @@ export const POP_FILL_MATCH: ExpressionSpecification = [
   POP_COLORS[4],
   5,
   POP_COLORS[5],
-  "#1B1C22",
+  "#000000",
 ];
 
 /** Base map chrome — everything that isn't a data overlay. Swaps with day/night. */
 export const MAP_THEME = {
   dark: {
-    background: "#0B0C0F",
-    fillDefault: "#1B1C22",
+    background: "#000000",
+    fillDefault: "#000000",
     fillHover: "#1E2A16",
     fillLocked: "#2A3B1B",
     line: "#33343D",
     continentLabel: "#6A6C76",
     countryLabel: "#8A8C96",
-    labelHalo: "#0B0C0F",
+    labelHalo: "#000000",
   },
   light: {
     background: "#F3F3F3",

@@ -34,7 +34,7 @@ function ensure(map: NonNullable<ReturnType<typeof useMonitorMap>["map"]>) {
     clusterId: "quakes-clusters",
     countId: "quakes-cluster-count",
     color: QUAKE_CLUSTER_COLOR,
-    stroke: "#1A1208",
+    stroke: "#000000",
   });
   if (!map.getLayer("quakes-ring")) {
     map.addLayer({

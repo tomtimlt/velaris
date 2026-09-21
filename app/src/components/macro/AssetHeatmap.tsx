@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { trpc } from "@/providers/trpc";
 import { cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ import {
   GROUP_HEADER,
   HEATMAP_PANELS,
   buildHeatmapGroups,
+  heatFigureStyle,
   heatFill,
   heatTone,
   layoutBoardTreemap,
@@ -66,6 +67,7 @@ function TreemapLeaf({
   onOpen: () => void;
 }) {
   const tone = heatTone(cell.changePct);
+  const figureStyle = heatFigureStyle(cell.changePct, cell.scale);
   const { w, h } = cell.rect;
   const showName = w >= 96 && h >= 52;
   const showChange = h >= 28 && w >= 40;
@@ -93,22 +95,35 @@ function TreemapLeaf({
           : undefined,
       }}
     >
-      <span className="block truncate text-label-sm font-semibold text-text-primary">
+      <span
+        className={cn(
+          "block truncate text-label-sm font-semibold",
+          !figureStyle && "text-text-primary"
+        )}
+        style={figureStyle ?? undefined}
+      >
         {cell.key}
       </span>
       {showName && (
-        <span className="mt-0.5 block truncate text-mono-sm text-text-secondary">
+        <span
+          className={cn(
+            "mt-0.5 block truncate text-mono-sm",
+            !figureStyle && "text-text-secondary"
+          )}
+          style={figureStyle ?? undefined}
+        >
           {cell.label}
         </span>
       )}
       {showChange && (
         <span
           className={cn(
-            "tnum mt-0.5 block text-mono-sm",
-            tone === "up" && "text-up",
-            tone === "down" && "text-down",
-            tone === "neutral" && "text-text-secondary"
+            "tnum mt-0.5 block text-mono-sm font-semibold",
+            !figureStyle && tone === "up" && "text-up",
+            !figureStyle && tone === "down" && "text-down",
+            !figureStyle && tone === "neutral" && "text-text-secondary"
           )}
+          style={figureStyle ?? undefined}
         >
           {cell.changePct == null ? "—" : `${formatSigned(cell.changePct)}%`}
         </span>
@@ -167,7 +182,13 @@ function TreemapFrame({
 }
 
 /** Figma Market Overview / Heat Map — squarified treemap of the Asset Board universe. */
-export default function AssetHeatmap({ className }: { className?: string }) {
+export default function AssetHeatmap({
+  className,
+  meta,
+}: {
+  className?: string;
+  meta?: ReactNode;
+}) {
   const navigate = useNavigate();
   const [storedRange, setRange] = useLocalState<string>(
     "macro:heatmap:range:v2",
@@ -268,6 +289,7 @@ export default function AssetHeatmap({ className }: { className?: string }) {
   return (
     <Panel
       title="Market Overview"
+      meta={meta}
       updatedAt={updatedAt}
       stale={stale}
       loading={loading}
@@ -277,7 +299,10 @@ export default function AssetHeatmap({ className }: { className?: string }) {
       className={className}
       bare
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div
+        className="flex min-h-0 flex-1 flex-col gap-2"
+        data-overview-view="heatmap"
+      >
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-0 flex-col gap-1">
             <span className="text-section-label uppercase text-text-secondary">

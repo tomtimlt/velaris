@@ -81,6 +81,29 @@ export function heatTone(changePct: number | null): "up" | "down" | "neutral" {
   return changePct > 0 ? "up" : "down";
 }
 
+export type HeatFigureStyle = {
+  color: string;
+  textShadow: string;
+};
+
+/**
+ * Ink for type sitting on `heatFill` tiles. Fills stay red/green; figures
+ * go white with a black halo so +/−% is readable on a same-hue cell.
+ * A 1px four-side outline on 11px type collapses into a black blob, so
+ * this is a soft halo only.
+ */
+export function heatFigureStyle(
+  changePct: number | null,
+  scale: number
+): HeatFigureStyle | null {
+  if (changePct == null || changePct === 0 || scale <= 0) return null;
+  return {
+    color: "#FFFFFF",
+    textShadow:
+      "0 0 2px #000000, 0 1px 2px rgba(0,0,0,0.9), 0 0 6px rgba(0,0,0,0.55)",
+  };
+}
+
 /**
  * One cell per Asset Board instrument. Quotes overlay the catalogue so a
  * Yahoo miss still occupies its slot instead of shrinking the universe.

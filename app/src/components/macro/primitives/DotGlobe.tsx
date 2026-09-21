@@ -157,7 +157,7 @@ export default function DotGlobe({
 
       // Sphere body, then a brand-green limb glow so the globe reads as an object
       // sitting in front of the panel rather than a flat scatter of dots.
-      ctx.fillStyle = "#0A0910";
+      ctx.fillStyle = "#000000";
       ctx.beginPath();
       ctx.arc(cx, cy, radius, 0, Math.PI * 2);
       ctx.fill();
@@ -235,7 +235,7 @@ export default function DotGlobe({
         ctx.arc(x, y, core * 2.8, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.strokeStyle = "#0A0910";
+        ctx.strokeStyle = "#000000";
         ctx.lineWidth = 4;
         ctx.beginPath();
         ctx.arc(x, y, core, 0, Math.PI * 2);

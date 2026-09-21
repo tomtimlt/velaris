@@ -1,35 +1,15 @@
-import { type FormEvent, useState } from "react";
-import { trpc } from "@/providers/trpc";
 import { BrandFull } from "@/components/BrandMark";
-import { writeBetaSession } from "@/lib/beta";
+import { enterTerminal } from "@/lib/beta";
 import AuthHero from "@/pages/auth/AuthHero";
 import { accentButtonStyle, brand as c } from "@/pages/auth/palette";
 
 export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
-  const [uuid, setUuid] = useState("");
-  const [error, setError] = useState("");
-  const login = trpc.auth.login.useMutation({
-    onSuccess: data => {
-      writeBetaSession(data.id);
-      onEnter();
-    },
-    onError: err => {
-      setError(err.message || "Unknown access key.");
-    },
-  });
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const value = uuid.trim();
-    if (!value) {
-      setError("Enter the access key you were given.");
-      return;
-    }
-    setError("");
-    login.mutate({ uuid: value });
-  };
-
   const muted = "rgba(255,255,255,0.6)";
+
+  const openTerminal = () => {
+    enterTerminal();
+    onEnter();
+  };
 
   return (
     <div
@@ -42,10 +22,7 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
         className="relative flex w-full shrink-0 flex-col items-center justify-center px-6 py-10 sm:px-10 lg:w-[575px]"
         style={{ background: c.black, color: c.white }}
       >
-        <form
-          onSubmit={submit}
-          className="flex w-full max-w-[495px] flex-col gap-[22px]"
-        >
+        <div className="flex w-full max-w-[495px] flex-col gap-[22px]">
           <BrandFull
             onDark
             className="h-32 w-auto max-w-[240px] self-start object-contain object-left sm:h-40 sm:max-w-[300px]"
@@ -59,60 +36,22 @@ export default function BetaLogin({ onEnter }: { onEnter: () => void }) {
               Beta testing
             </p>
             <h2 className="font-sans text-[32px] font-extrabold leading-9 tracking-[-0.03em] text-white">
-              Enter your access key
+              Welcome to the terminal
             </h2>
             <p className="text-[14px] leading-[18px]" style={{ color: muted }}>
-              Invite only. Paste the UUID you received to open the terminal.
+              Invite only. Private beta of the Velaris desk.
             </p>
           </div>
 
-          <label className="flex flex-col gap-1.5">
-            <span
-              className="text-[14px] font-medium leading-[18px]"
-              style={{ color: muted }}
-            >
-              Access key
-            </span>
-            <input
-              type="text"
-              autoComplete="off"
-              spellCheck={false}
-              autoFocus
-              value={uuid}
-              onChange={e => {
-                setUuid(e.target.value);
-                if (error) setError("");
-              }}
-              placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
-              className="h-10 w-full rounded-md border-[0.5px] px-3 font-mono text-[14px] leading-[18px] shadow-[0_2px_6px_rgba(0,0,0,0.5)] outline-none placeholder:opacity-40 focus:shadow-[0_0_0_3px_rgba(16,151,87,0.35)]"
-              style={{
-                background: c.black,
-                borderColor: c.white,
-                color: c.white,
-              }}
-            />
-          </label>
-
-          {error ? (
-            <p className="text-[12px] leading-[18px] text-[#FF4D5E]">{error}</p>
-          ) : null}
-
           <button
-            type="submit"
-            disabled={login.isPending}
-            className="relative h-10 w-full rounded text-[14px] font-medium leading-[18px] disabled:opacity-50"
+            type="button"
+            onClick={openTerminal}
+            className="relative h-10 w-full rounded text-[14px] font-medium leading-[18px]"
             style={accentButtonStyle(true)}
           >
-            {login.isPending ? "Checking" : "Enter terminal"}
+            Enter terminal
           </button>
-
-          <p
-            className="text-center text-[12px] leading-[18px]"
-            style={{ color: muted }}
-          >
-            No public signup. Ask the desk for a UUID if you don’t have one.
-          </p>
-        </form>
+        </div>
       </section>
     </div>
   );

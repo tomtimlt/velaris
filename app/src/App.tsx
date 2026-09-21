@@ -1,11 +1,10 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { Routes, Route, useLocation } from "react-router";
+import { Navigate, Routes, Route, useLocation } from "react-router";
 import Layout from "@/components/Layout";
 import PlaceholderPage from "@/components/PlaceholderPage";
 import Presets from "@/pages/Presets";
 import BetaLogin from "@/pages/BetaLogin";
-import AdminPage from "@/pages/Admin";
-import { isBetaTest, readBetaSession } from "@/lib/beta";
+import { hasEnteredTerminal, isBetaTest, readBetaSession } from "@/lib/beta";
 import { ALL_NAV_ITEMS } from "@/lib/nav";
 import { PAGE_COMPONENTS } from "@/pages/registry";
 import { trpc } from "@/providers/trpc";
@@ -28,8 +27,8 @@ function Heartbeat() {
 
 export default function App() {
   const location = useLocation();
-  const [needsLogin, setNeedsLogin] = useState(
-    () => isBetaTest && !readBetaSession()
+  const [needsLanding, setNeedsLanding] = useState(
+    () => isBetaTest && !hasEnteredTerminal()
   );
   const Index = PAGE_COMPONENTS["/"];
 
@@ -37,11 +36,11 @@ export default function App() {
     location.pathname === "/admin" ||
     location.pathname.startsWith("/admin/")
   ) {
-    return <AdminPage />;
+    return <Navigate to="/" replace />;
   }
 
-  if (needsLogin) {
-    return <BetaLogin onEnter={() => setNeedsLogin(false)} />;
+  if (needsLanding) {
+    return <BetaLogin onEnter={() => setNeedsLanding(false)} />;
   }
 
   const previewMode =

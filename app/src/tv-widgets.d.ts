@@ -17,13 +17,23 @@ declare module "react" {
         HTMLElement
       > & {
         symbols?: string;
-        theme?: "light" | "dark";
-        transparent?: boolean | string;
         direction?: "horizontal" | "vertical";
-        "item-size"?: "compact" | "normal";
+        "item-size"?: "compact" | "normal" | "large";
         "hide-chart"?: boolean | string;
-        "line-chart-type"?: "Area" | "Line" | string;
-        "show-hover"?: boolean | string;
+        transparent?: boolean | string;
+        theme?: "light" | "dark";
+      };
+      "tv-world-market-summary": React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement>,
+        HTMLElement
+      > & {
+        view?: "map" | "list";
+        "hide-view-toggle"?: boolean | string;
+        "hide-legend"?: boolean | string;
+        sort?: "performance" | "alphabetical";
+        "hover-type"?: string;
+        transparent?: boolean | string;
+        theme?: "light" | "dark";
       };
     }
   }
