@@ -1,8 +1,9 @@
+import { useId } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { EASE, useMeasure } from '../utils'
 import ChartTooltip, { TooltipHeader, TooltipRow } from './ChartTooltip'
-import { HoverCapture, HoverCrosshair } from './ChartFrame'
+import { HoverCapture, HoverCrosshair, HoverXClip } from './ChartFrame'
 import { CHART } from './palette'
 import { AXIS_FONT, labelIndices } from './format'
 import { createBarPlot, linearDomain } from './scale'
@@ -62,12 +63,15 @@ export default function BarChart({
     bottom: padB,
   })
   const hover = useHoverIndex(plot)
+  const uid = useId().replace(/:/g, '')
   const ready = plot.ready
   const slot = n > 0 ? plot.plotW / n : 0
   const barW = Math.max(slot - gap, 1)
   const shown = showLabels ? labelIndices(n, maxLabels) : []
   const zeroY = plot.y(0)
-  const point = hover.index != null ? data[hover.index] : null
+  const follow = hover.index != null
+  const point = follow ? data[hover.index as number] : null
+  const followHover = { ...hover, freeX: true }
 
   return (
     <div ref={ref} className={cn('relative min-h-0 w-full flex-1', className)}>
@@ -82,38 +86,43 @@ export default function BarChart({
             fill={CHART.plotBg}
           />
           <line x1={0} x2={width} y1={zeroY} y2={zeroY} stroke={CHART.grid} strokeWidth={1} />
-          {data.map((d, i) => {
-            const top = d.value >= 0 ? plot.y(d.value) : zeroY
-            const barH = Math.max(Math.abs(zeroY - plot.y(d.value)), 1)
-            const fill = signed ? (d.value >= 0 ? CHART.up : CHART.down) : color
-            return (
-              <g key={`${d.label}-${i}`}>
-                <motion.rect
-                  x={i * slot + gap / 2}
-                  width={barW}
-                  fill={fill}
-                  className="neon-fill"
-                  style={{ color: fill }}
-                  opacity={hover.index != null && hover.index !== i ? 0.45 : 1}
-                  initial={reduce ? false : { y: zeroY, height: 0 }}
-                  animate={{ y: top, height: barH }}
-                  transition={{ duration: 0.5, delay: Math.min(i * 0.015, 0.3), ease: EASE }}
-                />
-                {showValues && (
-                  <text
-                    x={plot.x(i)}
-                    y={top - 4}
-                    textAnchor="middle"
-                    fontSize={10}
-                    fill={CHART.axisText}
-                    style={AXIS_FONT}
-                  >
-                    {format(d.value)}
-                  </text>
-                )}
-              </g>
-            )
-          })}
+          <defs>
+            <HoverXClip id={`${uid}-hover-clip`} plot={plot} mouseX={hover.mouseX} active={follow} />
+          </defs>
+          <g clipPath={follow ? `url(#${uid}-hover-clip)` : undefined}>
+            {data.map((d, i) => {
+              const top = d.value >= 0 ? plot.y(d.value) : zeroY
+              const barH = Math.max(Math.abs(zeroY - plot.y(d.value)), 1)
+              const fill = signed ? (d.value >= 0 ? CHART.up : CHART.down) : color
+              return (
+                <g key={`${d.label}-${i}`}>
+                  <motion.rect
+                    x={i * slot + gap / 2}
+                    width={barW}
+                    fill={fill}
+                    className="neon-fill"
+                    style={{ color: fill }}
+                    opacity={hover.index != null && hover.index !== i ? 0.45 : 1}
+                    initial={reduce ? false : { y: zeroY, height: 0 }}
+                    animate={{ y: top, height: barH }}
+                    transition={{ duration: 0.5, delay: Math.min(i * 0.015, 0.3), ease: EASE }}
+                  />
+                  {showValues && (
+                    <text
+                      x={plot.x(i)}
+                      y={top - 4}
+                      textAnchor="middle"
+                      fontSize={10}
+                      fill={CHART.axisText}
+                      style={AXIS_FONT}
+                    >
+                      {format(d.value)}
+                    </text>
+                  )}
+                </g>
+              )
+            })}
+          </g>
           {shown.map((i) => (
             <text
               key={`l-${i}`}
@@ -127,12 +136,12 @@ export default function BarChart({
               {data[i].label}
             </text>
           ))}
-          <HoverCrosshair plot={plot} hover={hover} />
+          <HoverCrosshair plot={plot} hover={followHover} />
           <HoverCapture plot={plot} hover={hover} />
         </svg>
       )}
       {point && plot.ready && (
-        <ChartTooltip anchorX={plot.x(hover.index as number)} containerWidth={width} top={plot.padding.top}>
+        <ChartTooltip anchorX={follow ? hover.mouseX : plot.x(hover.index as number)} containerWidth={width} top={plot.padding.top}>
           <TooltipHeader>{point.label}</TooltipHeader>
           <TooltipRow
             color={signed ? (point.value >= 0 ? CHART.up : CHART.down) : color}

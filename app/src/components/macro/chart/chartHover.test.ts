@@ -5,32 +5,51 @@ import { describe, expect, it } from 'vitest'
 const root = process.cwd()
 const read = (rel: string) => readFileSync(resolve(root, rel), 'utf8')
 
-describe('chart hover-follow primitive', () => {
-  it('exposes the shared crosshair + capture overlay from ChartFrame', () => {
+describe('assets-board x-follow (clipToHover)', () => {
+  it('exposes HoverXClip from ChartFrame', () => {
     const frame = read('src/components/macro/chart/ChartFrame.tsx')
-    expect(frame).toContain('export function HoverCrosshair')
-    expect(frame).toContain('export function HoverCapture')
-    expect(frame).toContain('data-chart-hover="crosshair"')
-    expect(frame).toContain('data-chart-hover="capture"')
+    expect(frame).toContain('export function HoverXClip')
+    expect(frame).toContain('data-chart-x-follow="clip"')
+    expect(frame).toContain('mouseX - plot.padding.left')
   })
 
-  it('wires DualSparkline, BarChart, Crowding, COT and the vol cone through that overlay', () => {
+  it('turns LineChart clipToHover on by default, without an isolate gate', () => {
+    const line = read('src/components/macro/chart/LineChart.tsx')
+    const vol = read('src/components/macro/panels/VolatilityPanel.tsx')
+    const ccy = read('src/components/macro/CurrencyStrength.tsx')
+    expect(line).toContain('clipToHover = true')
+    expect(line).toContain('freeX: clipToHover')
+    expect(line).toContain('HoverXClip')
+    expect(line).toContain('squareMarker(hover.mouseX')
+    expect(vol).not.toContain('clipToHover={isolated != null}')
+    expect(ccy).not.toContain('clipToHover={isolated != null}')
+  })
+
+  it('reuses that clip on sparks, bars, crowding, COT and the vol cone', () => {
     const spark = read('src/components/macro/chart/Sparkline.tsx')
     const bars = read('src/components/macro/chart/BarChart.tsx')
     const crowding = read('src/components/cot/CrowdingChart.tsx')
     const cot = read('src/components/cot/CotDrawer.tsx')
     const cone = read('src/components/microstructure/AssetDrawer.tsx')
-    const line = read('src/components/macro/chart/LineChart.tsx')
-    const matrix = read('src/components/trend/MatrixTable.tsx')
 
     for (const src of [spark, bars, crowding, cot, cone]) {
-      expect(src).toContain('useHoverIndex')
-      expect(src).toContain('HoverCrosshair')
-      expect(src).toContain('HoverCapture')
+      expect(src).toContain('HoverXClip')
+      expect(src).toContain('clipPath=')
+      expect(src).toContain('freeX: true')
     }
     expect(spark).toContain('export function DualSparkline')
-    expect(line).toContain('hover={{')
-    expect(line).not.toContain('tooltip || onBandChange || clipToHover')
-    expect(matrix).not.toContain('interactive={false}')
+    expect(spark).toContain('squareMarker(hover.mouseX')
+    expect(crowding).toContain('squareMarker(hover.mouseX')
+    expect(cot).toContain('squareMarker(hover.mouseX')
+    expect(cone).toContain('squareMarker(hover.mouseX')
+  })
+
+  it('leaves Highcharts /chart alone', () => {
+    const options = read('src/components/chart/chartOptions.ts')
+    const workspace = read('src/components/chart/ChartWorkspace.tsx')
+    expect(options).not.toContain('HoverXClip')
+    expect(options).not.toContain('clipToHover')
+    expect(workspace).not.toContain('HoverXClip')
+    expect(workspace).not.toContain('clipToHover')
   })
 })

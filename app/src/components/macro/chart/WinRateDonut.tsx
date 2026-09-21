@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { CHART } from './palette'
 import { EASE } from '../utils'
@@ -10,16 +9,6 @@ export interface WinRateDonutProps {
   total: number
   size?: number
   className?: string
-}
-
-/**
- * Angle share in [0, 1) from twelve o'clock, clockwise — same origin as the
- * win arc. Pure so hover tests do not need to render the ring.
- */
-export function donutShareFromCenter(dx: number, dy: number): number {
-  let ang = Math.atan2(dx, -dy)
-  if (ang < 0) ang += Math.PI * 2
-  return ang / (Math.PI * 2)
 }
 
 /**
@@ -41,57 +30,23 @@ export default function WinRateDonut({
   const r = (size - stroke) / 2
   const c = 2 * Math.PI * r
   const share = Math.min(100, Math.max(0, value)) / 100
-  const cx = size / 2
-  const cy = size / 2
-  const [hoverShare, setHoverShare] = useState<number | null>(null)
-  const hoverWin = hoverShare != null && hoverShare < share
-
-  const tick =
-    hoverShare == null
-      ? null
-      : (() => {
-          const ang = hoverShare * Math.PI * 2
-          const inner = r - stroke / 2
-          const outer = r + stroke / 2
-          const sin = Math.sin(ang)
-          const cos = Math.cos(ang)
-          return {
-            x1: cx + inner * sin,
-            y1: cy - inner * cos,
-            x2: cx + outer * sin,
-            y2: cy - outer * cos,
-          }
-        })()
 
   return (
     <div className={className} style={{ width: size, height: size, position: 'relative' }}>
-      <svg
-        width={size}
-        height={size}
-        viewBox={`0 0 ${size} ${size}`}
-        role="img"
-        aria-label={`${wins} of ${total} periods positive`}
-        onMouseLeave={() => setHoverShare(null)}
-        onMouseMove={(e) => {
-          const rect = e.currentTarget.getBoundingClientRect()
-          const dx = e.clientX - rect.left - rect.width / 2
-          const dy = e.clientY - rect.top - rect.height / 2
-          setHoverShare(donutShareFromCenter(dx, dy))
-        }}
-      >
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img"
+        aria-label={`${wins} of ${total} periods positive`}>
         {/* Losses read as the remainder, so the full ring is always drawn. */}
         <circle
-          cx={cx}
-          cy={cy}
+          cx={size / 2}
+          cy={size / 2}
           r={r}
           fill="none"
           stroke={CHART.down}
           strokeWidth={stroke}
-          opacity={hoverShare != null && hoverWin ? 0.4 : 1}
         />
         <motion.circle
-          cx={cx}
-          cy={cy}
+          cx={size / 2}
+          cy={size / 2}
           r={r}
           fill="none"
           stroke={CHART.up}
@@ -100,36 +55,15 @@ export default function WinRateDonut({
           strokeWidth={stroke}
           strokeDasharray={c}
           // Rotated so the arc starts at twelve o'clock rather than three.
-          transform={`rotate(-90 ${cx} ${cy})`}
-          opacity={hoverShare != null && !hoverWin ? 0.4 : 1}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
           initial={reduce ? false : { strokeDashoffset: c }}
           animate={{ strokeDashoffset: c * (1 - share) }}
           transition={{ duration: 0.7, ease: EASE }}
         />
-        {tick && (
-          <line
-            data-chart-hover="crosshair"
-            x1={tick.x1}
-            y1={tick.y1}
-            x2={tick.x2}
-            y2={tick.y2}
-            stroke={CHART.axis}
-            strokeWidth={2}
-            pointerEvents="none"
-          />
-        )}
       </svg>
-      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5">
-        <span className="text-section-label uppercase text-text-secondary">
-          {hoverShare == null ? 'Win rate' : hoverWin ? 'Wins' : 'Losses'}
-        </span>
-        <span className="tnum text-value-lg text-text-primary">
-          {hoverShare == null
-            ? `${value.toFixed(0)}%`
-            : hoverWin
-              ? `${wins}`
-              : `${Math.max(0, total - wins)}`}
-        </span>
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5">
+        <span className="text-section-label uppercase text-text-secondary">Win rate</span>
+        <span className="tnum text-value-lg text-text-primary">{value.toFixed(0)}%</span>
         <span className="tnum text-label-sm text-text-muted">
           {wins}/{total}
         </span>

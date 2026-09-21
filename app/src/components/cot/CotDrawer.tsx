@@ -1,12 +1,13 @@
+import { useId } from 'react'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { formatSigned } from '@/components/macro/utils'
 import { useMeasure } from '@/components/macro/utils'
 import ChartTooltip, { TooltipHeader, TooltipRow } from '@/components/macro/chart/ChartTooltip'
-import { HoverCapture, HoverCrosshair } from '@/components/macro/chart/ChartFrame'
+import { HoverCapture, HoverCrosshair, HoverXClip } from '@/components/macro/chart/ChartFrame'
 import { AXIS_FONT } from '@/components/macro/chart/format'
 import { squareMarker } from '@/components/macro/chart/path'
-import { createPlot } from '@/components/macro/chart/scale'
+import { createPlot, floatIndexAt, lerpAt } from '@/components/macro/chart/scale'
 import { useHoverIndex } from '@/components/macro/chart/useHoverIndex'
 import {
   CLASS_LABEL,
@@ -49,12 +50,18 @@ function linePath(
 
 function InstrumentChart({ row, tall }: { row: CotTableRow; tall?: boolean }) {
   const [ref, { width, height }] = useMeasure<HTMLDivElement>()
+  const uid = useId().replace(/:/g, '')
   const hist = row.history
   const n = hist.length
   const pad = { top: 10, right: 8, bottom: 20, left: 28 }
   const plot = createPlot(width, height, n, { min: 0, max: 100 }, pad)
   const hover = useHoverIndex(plot)
   const { x, y, plotW: w } = plot
+  const follow = hover.index != null
+  const t = follow ? floatIndexAt(hover.mouseX - pad.left, plot.plotW, n) : 0
+  const nlTip = follow ? lerpAt(hist.map((p) => p.netLong ?? 0), t) : 0
+  const pcTip = follow ? lerpAt(hist.map((p) => p.percentile ?? 50), t) : 0
+  const followHover = { ...hover, freeX: true }
 
   const nl = linePath(
     hist.map((p) => p.netLong),
@@ -90,28 +97,33 @@ function InstrumentChart({ row, tall }: { row: CotTableRow; tall?: boolean }) {
               </text>
             </g>
           ))}
-          <path d={nl} fill="none" stroke={NL} strokeWidth={1.5} />
-          <path d={pc} fill="none" stroke={PCT} strokeWidth={1.5} />
+          <defs>
+            <HoverXClip id={`${uid}-hover-clip`} plot={plot} mouseX={hover.mouseX} active={follow} />
+          </defs>
+          <g clipPath={follow ? `url(#${uid}-hover-clip)` : undefined}>
+            <path d={nl} fill="none" stroke={NL} strokeWidth={1.5} />
+            <path d={pc} fill="none" stroke={PCT} strokeWidth={1.5} />
+          </g>
           {xTicks.map((i) => (
             <text key={i} x={x(i)} y={height - 4} textAnchor="middle" fontSize={8} fill="#85859A" style={AXIS_FONT}>
               {mmYy(hist[i].date)}
             </text>
           ))}
-          <HoverCrosshair plot={plot} hover={hover} />
-          {point && (
+          <HoverCrosshair plot={plot} hover={followHover} />
+          {follow && (
             <g pointerEvents="none">
-              <rect {...squareMarker(x(hover.index as number), y(point.netLong ?? 0), 5)} fill={NL} />
-              <rect {...squareMarker(x(hover.index as number), y(point.percentile ?? 50), 5)} fill={PCT} />
+              <rect {...squareMarker(hover.mouseX, y(nlTip), 5)} fill={NL} />
+              <rect {...squareMarker(hover.mouseX, y(pcTip), 5)} fill={PCT} />
             </g>
           )}
           <HoverCapture plot={plot} hover={hover} />
         </svg>
       )}
       {point && plot.ready && (
-        <ChartTooltip anchorX={x(hover.index as number)} containerWidth={width} top={pad.top}>
+        <ChartTooltip anchorX={hover.mouseX} containerWidth={width} top={pad.top}>
           <TooltipHeader>{mmYy(point.date)}</TooltipHeader>
-          <TooltipRow color={NL} label="Long % of OI" value={`${(point.netLong ?? 0).toFixed(1)}%`} />
-          <TooltipRow color={PCT} label="Percentile" value={String(point.percentile ?? '—')} />
+          <TooltipRow color={NL} label="Long % of OI" value={`${nlTip.toFixed(1)}%`} />
+          <TooltipRow color={PCT} label="Percentile" value={pcTip.toFixed(1)} />
         </ChartTooltip>
       )}
     </div>

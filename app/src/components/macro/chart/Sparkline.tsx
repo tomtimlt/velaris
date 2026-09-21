@@ -1,10 +1,11 @@
+import { useId } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { EASE, useMeasure } from '../utils'
-import { HoverCapture, HoverCrosshair } from './ChartFrame'
+import { HoverCapture, HoverCrosshair, HoverXClip } from './ChartFrame'
 import { CHART } from './palette'
 import { areaPath, linePath, squareMarker, stepPath } from './path'
-import { createPlot, linearDomain, ZERO_PADDING } from './scale'
+import { createPlot, floatIndexAt, lerpAt, linearDomain, ZERO_PADDING } from './scale'
 import { useHoverIndex } from './useHoverIndex'
 
 export interface SparkPoint {
@@ -42,6 +43,7 @@ export default function Sparkline({
 }: SparklineProps) {
   const [ref, { width, height }] = useMeasure<HTMLDivElement>()
   const reduce = useReducedMotion()
+  const uid = useId().replace(/:/g, '')
 
   const n = data.length
   const values = data.map((d) => d.value)
@@ -50,12 +52,19 @@ export default function Sparkline({
   const hover = useHoverIndex(plot)
   const ready = plot.ready
   const build = variant === 'step' ? stepPath : linePath
+  const follow = interactive && hover.index != null
+  const t = follow ? floatIndexAt(hover.mouseX, plot.plotW, n) : 0
+  const tip = follow ? lerpAt(values, t) : 0
   const point = hover.index != null ? data[hover.index] : null
+  const followHover = { ...hover, freeX: true }
 
   return (
     <div ref={ref} className={cn('relative h-16 w-full', className)}>
       {ready && (
         <svg width={width} height={height} className="block">
+          <defs>
+            <HoverXClip id={`${uid}-hover-clip`} plot={plot} mouseX={hover.mouseX} active={follow} />
+          </defs>
           {baseline != null && (
             <line
               x1={0}
@@ -67,42 +76,42 @@ export default function Sparkline({
               strokeDasharray="3 3"
             />
           )}
-          {area && (
-            <path
-              d={areaPath(values, plot.x, plot.y, height, build)}
-              fill={color}
-              opacity={0.08}
-              stroke="none"
+          <g clipPath={follow ? `url(#${uid}-hover-clip)` : undefined}>
+            {area && (
+              <path
+                d={areaPath(values, plot.x, plot.y, height, build)}
+                fill={color}
+                opacity={0.08}
+                stroke="none"
+              />
+            )}
+            <motion.path
+              d={build(values, plot.x, plot.y)}
+              fill="none"
+              stroke={color}
+              className="neon-line"
+              style={{ color }}
+              strokeWidth={1.5}
+              strokeLinejoin="miter"
+              initial={reduce ? false : { pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ pathLength: { duration: 0.8, ease: EASE } }}
             />
-          )}
-          <motion.path
-            d={build(values, plot.x, plot.y)}
-            fill="none"
-            stroke={color}
-            className="neon-line"
-            style={{ color }}
-            strokeWidth={1.5}
-            strokeLinejoin="miter"
-            initial={reduce ? false : { pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ pathLength: { duration: 0.8, ease: EASE } }}
-          />
-          {interactive && <HoverCrosshair plot={plot} hover={hover} />}
-          {interactive && hover.index != null && point && (
-            <rect {...squareMarker(plot.x(hover.index), plot.y(point.value), 5)} fill={CHART.marker} />
-          )}
+          </g>
+          {follow && <rect {...squareMarker(hover.mouseX, plot.y(tip), 5)} fill={color} />}
+          {interactive && <HoverCrosshair plot={plot} hover={followHover} />}
           {interactive && <HoverCapture plot={plot} hover={hover} />}
         </svg>
       )}
-      {interactive && hover.index != null && point && (
+      {follow && point && (
         <div
           className="tnum pointer-events-none absolute z-10 border border-border-strong bg-bg-panel-raised px-2 py-1 text-mono-sm text-text-primary"
           style={{
-            left: Math.min(Math.max(plot.x(hover.index) + 8, 0), Math.max(width - 110, 0)),
+            left: Math.min(Math.max(hover.mouseX + 8, 0), Math.max(width - 110, 0)),
             top: 0,
           }}
         >
-          {point.label} · {format(point.value)}
+          {point.label} · {format(tip)}
         </div>
       )}
     </div>
@@ -126,54 +135,58 @@ export function DualSparkline({
 }) {
   const [ref, { width, height }] = useMeasure<HTMLDivElement>()
   const reduce = useReducedMotion()
+  const uid = useId().replace(/:/g, '')
   const n = Math.min(up.length, down.length)
   const domain = linearDomain([...up, ...down], { pad: 0.1, tickCount: 2 })
   const plot = createPlot(width, height, n, domain, ZERO_PADDING)
   const hover = useHoverIndex(plot)
   const ready = plot.ready
-
-  const upV = hover.index != null ? up[hover.index] : null
-  const downV = hover.index != null ? down[hover.index] : null
+  const follow = hover.index != null
+  const t = follow ? floatIndexAt(hover.mouseX, plot.plotW, n) : 0
+  const upV = follow ? lerpAt(up, t) : 0
+  const downV = follow ? lerpAt(down, t) : 0
+  const followHover = { ...hover, freeX: true }
 
   return (
     <div ref={ref} className={cn('relative h-9 w-full', className)}>
       {ready && (
         <svg width={width} height={height} className="block">
-          {[
-            { values: down.slice(0, n), color: CHART.down },
-            { values: up.slice(0, n), color: CHART.up },
-          ].map((s) => (
-            <g key={s.color}>
-              <path d={areaPath(s.values, plot.x, plot.y, height)} fill={s.color} opacity={0.1} stroke="none" />
-              <motion.path
-                d={linePath(s.values, plot.x, plot.y)}
-                fill="none"
-                stroke={s.color}
-                className="neon-line"
-                style={{ color: s.color }}
-                strokeWidth={1.25}
-                strokeLinejoin="miter"
-                initial={reduce ? false : { pathLength: 0 }}
-                animate={{ pathLength: 1 }}
-                transition={{ pathLength: { duration: 0.7, ease: EASE } }}
-              />
-            </g>
-          ))}
-          <HoverCrosshair plot={plot} hover={hover} />
-          {hover.index != null && upV != null && (
-            <rect {...squareMarker(plot.x(hover.index), plot.y(upV), 5)} fill={CHART.up} />
-          )}
-          {hover.index != null && downV != null && (
-            <rect {...squareMarker(plot.x(hover.index), plot.y(downV), 5)} fill={CHART.down} />
-          )}
+          <defs>
+            <HoverXClip id={`${uid}-hover-clip`} plot={plot} mouseX={hover.mouseX} active={follow} />
+          </defs>
+          <g clipPath={follow ? `url(#${uid}-hover-clip)` : undefined}>
+            {[
+              { values: down.slice(0, n), color: CHART.down },
+              { values: up.slice(0, n), color: CHART.up },
+            ].map((s) => (
+              <g key={s.color}>
+                <path d={areaPath(s.values, plot.x, plot.y, height)} fill={s.color} opacity={0.1} stroke="none" />
+                <motion.path
+                  d={linePath(s.values, plot.x, plot.y)}
+                  fill="none"
+                  stroke={s.color}
+                  className="neon-line"
+                  style={{ color: s.color }}
+                  strokeWidth={1.25}
+                  strokeLinejoin="miter"
+                  initial={reduce ? false : { pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ pathLength: { duration: 0.7, ease: EASE } }}
+                />
+              </g>
+            ))}
+          </g>
+          {follow && <rect {...squareMarker(hover.mouseX, plot.y(upV), 5)} fill={CHART.up} />}
+          {follow && <rect {...squareMarker(hover.mouseX, plot.y(downV), 5)} fill={CHART.down} />}
+          <HoverCrosshair plot={plot} hover={followHover} />
           <HoverCapture plot={plot} hover={hover} />
         </svg>
       )}
-      {hover.index != null && upV != null && downV != null && (
+      {follow && (
         <div
           className="tnum pointer-events-none absolute z-10 border border-border-strong bg-bg-panel-raised px-2 py-1 text-mono-sm text-text-primary"
           style={{
-            left: Math.min(Math.max(plot.x(hover.index) + 8, 0), Math.max(width - 110, 0)),
+            left: Math.min(Math.max(hover.mouseX + 8, 0), Math.max(width - 110, 0)),
             top: 0,
           }}
         >

@@ -1,10 +1,10 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { useMeasure } from '@/components/macro/utils'
 import ChartTooltip, { TooltipHeader, TooltipRow } from '@/components/macro/chart/ChartTooltip'
-import { HoverCapture, HoverCrosshair } from '@/components/macro/chart/ChartFrame'
+import { HoverCapture, HoverCrosshair, HoverXClip } from '@/components/macro/chart/ChartFrame'
 import { AXIS_FONT } from '@/components/macro/chart/format'
 import { squareMarker } from '@/components/macro/chart/path'
-import { createPlot } from '@/components/macro/chart/scale'
+import { createPlot, floatIndexAt, lerpAt } from '@/components/macro/chart/scale'
 import { useHoverIndex } from '@/components/macro/chart/useHoverIndex'
 import { mmYy, type CotClassPulse } from './shared'
 
@@ -23,6 +23,12 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
 
   const plot = createPlot(width, height, n, { min: 0, max: 100 }, PAD)
   const hover = useHoverIndex(plot)
+  const uid = useId().replace(/:/g, '')
+  const follow = hover.index != null
+  const t = follow ? floatIndexAt(hover.mouseX - PAD.left, plot.plotW, n) : 0
+  const crowdTip = follow ? lerpAt(hist.map((p) => p.crowding), t) : 0
+  const biasTip = follow ? lerpAt(hist.map((p) => p.bias), t) : 0
+  const followHover = { ...hover, freeX: true }
 
   const yC = (v: number) => plot.y(v)
   const yB = (v: number) => PAD.top + plot.plotH - ((v + 1) / 2) * plot.plotH
@@ -92,8 +98,13 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
             stroke="#33333C"
             strokeDasharray="3 3"
           />
-          <path d={crowdLine} fill="none" stroke={CROWD} strokeWidth={1.6} />
-          <path d={biasLine} fill="none" stroke={BIAS} strokeWidth={1.6} />
+          <defs>
+            <HoverXClip id={`${uid}-hover-clip`} plot={plot} mouseX={hover.mouseX} active={follow} />
+          </defs>
+          <g clipPath={follow ? `url(#${uid}-hover-clip)` : undefined}>
+            <path d={crowdLine} fill="none" stroke={CROWD} strokeWidth={1.6} />
+            <path d={biasLine} fill="none" stroke={BIAS} strokeWidth={1.6} />
+          </g>
           {xTicks.map((i) => (
             <text
               key={i}
@@ -107,11 +118,11 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
               {mmYy(hist[i].date)}
             </text>
           ))}
-          <HoverCrosshair plot={plot} hover={hover} />
-          {point && (
+          <HoverCrosshair plot={plot} hover={followHover} />
+          {follow && (
             <g pointerEvents="none">
-              <rect {...squareMarker(plot.x(hover.index as number), yC(point.crowding), 5)} fill={CROWD} />
-              <rect {...squareMarker(plot.x(hover.index as number), yB(point.bias), 5)} fill={BIAS} />
+              <rect {...squareMarker(hover.mouseX, yC(crowdTip), 5)} fill={CROWD} />
+              <rect {...squareMarker(hover.mouseX, yB(biasTip), 5)} fill={BIAS} />
             </g>
           )}
           <HoverCapture plot={plot} hover={hover} />
@@ -130,13 +141,13 @@ export default function CrowdingChart({ pulse }: CrowdingChartProps) {
         </div>
       )}
       {point && plot.ready && (
-        <ChartTooltip anchorX={plot.x(hover.index as number)} containerWidth={width} top={PAD.top}>
+        <ChartTooltip anchorX={hover.mouseX} containerWidth={width} top={PAD.top}>
           <TooltipHeader>{mmYy(point.date)}</TooltipHeader>
-          <TooltipRow color={CROWD} label="Crowding" value={`${point.crowding.toFixed(1)}%`} />
+          <TooltipRow color={CROWD} label="Crowding" value={`${crowdTip.toFixed(1)}%`} />
           <TooltipRow
             color={BIAS}
             label="Bias"
-            value={point.bias >= 0 ? `+${point.bias.toFixed(2)}` : point.bias.toFixed(2)}
+            value={biasTip >= 0 ? `+${biasTip.toFixed(2)}` : biasTip.toFixed(2)}
           />
         </ChartTooltip>
       )}

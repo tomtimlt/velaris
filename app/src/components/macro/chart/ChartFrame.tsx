@@ -54,6 +54,34 @@ export function HoverCrosshair({
   )
 }
 
+/**
+ * Assets-board abscissa scrub: hide marks to the right of the pointer.
+ * Same clip LineChart uses so the series follows the mouse on X.
+ */
+export function HoverXClip({
+  id,
+  plot,
+  mouseX,
+  active,
+}: {
+  id: string
+  plot: Pick<Plot, 'padding' | 'plotH'>
+  mouseX: number
+  active: boolean
+}) {
+  if (!active) return null
+  return (
+    <clipPath id={id} data-chart-x-follow="clip">
+      <rect
+        x={plot.padding.left}
+        y={plot.padding.top}
+        width={Math.max(0, mouseX - plot.padding.left)}
+        height={plot.plotH}
+      />
+    </clipPath>
+  )
+}
+
 /** Transparent plot-area rect that drives `useHoverIndex`. */
 export function HoverCapture({
   plot,

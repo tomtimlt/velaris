@@ -166,7 +166,6 @@ export default function VolatilityPanel({
         anchorZero
         endMarkers
         signedTooltip
-        clipToHover={isolated != null}
         className="min-h-[180px]"
       />
       <LegendRail

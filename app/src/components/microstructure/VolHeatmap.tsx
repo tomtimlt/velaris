@@ -30,7 +30,6 @@ function cellOf(row: VolRow, h: HorizonKey) {
 function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
   const [sortH, setSortH] = useState<HorizonKey>('5d')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
-  const [hoverCell, setHoverCell] = useState<string | null>(null)
 
   const sorted = useMemo(() => {
     const copy = rows.slice()
@@ -113,10 +112,7 @@ function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
                 animate={{ opacity: 1 }}
                 transition={{ duration: 0.15, delay: Math.min(i * 0.008, 0.3) }}
                 onMouseEnter={() => onHover(row.key)}
-                onMouseLeave={() => {
-                  onHover(null)
-                  setHoverCell(null)
-                }}
+                onMouseLeave={() => onHover(null)}
                 onClick={() => onOpen(row.key)}
                 className={cn(
                   'cursor-pointer transition-colors duration-100',
@@ -145,13 +141,9 @@ function VolHeatmap({ rows, hoverKey, onHover, onOpen }: VolHeatmapProps) {
                   return (
                     <td
                       key={h}
-                      className={cn(
-                        'px-2 py-1.5 text-right',
-                        hoverCell === `${row.key}:${h}` && 'ring-1 ring-inset ring-accent',
-                      )}
+                      className="px-2 py-1.5 text-right"
                       style={{ background: cellBackground(cell.pct) }}
                       title={`${BAND_LABEL_TITLE[cell.band]} · vol ${cell.vol.toFixed(1)}% · p${cell.pct}`}
-                      onMouseEnter={() => setHoverCell(`${row.key}:${h}`)}
                     >
                       <span className="tnum text-value-sm text-text-primary">
                         {cell.vol.toFixed(1)}

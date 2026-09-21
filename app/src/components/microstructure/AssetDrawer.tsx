@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { X } from 'lucide-react'
-import { HoverCapture, HoverCrosshair } from '@/components/macro/chart/ChartFrame'
-import { createPlot } from '@/components/macro/chart/scale'
+import { HoverCapture, HoverCrosshair, HoverXClip } from '@/components/macro/chart/ChartFrame'
+import { squareMarker } from '@/components/macro/chart/path'
+import { createPlot, floatIndexAt, lerpAt } from '@/components/macro/chart/scale'
 import { useHoverIndex } from '@/components/macro/chart/useHoverIndex'
 import {
   BAND_LABEL,
@@ -39,12 +40,17 @@ const PAD_T = 10
 const PAD_B = 20
 
 function VolConeChart({ cone }: { cone: VolCone }) {
+  const uid = useId().replace(/:/g, '')
   const hs = cone.horizons
   const n = hs.length
   const yMax = Math.max(...hs.map((h) => h.p90), 1) * 1.15
   const pad = { left: PAD_L, right: PAD_R, top: PAD_T, bottom: PAD_B }
   const plot = createPlot(CONE_W, CONE_H, Math.max(n, 2), { min: 0, max: yMax }, pad)
   const hover = useHoverIndex(plot)
+  const follow = hover.index != null
+  const t = follow ? floatIndexAt(hover.mouseX - pad.left, plot.plotW, n) : 0
+  const medTip = follow ? lerpAt(hs.map((h) => h.p50), t) : 0
+  const followHover = { ...hover, freeX: true }
 
   const xAt = plot.x
   const yAt = plot.y
@@ -74,44 +80,53 @@ function VolConeChart({ cone }: { cone: VolCone }) {
           </g>
         ))}
 
-        <path d={bandPath('hi', 'p75', 'p90')} fill="rgb(var(--down) / 0.10)" />
-        <path d={bandPath('hi', 'p50', 'p75')} fill="rgba(255,255,255,0.05)" />
-        <path d={bandPath('hi', 'p25', 'p50')} fill="rgba(255,255,255,0.08)" />
-        <path d={bandPath('hi', 'p10', 'p25')} fill="rgba(51,153,255,0.12)" />
-        <path d={medianLine} fill="none" stroke="#EDEDF2" strokeWidth={1} strokeDasharray="3 3" opacity={0.6} />
+        <defs>
+          <HoverXClip id={`${uid}-hover-clip`} plot={plot} mouseX={hover.mouseX} active={follow} />
+        </defs>
+        <g clipPath={follow ? `url(#${uid}-hover-clip)` : undefined}>
+          <path d={bandPath('hi', 'p75', 'p90')} fill="rgb(var(--down) / 0.10)" />
+          <path d={bandPath('hi', 'p50', 'p75')} fill="rgba(255,255,255,0.05)" />
+          <path d={bandPath('hi', 'p25', 'p50')} fill="rgba(255,255,255,0.08)" />
+          <path d={bandPath('hi', 'p10', 'p25')} fill="rgba(51,153,255,0.12)" />
+          <path d={medianLine} fill="none" stroke="#EDEDF2" strokeWidth={1} strokeDasharray="3 3" opacity={0.6} />
+          {hs.map((h, i) => (
+            <g key={h.h}>
+              <line
+                x1={xAt(i) - 5}
+                x2={xAt(i) + 5}
+                y1={yAt(h.current)}
+                y2={yAt(h.current)}
+                stroke={bandTextColor(h.band)}
+                strokeWidth={3}
+                strokeLinecap="square"
+              />
+              <text
+                x={xAt(i) + 9}
+                y={yAt(h.current) + 3}
+                fontSize={9}
+                fill={bandTextColor(h.band)}
+                className="tnum"
+              >
+                {h.current.toFixed(1)}
+              </text>
+            </g>
+          ))}
+        </g>
 
         {hs.map((h, i) => (
-          <g key={h.h}>
-            <text
-              x={xAt(i)}
-              y={CONE_H - 6}
-              textAnchor="middle"
-              fontSize={10}
-              fill={hover.index === i ? '#EDEDF2' : '#85859A'}
-            >
-              {h.h}d
-            </text>
-            <line
-              x1={xAt(i) - 5}
-              x2={xAt(i) + 5}
-              y1={yAt(h.current)}
-              y2={yAt(h.current)}
-              stroke={bandTextColor(h.band)}
-              strokeWidth={3}
-              strokeLinecap="square"
-            />
-            <text
-              x={xAt(i) + 9}
-              y={yAt(h.current) + 3}
-              fontSize={9}
-              fill={bandTextColor(h.band)}
-              className="tnum"
-            >
-              {h.current.toFixed(1)}
-            </text>
-          </g>
+          <text
+            key={h.h}
+            x={xAt(i)}
+            y={CONE_H - 6}
+            textAnchor="middle"
+            fontSize={10}
+            fill={hover.index === i ? '#EDEDF2' : '#85859A'}
+          >
+            {h.h}d
+          </text>
         ))}
-        <HoverCrosshair plot={plot} hover={hover} />
+        {follow && <rect {...squareMarker(hover.mouseX, yAt(medTip), 5)} fill="#EDEDF2" />}
+        <HoverCrosshair plot={plot} hover={followHover} />
         <HoverCapture plot={plot} hover={hover} />
       </svg>
 

@@ -111,7 +111,6 @@ export default function CurrencyStrength({ className }: { className?: string }) 
         anchorZero
         endMarkers
         signedTooltip
-        clipToHover={isolated != null}
         className="min-h-[260px]"
       />
       <LegendRail
