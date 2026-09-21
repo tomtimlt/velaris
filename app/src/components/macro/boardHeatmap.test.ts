@@ -6,6 +6,7 @@ import {
   buildHeatmapGroups,
   cellWeight,
   groupScale,
+  heatFigureStyle,
   heatFill,
   heatTone,
   HEAT_FLOOR,
@@ -82,6 +83,16 @@ describe("heat scale", () => {
     expect(heatTone(-0.01)).toBe("down");
     expect(heatTone(0)).toBe("neutral");
     expect(heatTone(null)).toBe("neutral");
+  });
+
+  it("puts white figures with a black halo on painted cells, not same-hue type", () => {
+    expect(heatFigureStyle(0, 2)).toBeNull();
+    expect(heatFigureStyle(null, 2)).toBeNull();
+    const ink = heatFigureStyle(2, 2);
+    expect(ink?.color).toBe("#FFFFFF");
+    expect(ink?.WebkitTextStroke).toContain("#000000");
+    expect(ink?.textShadow).toContain("#000000");
+    expect(heatFill(2, 2)).toBe("rgb(var(--up) / 1.000)");
   });
 
   it("caps intensity at the group scale", () => {

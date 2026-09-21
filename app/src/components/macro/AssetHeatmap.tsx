@@ -12,6 +12,7 @@ import {
   GROUP_HEADER,
   HEATMAP_PANELS,
   buildHeatmapGroups,
+  heatFigureStyle,
   heatFill,
   heatTone,
   layoutBoardTreemap,
@@ -66,6 +67,7 @@ function TreemapLeaf({
   onOpen: () => void;
 }) {
   const tone = heatTone(cell.changePct);
+  const figureStyle = heatFigureStyle(cell.changePct, cell.scale);
   const { w, h } = cell.rect;
   const showName = w >= 96 && h >= 52;
   const showChange = h >= 28 && w >= 40;
@@ -93,22 +95,35 @@ function TreemapLeaf({
           : undefined,
       }}
     >
-      <span className="block truncate text-label-sm font-semibold text-text-primary">
+      <span
+        className={cn(
+          "block truncate text-label-sm font-semibold",
+          !figureStyle && "text-text-primary"
+        )}
+        style={figureStyle ?? undefined}
+      >
         {cell.key}
       </span>
       {showName && (
-        <span className="mt-0.5 block truncate text-mono-sm text-text-secondary">
+        <span
+          className={cn(
+            "mt-0.5 block truncate text-mono-sm",
+            !figureStyle && "text-text-secondary"
+          )}
+          style={figureStyle ?? undefined}
+        >
           {cell.label}
         </span>
       )}
       {showChange && (
         <span
           className={cn(
-            "tnum mt-0.5 block text-mono-sm",
-            tone === "up" && "text-up",
-            tone === "down" && "text-down",
-            tone === "neutral" && "text-text-secondary"
+            "tnum mt-0.5 block text-mono-sm font-semibold",
+            !figureStyle && tone === "up" && "text-up",
+            !figureStyle && tone === "down" && "text-down",
+            !figureStyle && tone === "neutral" && "text-text-secondary"
           )}
+          style={figureStyle ?? undefined}
         >
           {cell.changePct == null ? "—" : `${formatSigned(cell.changePct)}%`}
         </span>
