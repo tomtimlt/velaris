@@ -36,9 +36,9 @@ export function accountsDurable(): boolean {
   return env.blobToken.length > 0;
 }
 
-/** True when this process is the hosted beta (UUID accounts are required). */
+/** Opt-in only. Vercel ships an open terminal; Laravel admin still mints UUIDs locally. */
 export function uuidAuthRequired(): boolean {
-  return Boolean(process.env.VERCEL) || process.env.REQUIRE_UUID_AUTH === "1";
+  return process.env.REQUIRE_UUID_AUTH === "1";
 }
 
 export function adminKeyMatches(provided: string | null | undefined): boolean {
