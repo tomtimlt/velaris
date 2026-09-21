@@ -1,23 +1,45 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { MAP_THEME } from "@/components/monitor/layers/layerStyles";
 import { BRAND_GREEN } from "@/lib/brandColors";
 import {
+  CONSULTABLE_NATIONAL_ISOS,
   EU_HOVER_BLUE,
   EU_MEMBER_ISOS,
+  EU_ZONE_BLUE,
   EU_ZONE_ISOS,
+  FILL_OPACITY,
+  FLAG_FILES,
   MARKET_FILL,
   MARKET_IDS,
   consultableFillFor,
+  consultableFillOpacity,
+  detachFrenchGuiana,
+  featureByIso,
+  flagCodeForIso,
+  flagUrl,
   isConsultableIso,
+  isContiguousUsPolygon,
   isEuMemberIso,
   isEuZoneIso,
+  isFrenchGuianaPolygon,
   isoToMarket,
   marketIsos,
   markerFor,
+  paintedIsos,
 } from "./macroWorldGlobe";
+import type { FeatureCollection } from "geojson";
+
+const countries = JSON.parse(
+  readFileSync(
+    path.resolve(import.meta.dirname, "../../public/geo/countries-110m.geojson"),
+    "utf8"
+  )
+) as FeatureCollection;
 
 describe("Macro World consultable countries", () => {
-  it("keeps the ten world-router markets, with Europe anchored in the east", () => {
+  it("keeps the ten world-router markets", () => {
     expect(MARKET_IDS).toEqual([
       "US",
       "CA",
@@ -32,64 +54,65 @@ describe("Macro World consultable countries", () => {
     ]);
     const eu = markerFor("EU");
     expect(eu).not.toBeNull();
-    expect(eu!.lon).toBeGreaterThan(18);
-    expect(eu!.lat).toBeGreaterThan(44);
-    expect(eu!.lat).toBeLessThan(56);
+    expect(eu!.lon).toBeGreaterThan(4);
+    expect(eu!.lon).toBeLessThan(16);
+    expect(eu!.lat).toBeGreaterThan(45);
+    expect(eu!.lat).toBeLessThan(55);
   });
 
-  it("maps ISO2 to markets: UK is GB, EU is eastern Europe, France stays France", () => {
+  it("maps every EU member except consultable nationals to the euro-area zone", () => {
     expect(isoToMarket("US")).toBe("US");
     expect(isoToMarket("GB")).toBe("UK");
     expect(isoToMarket("FR")).toBe("FR");
     expect(isoToMarket("CH")).toBe("CH");
     expect(isoToMarket("PL")).toBe("EU");
-    expect(isoToMarket("HU")).toBe("EU");
-    expect(isoToMarket("RO")).toBe("EU");
-    expect(isoToMarket("LT")).toBe("EU");
-  });
-
-  it("does not treat western EU peers as clickable", () => {
-    expect(isoToMarket("DE")).toBeNull();
-    expect(isoToMarket("IT")).toBeNull();
-    expect(isoToMarket("ES")).toBeNull();
-    expect(isoToMarket("NL")).toBeNull();
-    expect(isoToMarket("AT")).toBeNull();
-    expect(isConsultableIso("DE")).toBe(false);
+    expect(isoToMarket("DE")).toBe("EU");
+    expect(isoToMarket("IT")).toBe("EU");
+    expect(isoToMarket("ES")).toBe("EU");
+    expect(isoToMarket("NL")).toBe("EU");
+    expect(isoToMarket("AT")).toBe("EU");
+    expect(isoToMarket("SE")).toBe("EU");
+    expect(isoToMarket("IE")).toBe("EU");
+    expect(isConsultableIso("DE")).toBe(true);
     expect(isConsultableIso("FR")).toBe(true);
-    expect(isConsultableIso("PL")).toBe(true);
+    expect(isConsultableIso("GF")).toBe(false);
   });
 
-  it("paints every EU member on eastern-zone hover, then France can revert", () => {
+  it("does not treat non-EU land as clickable", () => {
+    expect(isoToMarket("NO")).toBeNull();
+    expect(isoToMarket("BR")).toBeNull();
+    expect(isoToMarket("RU")).toBeNull();
+    expect(isoToMarket("MX")).toBeNull();
+  });
+
+  it("paints the whole Union blue except France / UK / Switzerland", () => {
     expect(EU_ZONE_ISOS).not.toContain("FR");
-    expect(EU_ZONE_ISOS).not.toContain("DE");
+    expect(EU_ZONE_ISOS).toContain("DE");
+    expect(EU_ZONE_ISOS).toContain("IT");
+    expect(EU_ZONE_ISOS).toContain("ES");
+    expect(EU_ZONE_ISOS).toContain("PL");
     expect(EU_ZONE_ISOS).not.toContain("GB");
+    expect(EU_ZONE_ISOS).not.toContain("CH");
     expect(EU_MEMBER_ISOS).toContain("FR");
-    expect(EU_MEMBER_ISOS).toContain("DE");
-    expect(EU_MEMBER_ISOS).toContain("PL");
-    expect(EU_MEMBER_ISOS).not.toContain("GB");
-    expect(EU_MEMBER_ISOS).not.toContain("CH");
-    for (const iso of EU_ZONE_ISOS) {
-      expect(isEuZoneIso(iso)).toBe(true);
-      expect(isEuMemberIso(iso)).toBe(true);
-    }
+    expect(EU_ZONE_ISOS).toHaveLength(EU_MEMBER_ISOS.length - 1);
     expect(isEuZoneIso("FR")).toBe(false);
     expect(isEuMemberIso("FR")).toBe(true);
-    expect(MARKET_FILL.dark.FR).not.toBe(EU_HOVER_BLUE);
-    expect(MARKET_FILL.dark.EU).not.toBe(EU_HOVER_BLUE);
+    expect(isEuZoneIso("DE")).toBe(true);
+    expect(MARKET_FILL.dark.FR).not.toBe(EU_ZONE_BLUE);
+    expect(MARKET_FILL.dark.EU).toBe(EU_ZONE_BLUE);
+    expect(MARKET_FILL.dark.EU).toBe(EU_HOVER_BLUE);
+    const r = parseInt(EU_ZONE_BLUE.slice(1, 3), 16);
+    const b = parseInt(EU_ZONE_BLUE.slice(5, 7), 16);
+    expect(b).toBeGreaterThan(r);
   });
 
   it("gives each consultable market its own fill, Australia in brand green", () => {
     const fills = Object.values(MARKET_FILL.dark);
     expect(new Set(fills).size).toBe(fills.length);
     expect(MARKET_FILL.dark.AU).toBe(BRAND_GREEN);
-    expect(EU_HOVER_BLUE.toLowerCase()).toMatch(/^#[0-9a-f]{6}$/);
-    // Hover blue must read as blue, not France's terracotta or the EU violet.
-    const r = parseInt(EU_HOVER_BLUE.slice(1, 3), 16);
-    const b = parseInt(EU_HOVER_BLUE.slice(5, 7), 16);
-    expect(b).toBeGreaterThan(r);
   });
 
-  it("locks the eastern zone when the euro area is selected", () => {
+  it("locks the full EU zone when the euro area is selected", () => {
     expect(marketIsos("EU")).toEqual([...EU_ZONE_ISOS]);
     expect(marketIsos("UK")).toEqual(["GB"]);
     expect(marketIsos("FR")).toEqual(["FR"]);
@@ -98,26 +121,140 @@ describe("Macro World consultable countries", () => {
 });
 
 describe("consultableFillFor", () => {
-  it("applies EU hover blue before any country fill, including France", () => {
+  it("tints national markets and the EU zone without a France-recoloring hover", () => {
     const expr = consultableFillFor(true);
-    expect(expr[0]).toBe("case");
-    expect(expr[1]).toEqual(["boolean", ["feature-state", "euHover"], false]);
-    expect(expr[2]).toBe(EU_HOVER_BLUE);
-    const match = expr[3] as unknown[];
-    expect(match[0]).toBe("match");
+    expect(expr[0]).toBe("match");
     const asText = JSON.stringify(expr);
+    expect(asText).not.toContain("euHover");
     expect(asText).toContain(MARKET_FILL.dark.FR);
     expect(asText).toContain(MARKET_FILL.dark.EU);
-    expect(asText).toContain("PL");
+    expect(asText).toContain("DE");
     expect(asText).toContain("FR");
+    expect(asText).toContain("PL");
   });
 
   it("uses the same unpainted fill as the Monitor globe", () => {
     const dark = consultableFillFor(true);
     const light = consultableFillFor(false);
-    const darkMatch = dark[3] as unknown[];
-    const lightMatch = light[3] as unknown[];
-    expect(darkMatch[darkMatch.length - 1]).toBe(MAP_THEME.dark.fillDefault);
-    expect(lightMatch[lightMatch.length - 1]).toBe(MAP_THEME.light.fillDefault);
+    expect(dark[dark.length - 1]).toBe(MAP_THEME.dark.fillDefault);
+    expect(light[light.length - 1]).toBe(MAP_THEME.light.fillDefault);
+  });
+
+  it("lowers opacity on painted countries only", () => {
+    expect(FILL_OPACITY).toBeGreaterThan(0.2);
+    expect(FILL_OPACITY).toBeLessThan(0.7);
+    const expr = consultableFillOpacity();
+    expect(expr[0]).toBe("match");
+    expect(expr).toContain(FILL_OPACITY);
+    expect(expr[expr.length - 1]).toBe(1);
+    expect(paintedIsos()).toEqual(
+      expect.arrayContaining(["US", "FR", "GB", "DE", "IT", "ES"])
+    );
+    expect(paintedIsos()).not.toContain("GF");
+  });
+});
+
+describe("flags and French Guiana", () => {
+  it("points at the on-disk flag files without inventing new names", () => {
+    expect(flagUrl("US")).toBe("/geo/flags/usa.png");
+    expect(flagUrl("FR")).toBe("/geo/flags/france.png");
+    expect(flagUrl("EU")).toBe("/geo/flags/eu.png");
+    expect(flagUrl("GB")).toBe("/geo/flags/uk.png");
+    expect(flagUrl("NZ")).toBe("/geo/flags/new-zealand.png");
+    expect(Object.keys(FLAG_FILES).sort()).toEqual(
+      ["AU", "CA", "CH", "CN", "EU", "FR", "GB", "JP", "NZ", "US"].sort()
+    );
+    expect(flagCodeForIso("FR")).toBe("FR");
+    expect(flagCodeForIso("DE")).toBe("EU");
+    expect(flagCodeForIso("GB")).toBe("GB");
+    expect(flagCodeForIso("GF")).toBeNull();
+    expect(CONSULTABLE_NATIONAL_ISOS).not.toContain("GF");
+  });
+
+  it("treats the South American ring as Guyane and keeps metro France + Corsica", () => {
+    expect(
+      isFrenchGuianaPolygon([
+        [
+          [-54, 2],
+          [-51, 2],
+          [-51, 5],
+          [-54, 5],
+          [-54, 2],
+        ],
+      ])
+    ).toBe(true);
+    expect(
+      isFrenchGuianaPolygon([
+        [
+          [-4, 42],
+          [8, 42],
+          [8, 51],
+          [-4, 51],
+          [-4, 42],
+        ],
+      ])
+    ).toBe(false);
+    expect(
+      isContiguousUsPolygon([
+        [
+          [-124, 25],
+          [-67, 25],
+          [-67, 49],
+          [-124, 49],
+          [-124, 25],
+        ],
+      ])
+    ).toBe(true);
+    expect(
+      isContiguousUsPolygon([
+        [
+          [-160, 55],
+          [-140, 55],
+          [-140, 70],
+          [-160, 70],
+          [-160, 55],
+        ],
+      ])
+    ).toBe(false);
+  });
+
+  it("splits Guyane off the 110m France feature", () => {
+    const split = detachFrenchGuiana(countries);
+    const fr = featureByIso(split, "FR");
+    const gf = featureByIso(split, "GF");
+    expect(fr).toBeTruthy();
+    expect(gf).toBeTruthy();
+    expect(fr!.geometry.type).toBe("MultiPolygon");
+    const frPolys =
+      fr!.geometry.type === "MultiPolygon" ? fr!.geometry.coordinates : [];
+    expect(frPolys).toHaveLength(2);
+    expect(frPolys.every(p => !isFrenchGuianaPolygon(p))).toBe(true);
+    const gfPolys =
+      gf!.geometry.type === "Polygon"
+        ? [gf!.geometry.coordinates]
+        : gf!.geometry.type === "MultiPolygon"
+          ? gf!.geometry.coordinates
+          : [];
+    expect(gfPolys.length).toBeGreaterThan(0);
+    expect(gfPolys.every(isFrenchGuianaPolygon)).toBe(true);
+    expect(isoToMarket("GF")).toBeNull();
+  });
+});
+
+describe("flag placements", () => {
+  it("clips the EU silhouette to zone members and keeps France on its own PNG", async () => {
+    const { placementsFromCountries } = await import("./macroWorldFlags");
+    const split = detachFrenchGuiana(countries);
+    const places = placementsFromCountries(split);
+    const byCode = Object.fromEntries(places.map(p => [p.code, p]));
+    expect(byCode.EU).toBeTruthy();
+    expect(byCode.FR).toBeTruthy();
+    expect(byCode.US).toBeTruthy();
+    expect(byCode.GB).toBeTruthy();
+    expect(byCode.CH).toBeTruthy();
+    expect(byCode.EU.polygons.length).toBeGreaterThan(10);
+    expect(byCode.FR.bbox[0]).toBeGreaterThan(-10);
+    expect(byCode.FR.bbox[2]).toBeLessThan(12);
+    expect(byCode.FR.bbox[1]).toBeGreaterThan(40);
   });
 });

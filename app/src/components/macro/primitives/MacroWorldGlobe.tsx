@@ -11,21 +11,33 @@ import {
   NavigationControl,
   ScaleControl,
   setWorkerUrl,
+  type GeoJSONSource,
   type MapMouseEvent,
   type StyleSpecification,
 } from "maplibre-gl";
+import type { FeatureCollection } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BRAND_GREEN, BRAND_GREEN_NEON } from "@/lib/brandColors";
 import {
-  EU_MEMBER_ISOS,
+  EU_ZONE_ISOS,
   MARKETS,
   consultableFillFor,
+  consultableFillOpacity,
+  detachFrenchGuiana,
   isoToMarket,
   isEuZoneIso,
   marketIsos,
   markerFor,
+  paintedIsos,
   type GlobeMarker,
 } from "@/lib/macroWorldGlobe";
+import {
+  loadFlagAtlas,
+  paintClippedFlags,
+  placementsFromCountries,
+  type FlagAtlas,
+  type FlagPlacement,
+} from "@/lib/macroWorldFlags";
 import {
   MAP_ATTRIBUTION,
   MAP_THEME,
@@ -73,6 +85,12 @@ const CONTINENTS = {
   ],
 };
 
+const EMPTY_FC: FeatureCollection = { type: "FeatureCollection", features: [] };
+
+function paintedLabelFilter(): ["!", ["in", ["get", "iso2"], ["literal", string[]]]] {
+  return ["!", ["in", ["get", "iso2"], ["literal", paintedIsos()]]];
+}
+
 function buildStyle(dark: boolean): StyleSpecification {
   const pal = dark ? MAP_THEME.dark : MAP_THEME.light;
   return {
@@ -81,7 +99,7 @@ function buildStyle(dark: boolean): StyleSpecification {
     sources: {
       countries: {
         type: "geojson",
-        data: "/geo/countries-110m.geojson",
+        data: EMPTY_FC,
         promoteId: "iso2",
       },
       continents: { type: "geojson", data: CONTINENTS },
@@ -98,7 +116,7 @@ function buildStyle(dark: boolean): StyleSpecification {
         source: "countries",
         paint: {
           "fill-color": consultableFillFor(dark),
-          "fill-opacity": 1,
+          "fill-opacity": consultableFillOpacity(),
         },
       },
       {
@@ -151,6 +169,7 @@ function buildStyle(dark: boolean): StyleSpecification {
         type: "symbol",
         source: "countries",
         minzoom: 2.6,
+        filter: paintedLabelFilter(),
         layout: {
           "text-field": ["get", "name"],
           "text-font": ["Open Sans Regular", "Arial Unicode MS Regular"],
@@ -191,9 +210,13 @@ export default function MacroWorldGlobe({
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const hostRef = useRef<HTMLDivElement>(null);
+  const flagRef = useRef<HTMLCanvasElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const atlasRef = useRef<FlagAtlas>({});
+  const placementsRef = useRef<FlagPlacement[]>([]);
   const [ready, setReady] = useState(false);
+  const [flagsReady, setFlagsReady] = useState(false);
   const hoverIsoRef = useRef<string | null>(null);
   const euHoverRef = useRef(false);
   const lockedRef = useRef<string[]>([]);
@@ -251,6 +274,7 @@ export default function MacroWorldGlobe({
 
   useEffect(() => {
     const host = hostRef.current;
+    const flagCanvas = flagRef.current;
     if (!host) return;
     const map = new MapLibreMap({
       container: host,
@@ -265,7 +289,32 @@ export default function MacroWorldGlobe({
     });
     mapRef.current = map;
 
-    const ro = new ResizeObserver(() => map.resize());
+    const paintFlags = () => {
+      if (!flagCanvas) return;
+      const visible = new Set<string>();
+      try {
+        for (const feat of map.queryRenderedFeatures({
+          layers: ["countries-fill"],
+        })) {
+          const iso = feat.properties?.iso2 as string | undefined;
+          if (iso) visible.add(iso);
+        }
+      } catch {
+        return;
+      }
+      paintClippedFlags(
+        map,
+        flagCanvas,
+        atlasRef.current,
+        placementsRef.current,
+        visible
+      );
+    };
+
+    const ro = new ResizeObserver(() => {
+      map.resize();
+      paintFlags();
+    });
     ro.observe(host);
 
     const applyTheme = (dark: boolean) => {
@@ -276,6 +325,11 @@ export default function MacroWorldGlobe({
         "countries-fill",
         "fill-color",
         consultableFillFor(dark)
+      );
+      map.setPaintProperty(
+        "countries-fill",
+        "fill-opacity",
+        consultableFillOpacity()
       );
       map.setPaintProperty("countries-line", "line-color", [
         "case",
@@ -294,6 +348,7 @@ export default function MacroWorldGlobe({
       );
       map.setPaintProperty("country-labels", "text-color", pal.countryLabel);
       map.setPaintProperty("country-labels", "text-halo-color", pal.labelHalo);
+      paintFlags();
     };
     const themeObserver = new MutationObserver(() => applyTheme(isDarkMode()));
     themeObserver.observe(document.documentElement, {
@@ -302,17 +357,13 @@ export default function MacroWorldGlobe({
 
     const setEuHover = (on: boolean) => {
       euHoverRef.current = on;
-      for (const iso of EU_MEMBER_ISOS) {
+      for (const iso of EU_ZONE_ISOS) {
         applyFeatureState(map, iso, { euHover: on });
       }
     };
 
     const clearIsoHover = (iso: string | null) => {
       if (!iso) return;
-      if (lockedRef.current.includes(iso)) {
-        applyFeatureState(map, iso, { hover: false });
-        return;
-      }
       applyFeatureState(map, iso, { hover: false });
     };
 
@@ -323,8 +374,8 @@ export default function MacroWorldGlobe({
         /* globe requires a loaded style */
       }
     });
-    map.once("load", () => setReady(true));
     map.on("move", positionCard);
+    map.on("render", paintFlags);
 
     map.addControl(
       new NavigationControl({ showCompass: false, visualizePitch: false }),
@@ -425,13 +476,45 @@ export default function MacroWorldGlobe({
       hoverIso: () => hoverIsoRef.current,
       hoverMarket: () => isoToMarket(hoverIsoRef.current),
       euHover: () => euHoverRef.current,
+      flagsReady: () => Boolean(atlasRef.current.EU && atlasRef.current.FR),
     };
     (
       window as Window & { __velarisMacroGlobe?: typeof debug }
     ).__velarisMacroGlobe = debug;
 
+    let cancelled = false;
+    const boot = async () => {
+      try {
+        const [raw, atlas] = await Promise.all([
+          fetch("/geo/countries-110m.geojson").then(r => r.json()) as Promise<FeatureCollection>,
+          loadFlagAtlas(),
+          new Promise<void>(resolve => {
+            if (map.loaded()) resolve();
+            else map.once("load", () => resolve());
+          }),
+        ]);
+        if (cancelled) return;
+        const fc = detachFrenchGuiana(raw);
+        atlasRef.current = atlas;
+        placementsRef.current = placementsFromCountries(fc);
+        const src = map.getSource("countries") as GeoJSONSource | undefined;
+        src?.setData(fc);
+        setFlagsReady(Object.keys(atlas).length > 0);
+        map.once("idle", () => {
+          if (cancelled) return;
+          paintFlags();
+          setReady(true);
+        });
+      } catch {
+        if (!cancelled) setReady(true);
+      }
+    };
+    void boot();
+
     return () => {
+      cancelled = true;
       setReady(false);
+      setFlagsReady(false);
       ro.disconnect();
       themeObserver.disconnect();
       delete (window as Window & { __velarisMacroGlobe?: typeof debug })
@@ -472,12 +555,19 @@ export default function MacroWorldGlobe({
       className="relative min-h-0 flex-1 overflow-hidden bg-bg-app"
       data-macro-world-globe="1"
       data-globe-ready={ready ? "true" : "false"}
+      data-flags-ready={flagsReady ? "true" : "false"}
       data-hover-iso={hoverIso ?? ""}
       data-hover-market={hoverMarket ?? ""}
       data-eu-hover={euHover ? "true" : "false"}
       data-selected={selected ?? ""}
     >
       <div ref={hostRef} className="absolute inset-0 h-full w-full" />
+      <canvas
+        ref={flagRef}
+        data-macro-world-flags="1"
+        aria-hidden
+        className="pointer-events-none absolute inset-0 z-[1] h-full w-full"
+      />
       {ready && (
         <button
           type="button"
