@@ -3,6 +3,7 @@ import { assetByKey } from "../../api/lib/assets";
 import {
   REQUIRED_TAPE_SYMBOLS,
   TAPE_ENTRIES,
+  TAPE_ITEM_SIZE,
   TAPE_SYMBOLS,
 } from "./TvTickerTape";
 import {
@@ -31,12 +32,14 @@ describe("TradingView ticker tape symbols", () => {
     expect(TAPE_ENTRIES.length).toBeLessThanOrEqual(12);
   });
 
-  it("does not crush the compact row, and only hides logos", () => {
-    expect(TAPE_STRIP_PX).toBeGreaterThanOrEqual(48);
+  it("uses the regular row with mini charts, and only hides logos", () => {
+    expect(TAPE_ITEM_SIZE).toBe("normal");
+    expect(TAPE_STRIP_PX).toBeGreaterThanOrEqual(74);
     expect(QUIET_TV_TICKER_CSS).toMatch(
       /tv-symbol-logo\s*\{[^}]*display:\s*none/s
     );
     expect(QUIET_TV_TICKER_CSS).not.toContain("font-size: 11px");
     expect(QUIET_TV_TICKER_CSS).not.toContain("block-size:");
+    expect(QUIET_TV_TICKER_CSS).not.toMatch(/tv-ticker-chart-item|#chart/);
   });
 });

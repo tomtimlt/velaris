@@ -789,7 +789,7 @@ tr:hover .impact-ecg {
 }
 
 /* Chrome ticker tape — Velaris black, white figures, brand-green ups.
-   Compact items are 48px; do not clip the names / prices / percents. */
+   Regular items are 74px plus a little chrome padding so mini charts fit. */
 .tv-ticker-host {
   --tv-widget-font-family: Archivo, system-ui, sans-serif;
   --tv-widget-background-color: #000000;
@@ -811,7 +811,7 @@ tr:hover .impact-ecg {
   --tv-widget-scrollbar-color: rgba(255, 255, 255, 0.35);
   --tv-widget-legend-text-color: rgba(255, 255, 255, 0.78);
   display: flex;
-  height: 48px;
+  height: 82px;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
@@ -822,6 +822,6 @@ tr:hover .impact-ecg {
 
 .tv-ticker-host tv-ticker-tape {
   display: block;
-  height: 48px;
+  height: 82px;
   width: 100%;
 }

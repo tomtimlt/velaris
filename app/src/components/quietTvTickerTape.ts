@@ -1,11 +1,11 @@
 /**
  * The TradingView `tv-ticker-tape` web component has no hide-logo attribute.
- * Compact items are 48px with 16px names/prices; we do not shrink that row.
- * Closed shadow DOM blocks page CSS, so we adopt a sheet that only hides
- * exchange logos — figures stay at the widget's own size and contrast.
+ * Regular items are 74px with names, prices, and a mini chart; we do not
+ * shrink that row. Closed shadow DOM blocks page CSS, so we adopt a sheet
+ * that only hides exchange logos — figures and charts stay at the widget size.
  */
 
-export const TAPE_STRIP_PX = 48;
+export const TAPE_STRIP_PX = 82;
 
 export const QUIET_TV_TICKER_CSS = `
 tv-symbol-logo {

@@ -89,10 +89,13 @@ export const REQUIRED_TAPE_SYMBOLS = [
 
 export const TAPE_SYMBOLS = TAPE_ENTRIES.map(row => row.tv).join(",");
 
+/** Regular tape row (mini charts on). Compact 48px clips the sparkline. */
+export const TAPE_ITEM_SIZE = "normal" as const;
+
 /**
  * TradingView ticker tape in the chrome, replacing the news marquee.
- * Compact row at the widget's own 48px — names, prices, and % stay readable.
- * Black strip, brand-green ups, white figures. Mini charts stay off.
+ * Regular row with mini charts, readable names / prices / %. Black strip,
+ * brand-green ups, white figures.
  */
 export default function TvTickerTape({ className }: { className?: string }) {
   const [failed, setFailed] = useState(false);
@@ -120,8 +123,7 @@ export default function TvTickerTape({ className }: { className?: string }) {
         <tv-ticker-tape
           symbols={TAPE_SYMBOLS}
           direction="horizontal"
-          item-size="compact"
-          hide-chart="true"
+          item-size={TAPE_ITEM_SIZE}
           transparent
           theme="dark"
         />
