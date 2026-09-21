@@ -173,15 +173,6 @@ export function flagUrl(code: FlagCode): string {
   return `${FLAG_DIR}/${FLAG_FILES[code]}`;
 }
 
-/** Extra isos used only to georeference the Europe silhouette PNG. */
-export const EU_FLAG_ALIGN_ISOS = [
-  ...EU_MEMBER_ISOS,
-  "GB",
-  "CH",
-  "NO",
-  "IS",
-] as const;
-
 const ISO_TO_MARKET: Record<string, string> = {
   US: "US",
   CA: "CA",

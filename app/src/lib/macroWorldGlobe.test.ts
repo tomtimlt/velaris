@@ -259,9 +259,8 @@ describe("flags and French Guiana", () => {
 
 describe("flag placements", () => {
   it("clips the EU silhouette to zone members and keeps France on its own PNG", async () => {
-    const { placementsFromCountries, placementClipBBox } = await import(
-      "./macroWorldFlags"
-    );
+    const { placementsFromCountries, placementClipBBox, placementDestBBox } =
+      await import("./macroWorldFlags");
     const split = detachFrenchGuiana(countries);
     const places = placementsFromCountries(split);
     const byCode = Object.fromEntries(places.map(p => [p.code, p]));
@@ -274,10 +273,56 @@ describe("flag placements", () => {
     expect(byCode.EU.clip.some(p => p.iso === "DE")).toBe(true);
     expect(byCode.EU.clip.some(p => p.iso === "FR")).toBe(false);
     expect(byCode.EU.dest.some(p => p.iso === "FR")).toBe(true);
+    expect(byCode.EU.dest.some(p => p.iso === "NO")).toBe(true);
+    expect(byCode.EU.dest.some(p => p.iso === "GB")).toBe(true);
+    expect(byCode.EU.clip.some(p => p.iso === "GB")).toBe(false);
     const frBox = placementClipBBox(byCode.FR);
     expect(frBox).not.toBeNull();
     expect(frBox![0]).toBeGreaterThan(-10);
     expect(frBox![2]).toBeLessThan(12);
     expect(frBox![1]).toBeGreaterThan(40);
+    const caDest = placementDestBBox(byCode.CA);
+    expect(caDest).not.toBeNull();
+    expect(caDest![0]).toBeLessThan(-130);
+    expect(caDest![3]).toBeGreaterThan(80);
+    expect(byCode.CA.dest[0].polygons.length).toBeGreaterThan(5);
+    expect(byCode.GB.dest.some(p => p.iso === "IE")).toBe(true);
+    expect(byCode.GB.clip.some(p => p.iso === "IE")).toBe(false);
+    const gbDest = placementDestBBox(byCode.GB);
+    expect(gbDest).not.toBeNull();
+    expect(gbDest![0]).toBeLessThan(-8);
+  });
+});
+
+describe("coverRect and lat strips", () => {
+  it("covers a wide dest by overflowing height, centered", async () => {
+    const { coverRect } = await import("./macroWorldFlags");
+    const r = coverRect({ x: 0, y: 0, w: 10, h: 10 }, { x: 0, y: 0, w: 20, h: 10 });
+    expect(r.w).toBe(20);
+    expect(r.h).toBe(20);
+    expect(r.x).toBe(0);
+    expect(r.y).toBe(-5);
+  });
+
+  it("covers a tall dest by overflowing width, centered", async () => {
+    const { coverRect } = await import("./macroWorldFlags");
+    const r = coverRect({ x: 0, y: 0, w: 10, h: 10 }, { x: 2, y: 4, w: 10, h: 20 });
+    expect(r.w).toBe(20);
+    expect(r.h).toBe(20);
+    expect(r.x).toBe(-3);
+    expect(r.y).toBe(4);
+  });
+
+  it("maps strip 0 to the north edge and the last strip to the south", async () => {
+    const { stripLatRange, FLAG_GEO_STRIPS } = await import("./macroWorldFlags");
+    const [n0, n1] = stripLatRange(70, 40, 0);
+    expect(n0).toBe(70);
+    expect(n1).toBeCloseTo(70 - 30 / FLAG_GEO_STRIPS);
+    const [s0, s1] = stripLatRange(70, 40, FLAG_GEO_STRIPS - 1);
+    expect(s1).toBe(40);
+    expect(s0).toBeCloseTo(40 + 30 / FLAG_GEO_STRIPS);
+    const mid = Math.floor(FLAG_GEO_STRIPS / 2);
+    const [m0] = stripLatRange(70, 40, mid);
+    expect(m0).toBeCloseTo(55, 0);
   });
 });
