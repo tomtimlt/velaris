@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Navigate, Routes, Route, useLocation } from "react-router";
+import { Analytics } from "@vercel/analytics/react";
 import Layout from "@/components/Layout";
 import PlaceholderPage from "@/components/PlaceholderPage";
 import Presets from "@/pages/Presets";
@@ -101,6 +102,7 @@ export default function App() {
           />
         </Route>
       </Routes>
+      <Analytics />
     </>
   );
 }
