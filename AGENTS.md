@@ -93,24 +93,24 @@ git branch -a -v
 Relevé du 21 septembre 2026 (`git fetch origin --prune` puis `git branch -a -v`) :
 
 ```
-* master                                                 f962044 Merge origin/master README updates into Velaris branch.
+* cursor/agents-md-conventions                           f455a57 Document the confirmed Vercel Root Directory in AGENTS.md.
   remotes/origin/HEAD                                    -> origin/master
   remotes/origin/claude/vercel-project-visibility-u623n4 182e0cf Add AGENTS.md/CLAUDE.md and a PR workflow for shared visibility.
-  remotes/origin/cursor/calendar-ticker-asset-board      f962044 Merge origin/master README updates into Velaris branch.
-  remotes/origin/cursor/laravel-backend-admin-6943       83b4f31 Lock heatmap and world summary to the same slot height.
-  remotes/origin/cursor/premium-pass-8071                a562a6d Phase 5: interaction polish — active:scale press states, unify transitions on duration-150, fix Dropdown row hover
+  remotes/origin/cursor/agents-md-conventions            e552f61 Document the confirmed Vercel Root Directory in AGENTS.md.
+  remotes/origin/cursor/premium-pass-8071                ffe13ae Phase 5: interaction polish — active:scale press states, unify transitions on duration-150, fix Dropdown row hover
   remotes/origin/cursor/velaris-brand-logos-d3b8         321cf49 Add Velaris mark, lockup, and wordmark to app chrome and landing
-  remotes/origin/cursor/velaris-logos-fddc               baf978d Simplify the seasonality average and lift yearly overlays.
-  remotes/origin/dev                                     be58e6e Keep Macro Data working on Vercel with keyless FRED stand-ins.
-  remotes/origin/master                                  f962044 Merge origin/master README updates into Velaris branch.
+  remotes/origin/master                                  47f09df Merge pull request #5 from tomtimlt/cursor/laravel-backend-admin-6943
 ```
 
 Notes (même date, également périmables) :
 
-- `cursor/calendar-ticker-asset-board` est identique à `master` (PR #2 mergée).
-- `dev` est un ancêtre de `master`.
-- `cursor/velaris-logos-fddc` et `cursor/premium-pass-8071` touchent les mêmes fichiers — vérifier avant de merger.
-- `claude/vercel-project-visibility-u623n4` documente déjà des conventions similaires ; ne pas dupliquer sans comparer.
+- Trunk : `master` = logos (PR #3) puis le produit actuel via [PR #5](https://github.com/tomtimlt/velaris/pull/5) (landing ouverte, ticker, heatmap/World, planisphère). Pas de Laravel.
+- `dev` et `cursor/calendar-ticker-asset-board` : supprimées (ancêtre / identique à l’ancien master).
+- `cursor/velaris-logos-fddc` : mergée (PR #3) puis supprimée.
+- `cursor/laravel-backend-admin-6943` : mergée (PR #5) puis supprimée.
+- `cursor/premium-pass-8071` : rebasée sur le nouveau `master` (PR #1 ; overlap 8 fichiers résolu dans cette PR).
+- `cursor/velaris-brand-logos-d3b8` : **gardée** — pas un sous-ensemble de fddc (PNGs `app/public/brand/` + header MacroOverview uniques).
+- `claude/vercel-project-visibility-u623n4` : copie plus courte des fichiers de visibilité — **ne pas merger** ; préférer [PR #6](https://github.com/tomtimlt/velaris/pull/6).
 
 ## 8. Identité des commits
 
