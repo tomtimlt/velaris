@@ -56,5 +56,18 @@ describe("Velaris identity", () => {
     expect(css).toContain(".dark .ui-glass-soft");
     expect(css).toMatch(/\.tv-ticker-host \{[\s\S]*?--tv-widget-hover-background-color: #000000;/);
     expect(css).not.toMatch(/\.tv-ticker-host \{[\s\S]*?#111111/);
+    expect(css).toMatch(
+      /\.tv-world-summary-host \{[\s\S]*?--tv-widget-background-color: #000000;/
+    );
+    expect(css).toMatch(
+      /\.tv-world-summary-host \{[\s\S]*?--tv-widget-accent-color: #109757;/
+    );
+    expect(css).toMatch(
+      /\.tv-world-summary-host \{[\s\S]*?--tv-widget-perf-scale-fill-positive-mid: #109757;/
+    );
+    expect(css).not.toMatch(/\.tv-world-summary-host \{[\s\S]*?#22ab67/);
+    expect(css).not.toMatch(/\.tv-world-summary-host \{[\s\S]*?#0a9950/);
+    expect(css).not.toMatch(/\.tv-world-summary-host \{[\s\S]*?#00ffff/);
+    expect(css).not.toMatch(/\.tv-world-summary-host \{[\s\S]*?#32cd32/);
   });
 });

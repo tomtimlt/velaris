@@ -1,6 +1,6 @@
 import MacroDrivers from "@/components/macro/MacroDrivers";
 import MacroScenarios from "@/components/macro/MacroScenarios";
-import AssetHeatmap from "@/components/macro/AssetHeatmap";
+import MarketOverview from "@/components/macro/MarketOverview";
 import RiskSentiment from "@/components/macro/RiskSentiment";
 
 /**
@@ -12,7 +12,7 @@ import RiskSentiment from "@/components/macro/RiskSentiment";
 export default function MacroOverview() {
   return (
     <div className="flex flex-col gap-3">
-      <AssetHeatmap className="min-h-[420px] flex-1 lg:min-h-[600px]" />
+      <MarketOverview className="min-h-[420px] flex-1 lg:min-h-[600px]" />
 
       <div className="grid grid-cols-12 gap-3">
         <MacroDrivers className="col-span-12 min-h-[320px] lg:col-span-6" />

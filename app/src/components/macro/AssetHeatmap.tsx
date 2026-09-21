@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { trpc } from "@/providers/trpc";
 import { cn } from "@/lib/utils";
@@ -182,7 +182,13 @@ function TreemapFrame({
 }
 
 /** Figma Market Overview / Heat Map — squarified treemap of the Asset Board universe. */
-export default function AssetHeatmap({ className }: { className?: string }) {
+export default function AssetHeatmap({
+  className,
+  meta,
+}: {
+  className?: string;
+  meta?: ReactNode;
+}) {
   const navigate = useNavigate();
   const [storedRange, setRange] = useLocalState<string>(
     "macro:heatmap:range:v2",
@@ -283,6 +289,7 @@ export default function AssetHeatmap({ className }: { className?: string }) {
   return (
     <Panel
       title="Market Overview"
+      meta={meta}
       updatedAt={updatedAt}
       stale={stale}
       loading={loading}
@@ -292,7 +299,10 @@ export default function AssetHeatmap({ className }: { className?: string }) {
       className={className}
       bare
     >
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div
+        className="flex min-h-0 flex-1 flex-col gap-2"
+        data-overview-view="heatmap"
+      >
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex min-w-0 flex-col gap-1">
             <span className="text-section-label uppercase text-text-secondary">

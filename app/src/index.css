@@ -827,3 +827,48 @@ tr:hover .impact-ecg {
   height: 82px;
   width: 100%;
 }
+
+/* World market summary — Velaris black surfaces, brand-green performance.
+   Closed shadow DOM inherits --tv-widget-* including the map scale fills. */
+.tv-world-summary-host {
+  --tv-widget-font-family: Archivo, system-ui, sans-serif;
+  --tv-widget-background-color: #000000;
+  --tv-widget-popup-background-color: #000000;
+  --tv-widget-hover-background-color: #000000;
+  --tv-widget-text-color: #ffffff;
+  --tv-widget-text-secondary-color: rgba(255, 255, 255, 0.78);
+  --tv-widget-text-tertiary-color: rgba(255, 255, 255, 0.6);
+  --tv-widget-price-text-color: #ffffff;
+  --tv-widget-border-color: #000000;
+  --tv-widget-attribution-border-color: #000000;
+  --tv-widget-positive-color: #109757;
+  --tv-widget-negative-color: #d62839;
+  --tv-widget-accent-color: #109757;
+  --tv-widget-link-color: #109757;
+  --tv-widget-focus-outline-color: #109757;
+  --tv-widget-tooltip-background-color: #000000;
+  --tv-widget-tooltip-text-color: #ffffff;
+  --tv-widget-scrollbar-color: rgba(255, 255, 255, 0.35);
+  --tv-widget-legend-text-color: rgba(255, 255, 255, 0.78);
+  --tv-widget-perf-scale-fill-negative-start: #7a1520;
+  --tv-widget-perf-scale-fill-negative-mid: #d62839;
+  --tv-widget-perf-scale-fill-negative-end: #e85a68;
+  --tv-widget-perf-scale-fill-neutral: #3d3d3d;
+  --tv-widget-perf-scale-fill-positive-start: #0c7a46;
+  --tv-widget-perf-scale-fill-positive-mid: #109757;
+  --tv-widget-perf-scale-fill-positive-end: #109757;
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  flex-direction: column;
+  overflow: hidden;
+  background: #000000;
+}
+
+.tv-world-summary-host tv-world-market-summary {
+  display: block;
+  min-height: 0;
+  flex: 1 1 auto;
+  width: 100%;
+  height: 100%;
+}
