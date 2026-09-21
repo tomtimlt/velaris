@@ -21,12 +21,12 @@ export const BRAND_GREEN_MID = "#14B56A";
 export const BRAND_GREEN_PALE = "#5EE6A8";
 
 export const ACCENT_SOFT = "rgba(16, 151, 87, 0.14)";
-export const ACCENT_GLOW = "rgba(20, 224, 138, 0.75)";
-export const ACCENT_GLOW_SOFT = "rgba(16, 151, 87, 0.4)";
+export const ACCENT_GLOW = "rgba(20, 224, 138, 0.42)";
+export const ACCENT_GLOW_SOFT = "rgba(16, 151, 87, 0.28)";
 
 export const BUTTON_NEON_SHADOW =
-  "0 0 10px rgba(20, 224, 138, 0.95), 0 0 28px rgba(16, 151, 87, 0.72), 0 0 56px rgba(20, 224, 138, 0.38)";
-export const BUTTON_LIGHT_SHADOW = "0 0 18px rgba(16, 151, 87, 0.38)";
+  "0 0 6px rgba(20, 224, 138, 0.5), 0 0 16px rgba(16, 151, 87, 0.32), 0 0 28px rgba(20, 224, 138, 0.14)";
+export const BUTTON_LIGHT_SHADOW = "0 0 12px rgba(16, 151, 87, 0.26)";
 
 export function accentButtonStyle(onDark = true): {
   background: string;

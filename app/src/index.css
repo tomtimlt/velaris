@@ -253,10 +253,10 @@ tr:hover .impact-ecg {
 .dark [class~="bg-accent"][class~="text-white"],
 .dark .ui-segment-active {
   box-shadow:
-    0 0 10px rgb(var(--accent-neon) / 0.95),
-    0 0 26px rgb(var(--accent-solid) / 0.72),
-    0 0 52px rgb(var(--accent) / 0.4),
-    inset 0 1px 0 rgb(255 255 255 / 0.38);
+    0 0 6px rgb(var(--accent-neon) / 0.5),
+    0 0 16px rgb(var(--accent-solid) / 0.32),
+    0 0 28px rgb(var(--accent) / 0.16),
+    inset 0 1px 0 rgb(255 255 255 / 0.24);
 }
 
 /* Accent / P&L text and icons bloom softly — flat by day, glows by night. */

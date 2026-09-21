@@ -5,6 +5,7 @@ import { BETA_SESSION_KEY, TERMINAL_ENTERED_KEY } from "@/lib/beta";
 import {
   BRAND_GREEN,
   BRAND_GREEN_NEON,
+  BUTTON_NEON_SHADOW,
   accentButtonStyle,
 } from "@/lib/brandColors";
 import { BRAND } from "./brand";
@@ -26,5 +27,9 @@ describe("Velaris identity", () => {
     expect(BRAND_GREEN_NEON).toBe("#14E08A");
     expect(accentButtonStyle(true).background).toBe(BRAND_GREEN_NEON);
     expect(accentButtonStyle(false).background).toBe(BRAND_GREEN);
+    expect(accentButtonStyle(true).boxShadow).toBe(BUTTON_NEON_SHADOW);
+    expect(BUTTON_NEON_SHADOW).toBe(
+      "0 0 6px rgba(20, 224, 138, 0.5), 0 0 16px rgba(16, 151, 87, 0.32), 0 0 28px rgba(20, 224, 138, 0.14)"
+    );
   });
 });
