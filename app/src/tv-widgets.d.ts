@@ -20,6 +20,7 @@ declare module "react" {
         direction?: "horizontal" | "vertical";
         "item-size"?: "compact" | "normal" | "large";
         "hide-chart"?: boolean | string;
+        transparent?: boolean | string;
         theme?: "light" | "dark";
       };
     }
