@@ -31,7 +31,7 @@ export interface NavItem {
   path: string
   label: string
   icon: LucideIcon
-  /** Behind the PRO toggle; core entries stay visible for everyone. */
+  /** Unlisted from nav and palette; the route stays alive (URL access). */
   pro?: boolean
 }
 
@@ -94,27 +94,27 @@ const ALL_NAV_SECTIONS: NavSection[] = [
 
 const BETA_HIDDEN = new Set(['/ai-bias'])
 
-export const NAV_SECTIONS: NavSection[] = isBetaTest
+/** Every routed page: beta-hidden items lose their route, unlisted ones keep it. */
+const ROUTED_SECTIONS: NavSection[] = isBetaTest
   ? ALL_NAV_SECTIONS.map((section) => ({
       ...section,
       items: section.items.filter((item) => !BETA_HIDDEN.has(item.path)),
     })).filter((section) => section.items.length > 0)
   : ALL_NAV_SECTIONS
 
-export const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items)
-
 /**
- * Two-tier nav (src/lib/proMode.ts): the eight core entries by default, the
- * deep pages behind the PRO toggle. Routes are untouched — ALL_NAV_ITEMS
- * stays the full list, so a hidden page remains reachable by URL/preset.
+ * What the chrome lists: the market pages. Power pages (pro: true —
+ * correlations, microstructure, backtest, quant lab, pairs, AI bias) are
+ * unlisted, not removed: ALL_NAV_ITEMS still routes them, so each stays
+ * reachable by URL. Sections emptied by the filter drop out.
  */
-export function navSections(proEnabled: boolean): NavSection[] {
-  if (proEnabled) return NAV_SECTIONS
-  return NAV_SECTIONS.map((section) => ({
-    ...section,
-    items: section.items.filter((item) => !item.pro),
-  })).filter((section) => section.items.length > 0)
-}
+export const NAV_SECTIONS: NavSection[] = ROUTED_SECTIONS.map((section) => ({
+  ...section,
+  items: section.items.filter((item) => !item.pro),
+})).filter((section) => section.items.length > 0)
+
+/** Full routed list — App routes and page titles, whether listed or not. */
+export const ALL_NAV_ITEMS: NavItem[] = ROUTED_SECTIONS.flatMap((s) => s.items)
 
 /** Colored nav thumb: hover, else open tray, else the route section. */
 export function chromeIndicatorKey(

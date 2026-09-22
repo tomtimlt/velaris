@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ALL_NAV_ITEMS, chromeIndicatorKey, navSections } from "./nav";
+import { ALL_NAV_ITEMS, NAV_SECTIONS, chromeIndicatorKey } from "./nav";
 
 describe("chromeIndicatorKey", () => {
   it("follows hover, then the open tray, then the route group", () => {
@@ -12,12 +12,11 @@ describe("chromeIndicatorKey", () => {
   });
 });
 
-describe("two-tier nav (pro mode)", () => {
-  const paths = (proEnabled: boolean) =>
-    navSections(proEnabled).flatMap((s) => s.items.map((i) => i.path));
+describe("nav listing", () => {
+  const listed = NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.path));
 
-  it("keeps the eighteen core entries when pro is off", () => {
-    expect(paths(false).sort()).toEqual(
+  it("lists the eighteen market entries", () => {
+    expect(listed.sort()).toEqual(
       [
         "/",
         "/alerts",
@@ -41,11 +40,11 @@ describe("two-tier nav (pro mode)", () => {
     );
   });
 
-  it("keeps only the quant/power pages behind pro", () => {
-    const hiddenByDefault = ALL_NAV_ITEMS.map((i) => i.path).filter(
-      (p) => !paths(false).includes(p)
+  it("unlists the power pages but keeps them routed", () => {
+    const unlisted = ALL_NAV_ITEMS.map((i) => i.path).filter(
+      (p) => !listed.includes(p)
     );
-    expect(hiddenByDefault.sort()).toEqual(
+    expect(unlisted.sort()).toEqual(
       [
         "/ai-bias",
         "/asset-correlation",
@@ -57,15 +56,14 @@ describe("two-tier nav (pro mode)", () => {
     );
   });
 
-  it("reveals every routed page when pro is on", () => {
-    expect(paths(true)).toEqual(ALL_NAV_ITEMS.map((i) => i.path));
-  });
-
-  it("never removes routes: the tier only filters discoverability", () => {
-    for (const path of paths(true)) {
-      expect(ALL_NAV_ITEMS.some((i) => i.path === path)).toBe(true);
-    }
-    expect(paths(true).length).toBe(ALL_NAV_ITEMS.length);
+  it("keeps every section that still has a listed item", () => {
+    expect(NAV_SECTIONS.map((s) => s.title)).toEqual([
+      "COMMAND",
+      "FLOWS",
+      "EXPOSURE",
+      "RESEARCH",
+      "SIGNALS",
+    ]);
   });
 });
 
@@ -87,9 +85,9 @@ describe("command chrome parallelograms", () => {
     expect(css).toMatch(/\.chrome-para-track \{[\s\S]*?border-radius:\s*0;/);
   });
 
-  it("wires the PRO toggle into the chrome", () => {
-    expect(chrome).toContain("useProMode");
-    expect(chrome).toContain("aria-pressed={proMode}");
+  it("carries no PRO toggle — the power pages are unlisted, not gated", () => {
+    expect(chrome).not.toContain("useProMode");
+    expect(chrome).not.toContain("aria-pressed={proMode}");
   });
 
   it("does not round the nav cluster or Terminal / Monitor", () => {

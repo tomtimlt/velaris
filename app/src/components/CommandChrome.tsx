@@ -22,13 +22,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  navSections,
+  NAV_SECTIONS,
   chromeIndicatorKey,
   pageTitleForPath,
   type NavItem,
   type NavSection,
 } from "@/lib/nav";
-import { useProMode } from "@/lib/proMode";
 import { cn } from "@/lib/utils";
 import AlertBell from "@/components/AlertBell";
 import PresetMenu from "@/components/PresetMenu";
@@ -167,13 +166,11 @@ function SlidingAccent({
   );
 }
 
-function visibleSections(hidden: Set<string>, proEnabled: boolean): NavSection[] {
-  return navSections(proEnabled)
-    .map(section => ({
-      ...section,
-      items: section.items.filter(item => !hidden.has(item.path)),
-    }))
-    .filter(section => section.items.length > 0);
+function visibleSections(hidden: Set<string>): NavSection[] {
+  return NAV_SECTIONS.map(section => ({
+    ...section,
+    items: section.items.filter(item => !hidden.has(item.path)),
+  })).filter(section => section.items.length > 0);
 }
 
 function sectionForPath(
@@ -272,8 +269,7 @@ export default function CommandChrome() {
   const reduce = useReducedMotion();
   const title = pageTitleForPath(location.pathname);
   const { hidden } = usePresets();
-  const [proMode, setProMode] = useProMode();
-  const sections = visibleSections(hidden, proMode);
+  const sections = visibleSections(hidden);
   const currentGroup = sectionForPath(sections, location.pathname);
 
   const [lastTerminal, setLastTerminal] = useLocalState(
@@ -519,25 +515,6 @@ export default function CommandChrome() {
               </span>
             </button>
           </div>
-
-          <button
-            type="button"
-            title={
-              proMode
-                ? "PRO on — full nav"
-                : "PRO off — core nav only, click to reveal the deep pages"
-            }
-            aria-pressed={proMode}
-            onClick={() => setProMode(!proMode)}
-            className={cn(
-              "chrome-para flex h-8 shrink-0 items-center overflow-hidden border px-2.5 text-[10px] font-bold uppercase tracking-[0.14em] transition-colors duration-150",
-              proMode
-                ? "border-transparent bg-accent-solid text-white"
-                : "border-border bg-bg-input text-text-muted hover:text-text-secondary"
-            )}
-          >
-            <span className="chrome-para-inner relative z-10">Pro</span>
-          </button>
 
           <button
             type="button"

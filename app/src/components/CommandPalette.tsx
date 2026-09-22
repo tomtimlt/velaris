@@ -4,8 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Search } from 'lucide-react'
 import { trpc } from '@/providers/trpc'
 import { cn } from '@/lib/utils'
-import { navSections } from '@/lib/nav'
-import { useProMode } from '@/lib/proMode'
+import { NAV_SECTIONS } from '@/lib/nav'
 import { setPreference } from '@/components/macro/hooks'
 
 type Command = {
@@ -34,7 +33,6 @@ export default function CommandPalette() {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const navigate = useNavigate()
-  const [proMode] = useProMode()
   const listRef = useRef<HTMLDivElement>(null)
 
   // Catalogues are small and cached; fetched once so instrument search works.
@@ -65,14 +63,12 @@ export default function CommandPalette() {
         section: 'Pages',
         run: () => navigate('/monitor'),
       },
-      ...navSections(proMode)
-        .flatMap((s) => s.items)
-        .map((item) => ({
-          id: `nav-${item.path}`,
-          label: item.label,
-          section: 'Pages',
-          run: () => navigate(item.path),
-        })),
+      ...NAV_SECTIONS.flatMap((s) => s.items).map((item) => ({
+        id: `nav-${item.path}`,
+        label: item.label,
+        section: 'Pages',
+        run: () => navigate(item.path),
+      })),
     ]
 
     for (const asset of assets.data?.assets ?? []) {
@@ -115,7 +111,7 @@ export default function CommandPalette() {
     }
 
     return out
-  }, [assets.data, contracts.data, navigate, proMode])
+  }, [assets.data, contracts.data, navigate])
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase()
