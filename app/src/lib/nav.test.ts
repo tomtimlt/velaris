@@ -6,7 +6,7 @@ import { ALL_NAV_ITEMS, chromeIndicatorKey, navSections } from "./nav";
 describe("chromeIndicatorKey", () => {
   it("follows hover, then the open tray, then the route group", () => {
     expect(chromeIndicatorKey("FLOWS", "COMMAND", "COMMAND")).toBe("FLOWS");
-    expect(chromeIndicatorKey(null, "LAB", "COMMAND")).toBe("LAB");
+    expect(chromeIndicatorKey(null, "RESEARCH", "COMMAND")).toBe("RESEARCH");
     expect(chromeIndicatorKey(null, null, "COMMAND")).toBe("COMMAND");
     expect(chromeIndicatorKey(null, null, null)).toBe(null);
   });

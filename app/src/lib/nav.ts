@@ -74,7 +74,7 @@ const ALL_NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'LAB',
+    title: 'RESEARCH',
     items: [
       { path: '/article-feed', label: 'Articles', icon: ScrollText },
       { path: '/daily-recap', label: 'Daily Brief', icon: NotebookText },
