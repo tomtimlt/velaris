@@ -31,6 +31,8 @@ export interface NavItem {
   path: string
   label: string
   icon: LucideIcon
+  /** Unlisted from nav and palette; the route stays alive (URL access). */
+  pro?: boolean
 }
 
 export interface NavSection {
@@ -58,8 +60,8 @@ const ALL_NAV_SECTIONS: NavSection[] = [
       { path: '/interest-rates', label: 'Rates', icon: Landmark },
       { path: '/macro-data', label: 'Macro Stats', icon: DatabaseZap },
       { path: '/seasonality', label: 'Seasonality', icon: Repeat },
-      { path: '/asset-correlation', label: 'Correlations', icon: Link2 },
-      { path: '/microstructure', label: 'Microstructure', icon: Split },
+      { path: '/asset-correlation', label: 'Correlations', icon: Link2, pro: true },
+      { path: '/microstructure', label: 'Microstructure', icon: Split, pro: true },
     ],
   },
   {
@@ -72,34 +74,47 @@ const ALL_NAV_SECTIONS: NavSection[] = [
     ],
   },
   {
-    title: 'LAB',
+    title: 'RESEARCH',
     items: [
       { path: '/article-feed', label: 'Articles', icon: ScrollText },
       { path: '/daily-recap', label: 'Daily Brief', icon: NotebookText },
-      { path: '/backtest', label: 'Backtest', icon: FlaskRound },
-      { path: '/stat-lab', label: 'Quant Lab', icon: FunctionSquare },
-      { path: '/pair-trading', label: 'Pairs', icon: ArrowLeftRight },
+      { path: '/backtest', label: 'Backtest', icon: FlaskRound, pro: true },
+      { path: '/stat-lab', label: 'Quant Lab', icon: FunctionSquare, pro: true },
+      { path: '/pair-trading', label: 'Pairs', icon: ArrowLeftRight, pro: true },
     ],
   },
   {
     title: 'SIGNALS',
     items: [
       { path: '/alerts', label: 'Alerts', icon: BellElectric },
-      { path: '/ai-bias', label: 'AI Bias', icon: Sparkles },
+      { path: '/ai-bias', label: 'AI Bias', icon: Sparkles, pro: true },
     ],
   },
 ]
 
 const BETA_HIDDEN = new Set(['/ai-bias'])
 
-export const NAV_SECTIONS: NavSection[] = isBetaTest
+/** Every routed page: beta-hidden items lose their route, unlisted ones keep it. */
+const ROUTED_SECTIONS: NavSection[] = isBetaTest
   ? ALL_NAV_SECTIONS.map((section) => ({
       ...section,
       items: section.items.filter((item) => !BETA_HIDDEN.has(item.path)),
     })).filter((section) => section.items.length > 0)
   : ALL_NAV_SECTIONS
 
-export const ALL_NAV_ITEMS: NavItem[] = NAV_SECTIONS.flatMap((s) => s.items)
+/**
+ * What the chrome lists: the market pages. Power pages (pro: true —
+ * correlations, microstructure, backtest, quant lab, pairs, AI bias) are
+ * unlisted, not removed: ALL_NAV_ITEMS still routes them, so each stays
+ * reachable by URL. Sections emptied by the filter drop out.
+ */
+export const NAV_SECTIONS: NavSection[] = ROUTED_SECTIONS.map((section) => ({
+  ...section,
+  items: section.items.filter((item) => !item.pro),
+})).filter((section) => section.items.length > 0)
+
+/** Full routed list — App routes and page titles, whether listed or not. */
+export const ALL_NAV_ITEMS: NavItem[] = ROUTED_SECTIONS.flatMap((s) => s.items)
 
 /** Colored nav thumb: hover, else open tray, else the route section. */
 export function chromeIndicatorKey(

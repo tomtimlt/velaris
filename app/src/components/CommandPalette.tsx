@@ -4,7 +4,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { Search } from 'lucide-react'
 import { trpc } from '@/providers/trpc'
 import { cn } from '@/lib/utils'
-import { ALL_NAV_ITEMS } from '@/lib/nav'
+import { NAV_SECTIONS } from '@/lib/nav'
 import { setPreference } from '@/components/macro/hooks'
 
 type Command = {
@@ -63,7 +63,7 @@ export default function CommandPalette() {
         section: 'Pages',
         run: () => navigate('/monitor'),
       },
-      ...ALL_NAV_ITEMS.map((item) => ({
+      ...NAV_SECTIONS.flatMap((s) => s.items).map((item) => ({
         id: `nav-${item.path}`,
         label: item.label,
         section: 'Pages',

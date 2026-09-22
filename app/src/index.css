@@ -19,7 +19,7 @@
     --accent-hover: 12 122 70;
     --accent-solid: 16 151 87;
     --accent-solid-hover: 12 122 70;
-    --accent-neon: 20 224 138;
+    --accent-neon: 21 155 85;
     --up: 16 151 87;
     --down: 214 40 57;
     --warn: 180 130 10;
@@ -65,10 +65,10 @@
     --text-muted: 116 118 126;
     --text-disabled: 74 76 84;
     --accent: 16 151 87;
-    --accent-hover: 20 224 138;
-    --accent-solid: 20 224 138;
+    --accent-hover: 21 155 85;
+    --accent-solid: 21 155 85;
     --accent-solid-hover: 60 255 164;
-    --accent-neon: 20 224 138;
+    --accent-neon: 21 155 85;
     --up: 16 151 87;
     --down: 255 77 94;
     --warn: 255 197 61;
@@ -89,10 +89,10 @@
     --chart-down: #FF4D5E;
     --chart-warn: #FFC53D;
     --chart-accent: #109757;
-    --chart-isolate: #14E08A;
+    --chart-isolate: #159B55;
     --chart-plot-bg: #000000;
     --series-1: #109757;
-    --series-2: #14E08A;
+    --series-2: #159B55;
     --series-3: #FFC53D;
     --series-4: #FF4D5E;
     --series-5: #67E8F9;

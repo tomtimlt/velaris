@@ -26,14 +26,14 @@ describe("Velaris identity", () => {
     expect(ADMIN_KEY_STORAGE).toBe("velaris:admin-key");
   });
 
-  it("uses #109757 as the brand green, with a neon sibling for buttons", () => {
+  it("uses #109757 as the brand green, with #159B55 for buttons", () => {
     expect(BRAND_GREEN).toBe("#109757");
-    expect(BRAND_GREEN_NEON).toBe("#14E08A");
+    expect(BRAND_GREEN_NEON).toBe("#159B55");
     expect(accentButtonStyle(true).background).toBe(BRAND_GREEN_NEON);
     expect(accentButtonStyle(false).background).toBe(BRAND_GREEN);
     expect(accentButtonStyle(true).boxShadow).toBe(BUTTON_NEON_SHADOW);
     expect(BUTTON_NEON_SHADOW).toBe(
-      "0 0 6px rgba(20, 224, 138, 0.5), 0 0 16px rgba(16, 151, 87, 0.32), 0 0 28px rgba(20, 224, 138, 0.14)"
+      "0 0 6px rgba(21, 155, 85, 0.5), 0 0 16px rgba(16, 151, 87, 0.32), 0 0 28px rgba(21, 155, 85, 0.14)"
     );
   });
 

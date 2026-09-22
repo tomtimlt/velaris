@@ -1,14 +1,69 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { chromeIndicatorKey } from "./nav";
+import { ALL_NAV_ITEMS, NAV_SECTIONS, chromeIndicatorKey } from "./nav";
 
 describe("chromeIndicatorKey", () => {
   it("follows hover, then the open tray, then the route group", () => {
     expect(chromeIndicatorKey("FLOWS", "COMMAND", "COMMAND")).toBe("FLOWS");
-    expect(chromeIndicatorKey(null, "LAB", "COMMAND")).toBe("LAB");
+    expect(chromeIndicatorKey(null, "RESEARCH", "COMMAND")).toBe("RESEARCH");
     expect(chromeIndicatorKey(null, null, "COMMAND")).toBe("COMMAND");
     expect(chromeIndicatorKey(null, null, null)).toBe(null);
+  });
+});
+
+describe("nav listing", () => {
+  const listed = NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.path));
+
+  it("lists the eighteen market entries", () => {
+    expect(listed.sort()).toEqual(
+      [
+        "/",
+        "/alerts",
+        "/article-feed",
+        "/asset-overview",
+        "/chart",
+        "/cot",
+        "/daily-recap",
+        "/direction-overview",
+        "/dmx",
+        "/economic-calendar",
+        "/interest-rates",
+        "/macro-data",
+        "/macro-world",
+        "/market-live",
+        "/polymarket-radar",
+        "/risk",
+        "/seasonality",
+        "/trend",
+      ].sort()
+    );
+  });
+
+  it("unlists the power pages but keeps them routed", () => {
+    const unlisted = ALL_NAV_ITEMS.map((i) => i.path).filter(
+      (p) => !listed.includes(p)
+    );
+    expect(unlisted.sort()).toEqual(
+      [
+        "/ai-bias",
+        "/asset-correlation",
+        "/backtest",
+        "/microstructure",
+        "/pair-trading",
+        "/stat-lab",
+      ].sort()
+    );
+  });
+
+  it("keeps every section that still has a listed item", () => {
+    expect(NAV_SECTIONS.map((s) => s.title)).toEqual([
+      "COMMAND",
+      "FLOWS",
+      "EXPOSURE",
+      "RESEARCH",
+      "SIGNALS",
+    ]);
   });
 });
 
@@ -28,6 +83,11 @@ describe("command chrome parallelograms", () => {
     );
     expect(css).toMatch(/\.chrome-para \{[\s\S]*?border-radius:\s*0;/);
     expect(css).toMatch(/\.chrome-para-track \{[\s\S]*?border-radius:\s*0;/);
+  });
+
+  it("carries no PRO toggle — the power pages are unlisted, not gated", () => {
+    expect(chrome).not.toContain("useProMode");
+    expect(chrome).not.toContain("aria-pressed={proMode}");
   });
 
   it("does not round the nav cluster or Terminal / Monitor", () => {

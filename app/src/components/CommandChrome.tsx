@@ -17,7 +17,7 @@ import {
   Orbit,
   RadioTower,
   CircleGauge,
-  FlaskRound,
+  Microscope,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -40,7 +40,7 @@ const GROUP_ICON: Record<string, LucideIcon> = {
   COMMAND: Orbit,
   FLOWS: RadioTower,
   EXPOSURE: CircleGauge,
-  LAB: FlaskRound,
+  RESEARCH: Microscope,
   SIGNALS: Sparkles,
 };
 

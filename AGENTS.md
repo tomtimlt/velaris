@@ -75,6 +75,7 @@ Préfixes :
 - `cursor/<slug>` — Cursor
 - `claude/<slug>` — Claude Code
 - `thomas/<slug>` — Thomas
+- `pi/<provider>-<model>/<slug>` — Pi (harness agent). La branche annote le **provider et le modèle** de la session qui la crée ou la pousse (variables d’env `PI_PROVIDER` / `PI_MODEL`, `/` remplacés par `-`) puis la fonctionnalité. Exemple : `pi/opencode-go-qwen3.8-max/nav-pro-mode`.
 
 ## 6. Vérifier l’état Vercel réel
 
@@ -134,6 +135,7 @@ Notes (même date, également périmables) :
 - **Thomas** : un seul nom (`Thomas`) et l’email `thomaslhostete855@gmail.com`. Ne pas réintroduire les variantes historiques (`Thomas` / `Thomas L'hostete` / `thomas L'hostete`, parfois un autre email). La config git du **laptop** de Thomas n’est pas faite ici — autre passe.
 - **Cursor** : identité labellisée `Cursor Agent` (`cursoragent@cursor.com`) — garder.
 - **Claude Code** : trailer `Co-Authored-By` déjà ajouté par l’outil — le garder.
+- **Pi** : nom d’auteur labellisé harness + provider + modèle — `pi (<provider>/<model>)` (ex. `pi (opencode-go/qwen3.8-max)`), posé en début de session via `git config user.name` **local au repo** (pas global). **L’email du commit doit être mappé à un compte GitHub vérifiable** — en pratique celui de Thomas (`thomas.lhostete@viacesi.fr`, lié à `tomtimlt`) : avec un email inventé, Vercel bloque le déploiement (« GitHub couldn’t verify an account for the commit ») et la preview ne build pas. L’annotation provider/modèle se lit donc dans le nom d’auteur et la branche `pi/…` (§5), pas dans l’email.
 
 L’auteur d’une PR doit rester lisible d’un coup d’œil sur GitHub / Vercel.
 
@@ -144,4 +146,5 @@ L’auteur d’une PR doit rester lisible d’un coup d’œil sur GitHub / Verc
 - Ne pas brancher depuis une ancienne feature (`cursor/velaris-logos-fddc`, `cursor/laravel-backend-admin-6943`, …) : toujours `origin/master`.
 - Ne pas supprimer un `vercel.json` sans décision explicite (Root Directory = racine, confirmé ; les deux fichiers restent).
 - Ne pas supposer qu’une preview SSO est visible publiquement.
+- Ne pas committer avec un email d’auteur non rattaché à un compte GitHub connu de Vercel : le déploiement est bloqué avant le build (vérification d’auteur côté Vercel).
 - Ne pas renommer Velaris d’après un remote git ou un ancien nom de repo.
