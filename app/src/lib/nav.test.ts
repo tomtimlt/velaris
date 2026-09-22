@@ -16,26 +16,45 @@ describe("two-tier nav (pro mode)", () => {
   const paths = (proEnabled: boolean) =>
     navSections(proEnabled).flatMap((s) => s.items.map((i) => i.path));
 
-  it("keeps the eight core entries when pro is off", () => {
+  it("keeps the eighteen core entries when pro is off", () => {
     expect(paths(false).sort()).toEqual(
       [
         "/",
         "/alerts",
+        "/article-feed",
         "/asset-overview",
         "/chart",
+        "/cot",
         "/daily-recap",
+        "/direction-overview",
+        "/dmx",
         "/economic-calendar",
+        "/interest-rates",
+        "/macro-data",
         "/macro-world",
         "/market-live",
+        "/polymarket-radar",
+        "/risk",
+        "/seasonality",
+        "/trend",
       ].sort()
     );
   });
 
-  it("drops the all-pro EXPOSURE section but keeps every section with a core item", () => {
-    const titles = navSections(false).map((s) => s.title);
-    expect(titles).not.toContain("EXPOSURE");
-    expect(titles).toContain("COMMAND");
-    expect(titles).toContain("SIGNALS");
+  it("keeps only the quant/power pages behind pro", () => {
+    const hiddenByDefault = ALL_NAV_ITEMS.map((i) => i.path).filter(
+      (p) => !paths(false).includes(p)
+    );
+    expect(hiddenByDefault.sort()).toEqual(
+      [
+        "/ai-bias",
+        "/asset-correlation",
+        "/backtest",
+        "/microstructure",
+        "/pair-trading",
+        "/stat-lab",
+      ].sort()
+    );
   });
 
   it("reveals every routed page when pro is on", () => {
