@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { chromeIndicatorKey } from "./nav";
+import { ALL_NAV_ITEMS, chromeIndicatorKey, navSections } from "./nav";
 
 describe("chromeIndicatorKey", () => {
   it("follows hover, then the open tray, then the route group", () => {
@@ -9,6 +9,44 @@ describe("chromeIndicatorKey", () => {
     expect(chromeIndicatorKey(null, "LAB", "COMMAND")).toBe("LAB");
     expect(chromeIndicatorKey(null, null, "COMMAND")).toBe("COMMAND");
     expect(chromeIndicatorKey(null, null, null)).toBe(null);
+  });
+});
+
+describe("two-tier nav (pro mode)", () => {
+  const paths = (proEnabled: boolean) =>
+    navSections(proEnabled).flatMap((s) => s.items.map((i) => i.path));
+
+  it("keeps the eight core entries when pro is off", () => {
+    expect(paths(false).sort()).toEqual(
+      [
+        "/",
+        "/alerts",
+        "/asset-overview",
+        "/chart",
+        "/daily-recap",
+        "/economic-calendar",
+        "/macro-world",
+        "/market-live",
+      ].sort()
+    );
+  });
+
+  it("drops the all-pro EXPOSURE section but keeps every section with a core item", () => {
+    const titles = navSections(false).map((s) => s.title);
+    expect(titles).not.toContain("EXPOSURE");
+    expect(titles).toContain("COMMAND");
+    expect(titles).toContain("SIGNALS");
+  });
+
+  it("reveals every routed page when pro is on", () => {
+    expect(paths(true)).toEqual(ALL_NAV_ITEMS.map((i) => i.path));
+  });
+
+  it("never removes routes: the tier only filters discoverability", () => {
+    for (const path of paths(true)) {
+      expect(ALL_NAV_ITEMS.some((i) => i.path === path)).toBe(true);
+    }
+    expect(paths(true).length).toBe(ALL_NAV_ITEMS.length);
   });
 });
 
@@ -28,6 +66,11 @@ describe("command chrome parallelograms", () => {
     );
     expect(css).toMatch(/\.chrome-para \{[\s\S]*?border-radius:\s*0;/);
     expect(css).toMatch(/\.chrome-para-track \{[\s\S]*?border-radius:\s*0;/);
+  });
+
+  it("wires the PRO toggle into the chrome", () => {
+    expect(chrome).toContain("useProMode");
+    expect(chrome).toContain("aria-pressed={proMode}");
   });
 
   it("does not round the nav cluster or Terminal / Monitor", () => {

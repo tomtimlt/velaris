@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Check, Pencil, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
 import { trpc } from "@/providers/trpc";
-import { NAV_SECTIONS } from "@/lib/nav";
+import { navSections } from "@/lib/nav";
+import { useProMode } from "@/lib/proMode";
 import { setActivePreset, usePresets, type Preset } from "@/lib/presets";
 import { cn } from "@/lib/utils";
 import Panel from "@/components/macro/Panel";
@@ -31,6 +32,7 @@ function PresetEditor({
   isActive: boolean;
 }) {
   const utils = trpc.useUtils();
+  const [proMode] = useProMode();
   const [name, setName] = useState(preset.name);
   const [editing, setEditing] = useState(false);
 
@@ -117,7 +119,7 @@ function PresetEditor({
           Visible nav items
         </div>
         <div className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 xl:grid-cols-3">
-          {NAV_SECTIONS.map(section => (
+          {navSections(proMode).map(section => (
             <div key={section.title}>
               <div className="mb-1 text-mono-sm uppercase tracking-[0.1em] text-text-disabled">
                 {section.title}
