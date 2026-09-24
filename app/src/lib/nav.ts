@@ -22,7 +22,6 @@ import {
   FlaskRound,
   FunctionSquare,
   ArrowLeftRight,
-  BellElectric,
   Sparkles,
 } from 'lucide-react'
 import { isBetaTest } from '@/lib/beta'
@@ -81,12 +80,6 @@ const ALL_NAV_SECTIONS: NavSection[] = [
       { path: '/backtest', label: 'Backtest', icon: FlaskRound, pro: true },
       { path: '/stat-lab', label: 'Quant Lab', icon: FunctionSquare, pro: true },
       { path: '/pair-trading', label: 'Pairs', icon: ArrowLeftRight, pro: true },
-    ],
-  },
-  {
-    title: 'SIGNALS',
-    items: [
-      { path: '/alerts', label: 'Alerts', icon: BellElectric },
       { path: '/ai-bias', label: 'AI Bias', icon: Sparkles, pro: true },
     ],
   },
@@ -123,6 +116,23 @@ export function chromeIndicatorKey(
   currentGroup: string | null
 ): string | null {
   return hoverGroup ?? openGroup ?? currentGroup
+}
+
+/**
+ * Four-letter desk mnemonic for a destination ("Macro Pulse" → MPLS), shown
+ * beside each entry the way terminal function codes are.
+ */
+export function mnemonic(label: string): string {
+  const words = label.toUpperCase().replace(/[^A-Z ]/g, "").split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "";
+  if (words.length === 1 && words[0].length <= 4) return words[0];
+  let code = words.map(w => w[0]).join("").slice(0, 4);
+  const tail = words[words.length - 1].slice(1).replace(/[AEIOU]/g, "");
+  for (const ch of tail) {
+    if (code.length >= 4) break;
+    code += ch;
+  }
+  return code;
 }
 
 export function pageTitleForPath(pathname: string): string {

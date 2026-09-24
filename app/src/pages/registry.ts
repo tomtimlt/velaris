@@ -14,7 +14,6 @@ import Dmx from './Dmx'
 import Cot from './Cot'
 import PolymarketRadar from './PolymarketRadar'
 import Trend from './Trend'
-import Alerts from './Alerts'
 import ArticleFeed from './ArticleFeed'
 import DailyRecap from './DailyRecap'
 import Chart from './Chart'
@@ -47,7 +46,6 @@ export const PAGE_COMPONENTS: Record<string, ComponentType> = {
   '/polymarket-radar': PolymarketRadar,
   '/article-feed': ArticleFeed,
   '/daily-recap': DailyRecap,
-  '/alerts': Alerts,
   '/ai-bias': AiBias,
   '/backtest': Backtest,
   '/stat-lab': StatLab,

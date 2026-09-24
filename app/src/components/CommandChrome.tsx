@@ -18,18 +18,18 @@ import {
   RadioTower,
   CircleGauge,
   Microscope,
-  Sparkles,
+  ChevronRight,
   type LucideIcon,
 } from "lucide-react";
 import {
   NAV_SECTIONS,
   chromeIndicatorKey,
+  mnemonic,
   pageTitleForPath,
   type NavItem,
   type NavSection,
 } from "@/lib/nav";
 import { cn } from "@/lib/utils";
-import AlertBell from "@/components/AlertBell";
 import PresetMenu from "@/components/PresetMenu";
 import ThemeToggle from "@/components/ThemeToggle";
 import BrandMark, { BRAND_NAME } from "@/components/BrandMark";
@@ -41,7 +41,6 @@ const GROUP_ICON: Record<string, LucideIcon> = {
   FLOWS: RadioTower,
   EXPOSURE: CircleGauge,
   RESEARCH: Microscope,
-  SIGNALS: Sparkles,
 };
 
 interface SessionCity {
@@ -50,10 +49,10 @@ interface SessionCity {
 }
 
 const SESSION_CITIES: SessionCity[] = [
-  { label: "PAR", timeZone: "Europe/Paris" },
-  { label: "LON", timeZone: "Europe/London" },
-  { label: "NYC", timeZone: "America/New_York" },
+  { label: "SYD", timeZone: "Australia/Sydney" },
   { label: "TYO", timeZone: "Asia/Tokyo" },
+  { label: "LDN", timeZone: "Europe/London" },
+  { label: "NYC", timeZone: "America/New_York" },
 ];
 
 type SessionState = "open" | "pre" | "closed";
@@ -104,10 +103,10 @@ function sessionState(timeZone: string, date: Date): SessionState {
   return "closed";
 }
 
-const SESSION_DOT: Record<SessionState, string> = {
-  open: "bg-up",
-  pre: "bg-warn",
-  closed: "bg-text-disabled",
+const SESSION_BADGE: Record<SessionState, { label: string; className: string }> = {
+  open: { label: "OPEN", className: "border-up/40 bg-up/10 text-up" },
+  pre: { label: "PRE", className: "border-warn/40 bg-warn/10 text-warn" },
+  closed: { label: "CLSD", className: "border-border text-text-disabled" },
 };
 
 const spring = {
@@ -201,15 +200,19 @@ function DestinationChip({
       onClick={onPick}
       className={({ isActive }) =>
         cn(
-          "group relative flex items-center gap-1.5 rounded-full border px-2.5 text-label-sm transition-[color,background,border,transform] duration-150",
+          "group relative flex items-center gap-2 rounded-none border pl-2 pr-2.5 text-[11px] font-semibold uppercase tracking-[0.08em] transition-[color,background,border] duration-150",
           compact ? "h-9" : "h-8",
           isActive
-            ? "border-transparent bg-accent-solid text-white"
-            : "border-border bg-bg-input/60 text-text-secondary hover:border-accent/40 hover:text-text-primary"
+            ? "border-accent bg-accent-solid text-white shadow-[inset_0_-2px_0_rgb(255_255_255/0.35)]"
+            : "border-border bg-bg-input/60 text-text-secondary hover:border-accent/60 hover:bg-accent/10 hover:text-text-primary"
         )
       }
     >
-      <item.icon size={13} strokeWidth={2} className="shrink-0" />
+      <span className="font-mono text-[9px] font-bold tracking-[0.1em] text-accent group-aria-[current=page]:text-white/80">
+        {mnemonic(item.label)}
+      </span>
+      <span className="h-3 w-px bg-current opacity-20" aria-hidden />
+      <item.icon size={12} strokeWidth={2} className="shrink-0" />
       <span className="truncate">{item.label}</span>
     </NavLink>
   );
@@ -237,7 +240,11 @@ const ConstellationTray = forwardRef<
       }
       className="overflow-hidden"
     >
-      <div className="flex flex-wrap items-center gap-1.5 px-3 pb-3 pt-2">
+      <div className="flex flex-wrap items-center gap-1 border-t border-border bg-bg-panel/60 px-3 pb-2.5 pt-2">
+        <span className="mr-2 flex items-center gap-1 font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-text-muted">
+          {section.title}
+          <ChevronRight size={11} strokeWidth={2.5} className="text-accent" />
+        </span>
         {section.items.map((item, i) => (
           <motion.div
             key={item.path}
@@ -421,25 +428,26 @@ export default function CommandChrome() {
       onMouseEnter={cancelClose}
       className="relative z-30 rounded-none border-b border-border bg-bg-app ui-glass-soft"
     >
-      <div className="flex h-[4.25rem] items-center gap-2 px-2 sm:gap-3 sm:px-3">
+      <div className="flex h-12 items-center gap-2 px-2 sm:gap-3 sm:px-3">
         <NavLink
           to="/"
           end
           title={BRAND_NAME}
           className="flex min-w-0 shrink-0 items-center gap-2.5"
         >
-          <BrandMark className="h-11 w-11 shrink-0 object-contain sm:h-12 sm:w-12" />
+          <BrandMark className="h-8 w-8 shrink-0 object-contain" />
           <span className="min-w-0 truncate font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-text-muted md:hidden">
             {title}
           </span>
-          <span className="hidden min-w-0 flex-col justify-center leading-tight md:flex">
-            <span className="truncate text-[13px] font-bold uppercase tracking-[0.16em] text-text-primary">
+          <span className="hidden min-w-0 items-center gap-2 md:flex">
+            <span className="truncate text-[13px] font-bold uppercase tracking-[0.2em] text-text-primary">
               {BRAND_NAME}
             </span>
-            <span className="truncate font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-text-muted">
-              {title}
+            <span className="border border-accent/50 bg-accent/10 px-1 py-px font-mono text-[8px] font-bold uppercase leading-none tracking-[0.16em] text-accent">
+              Pro
             </span>
           </span>
+          <span className="ml-1 hidden h-6 w-px bg-border lg:block" aria-hidden />
         </NavLink>
 
         <nav
@@ -456,7 +464,7 @@ export default function CommandChrome() {
         >
           <div className="chrome-para chrome-para-track no-scrollbar flex max-w-full items-center overflow-hidden border border-border bg-bg-input/70 p-1">
             <SlidingAccent anchor={navAnchor} reduce={reduce} />
-            {sections.map(section => {
+            {sections.map((section, index) => {
               const Icon = GROUP_ICON[section.title] ?? Orbit;
               const on = indicatedGroup === section.title;
               return (
@@ -471,13 +479,21 @@ export default function CommandChrome() {
                   onFocus={() => pointAtGroup(section.title)}
                   onClick={() => toggleGroup(section.title)}
                   className={cn(
-                    "relative z-10 flex h-8 shrink-0 items-center rounded-none px-3.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-150",
+                    "relative z-10 flex h-7 shrink-0 items-center rounded-none px-3.5 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-150",
                     on
                       ? "text-white"
                       : "text-text-muted hover:text-text-secondary"
                   )}
                 >
                   <span className="chrome-para-inner relative z-10">
+                    <span
+                      className={cn(
+                        "font-mono text-[9px] font-bold",
+                        on ? "text-white/70" : "text-accent/80"
+                      )}
+                    >
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
                     <Icon size={13} strokeWidth={2} className="shrink-0" />
                     <span>{section.title}</span>
                   </span>
@@ -519,11 +535,11 @@ export default function CommandChrome() {
           <button
             type="button"
             onClick={openPalette}
-            className="hidden h-8 items-center gap-2 rounded-full border border-border bg-bg-input/80 px-3 text-left text-[12px] text-text-muted transition-colors duration-100 hover:border-accent/40 hover:text-text-secondary md:flex"
+            className="hidden h-8 items-center gap-2 rounded-none border border-border bg-bg-input/80 px-2.5 text-left font-mono text-[10px] uppercase tracking-[0.12em] text-text-muted transition-colors duration-100 hover:border-accent/60 hover:text-text-secondary md:flex"
           >
-            <Search size={13} strokeWidth={2} className="shrink-0" />
-            <span className="hidden xl:inline">Jump</span>
-            <kbd className="rounded-sm bg-bg-panel-raised px-1.5 py-0.5 font-mono text-[9px] uppercase text-text-muted">
+            <Search size={12} strokeWidth={2} className="shrink-0 text-accent" />
+            <span className="hidden xl:inline">Command</span>
+            <kbd className="rounded-none border border-border bg-bg-panel-raised px-1.5 py-0.5 font-mono text-[9px] uppercase text-text-muted">
               ⌘K
             </kbd>
           </button>
@@ -537,36 +553,10 @@ export default function CommandChrome() {
             <Search size={15} strokeWidth={2} />
           </button>
 
-          <AlertBell />
           <span className="hidden sm:inline">
             <PresetMenu />
           </span>
           <ThemeToggle />
-
-          <div className="hidden shrink-0 items-center gap-3 2xl:flex">
-            {SESSION_CITIES.map(city => {
-              const state = sessionState(city.timeZone, now);
-              return (
-                <div key={city.label} className="flex items-center gap-1.5">
-                  <span className="font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-text-disabled">
-                    {city.label}
-                  </span>
-                  <span className="tnum text-[11px] font-medium text-text-secondary">
-                    {localTime(city.timeZone, now)}
-                  </span>
-                  <span
-                    className={cn(
-                      "block h-1 w-1 rounded-full",
-                      SESSION_DOT[state]
-                    )}
-                  />
-                </div>
-              );
-            })}
-            <span className="tnum font-mono text-[10px] text-text-muted">
-              {utcTime} UTC
-            </span>
-          </div>
 
           <button
             type="button"
@@ -576,6 +566,51 @@ export default function CommandChrome() {
           >
             <Menu size={16} strokeWidth={2} />
           </button>
+        </div>
+      </div>
+
+      <div className="hidden h-7 items-center gap-3 border-t border-border bg-bg-panel/70 px-3 font-mono text-[10px] uppercase tracking-[0.12em] md:flex">
+        <span className="flex items-center gap-1.5 font-bold text-up">
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-up opacity-60 motion-reduce:hidden" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-up" />
+          </span>
+          Live
+        </span>
+        <span className="h-3 w-px bg-border" aria-hidden />
+        <span className="flex min-w-0 items-center gap-1.5 truncate text-text-muted">
+          <span>{onMonitor ? "MONITOR" : (currentGroup ?? "TERMINAL")}</span>
+          <ChevronRight size={10} strokeWidth={2.5} className="shrink-0 text-accent" />
+          <span className="truncate font-semibold text-text-primary">{title}</span>
+          <span className="ml-1 border border-border px-1 text-[9px] text-accent">
+            {mnemonic(title)}
+          </span>
+        </span>
+
+        <div className="ml-auto flex shrink-0 items-center gap-3">
+          {SESSION_CITIES.map(city => {
+            const state = SESSION_BADGE[sessionState(city.timeZone, now)];
+            return (
+              <div key={city.label} className="hidden items-center gap-1.5 lg:flex">
+                <span className="font-semibold text-text-muted">{city.label}</span>
+                <span className="tnum text-text-secondary">
+                  {localTime(city.timeZone, now)}
+                </span>
+                <span
+                  className={cn(
+                    "border px-1 text-[8px] font-bold leading-[12px] tracking-[0.1em]",
+                    state.className
+                  )}
+                >
+                  {state.label}
+                </span>
+              </div>
+            );
+          })}
+          <span className="hidden h-3 w-px bg-border lg:block" aria-hidden />
+          <span className="tnum font-semibold text-text-primary">
+            {utcTime} <span className="text-text-muted">UTC</span>
+          </span>
         </div>
       </div>
 

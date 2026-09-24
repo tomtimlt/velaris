@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ALL_NAV_ITEMS, NAV_SECTIONS, chromeIndicatorKey } from "./nav";
+import { ALL_NAV_ITEMS, NAV_SECTIONS, chromeIndicatorKey, mnemonic } from "./nav";
 
 describe("chromeIndicatorKey", () => {
   it("follows hover, then the open tray, then the route group", () => {
@@ -15,11 +15,10 @@ describe("chromeIndicatorKey", () => {
 describe("nav listing", () => {
   const listed = NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.path));
 
-  it("lists the eighteen market entries", () => {
+  it("lists the seventeen market entries", () => {
     expect(listed.sort()).toEqual(
       [
         "/",
-        "/alerts",
         "/article-feed",
         "/asset-overview",
         "/chart",
@@ -62,7 +61,6 @@ describe("nav listing", () => {
       "FLOWS",
       "EXPOSURE",
       "RESEARCH",
-      "SIGNALS",
     ]);
   });
 });
@@ -97,5 +95,14 @@ describe("command chrome parallelograms", () => {
     expect(chrome).not.toMatch(/overflow-hidden rounded-full bg-bg-input/);
     expect(chrome).not.toMatch(/layoutId="chrome-group-thumb"/);
     expect(chrome).not.toMatch(/layoutId="chrome-mode-thumb"/);
+  });
+});
+
+describe("mnemonic", () => {
+  it("builds four-letter desk codes from page labels", () => {
+    expect(mnemonic("Macro Pulse")).toBe("MPLS");
+    expect(mnemonic("Rates")).toBe("RTS");
+    expect(mnemonic("COT")).toBe("COT");
+    expect(mnemonic("Polymarket Radar")).toBe("PRDR");
   });
 });
