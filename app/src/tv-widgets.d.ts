@@ -3,6 +3,13 @@ export {};
 declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
+      "tv-economic-map": React.DetailedHTMLProps<
+        React.HTMLAttributes<HTMLElement>,
+        HTMLElement
+      > & {
+        theme?: "light" | "dark";
+        transparent?: boolean | string;
+      };
       "tv-forex-table": React.DetailedHTMLProps<
         React.HTMLAttributes<HTMLElement>,
         HTMLElement
