@@ -1,44 +1,9 @@
 import { useEffect, useRef } from "react";
+import { useHtmlTheme } from "@/components/macro/tvWidget";
+import { TV_CHART_SURFACE, tvAdvancedChartConfig } from "./tvAdvancedChartConfig";
 
 export const TV_ADVANCED_CHART_SRC =
   "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js";
-
-export const TV_CHART_GRID = "rgba(99, 99, 99, 0.2)";
-
-/**
- * Official Advanced Chart embed (embed-widget-advanced-chart.js) only reads
- * a flat, documented set of keys — `overrides` / `studies_overrides` /
- * `loading_screen` belong to the separate self-hosted Charting Library API
- * and are silently rejected here, which was tipping the whole widget into
- * TradingView's static-snapshot fallback (plain white chart, no toolbars).
- * Keep to `backgroundColor` / `toolbar_bg` / `gridColor` for the dark look.
- */
-export const TV_ADVANCED_CHART_CONFIG = {
-  allow_symbol_change: true,
-  calendar: false,
-  details: true,
-  hide_side_toolbar: false,
-  hide_top_toolbar: false,
-  hide_legend: false,
-  hide_volume: false,
-  hotlist: true,
-  interval: "D",
-  locale: "en",
-  save_image: true,
-  style: "1",
-  symbol: "NASDAQ:AAPL",
-  theme: "dark",
-  timezone: "Etc/UTC",
-  backgroundColor: "#000000",
-  toolbar_bg: "#000000",
-  gridColor: TV_CHART_GRID,
-  watchlist: [] as string[],
-  withdateranges: true,
-  compareSymbols: [] as string[],
-  support_host: "https://www.tradingview.com",
-  studies: [] as string[],
-  autosize: true,
-};
 
 const COPYRIGHT_HREF = "https://www.tradingview.com/symbols/NASDAQ-AAPL/";
 
@@ -46,10 +11,14 @@ const COPYRIGHT_HREF = "https://www.tradingview.com/symbols/NASDAQ-AAPL/";
  * TradingView Advanced Chart embed. The snippet script reads JSON from its
  * own node and injects one iframe into this container — it is not a head
  * module, so we mount it here once per page lifetime and tear it down on
- * leave. Strict Mode remounts still leave a single live script.
+ * leave. Strict Mode remounts still leave a single live script. The iframe
+ * can't be re-themed in place, so a day/night toggle rebuilds it with the
+ * other theme's config.
  */
 export default function TvAdvancedChart() {
   const hostRef = useRef<HTMLDivElement>(null);
+  const theme = useHtmlTheme();
+  const surface = TV_CHART_SURFACE[theme];
 
   useEffect(() => {
     const host = hostRef.current;
@@ -61,7 +30,7 @@ export default function TvAdvancedChart() {
     widget.className = "tradingview-widget-container__widget";
     widget.style.height = "100%";
     widget.style.width = "100%";
-    widget.style.background = "#000000";
+    widget.style.background = surface;
 
     const copyright = document.createElement("div");
     copyright.className = "tradingview-widget-copyright";
@@ -83,14 +52,14 @@ export default function TvAdvancedChart() {
     script.type = "text/javascript";
     script.async = true;
     script.dataset.tvAdvancedChart = "1";
-    script.text = JSON.stringify(TV_ADVANCED_CHART_CONFIG);
+    script.text = JSON.stringify(tvAdvancedChartConfig(theme));
 
     host.append(widget, copyright, script);
 
     return () => {
       host.replaceChildren();
     };
-  }, []);
+  }, [theme, surface]);
 
   return (
     <div
@@ -99,7 +68,7 @@ export default function TvAdvancedChart() {
       data-tv-advanced-chart="host"
       role="region"
       aria-label="TradingView advanced chart"
-      style={{ height: "100%", width: "100%", background: "#000000" }}
+      style={{ height: "100%", width: "100%", background: surface }}
     />
   );
 }

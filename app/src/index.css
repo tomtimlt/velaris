@@ -992,3 +992,41 @@ tr:hover .impact-ecg {
 .tv-advanced-chart-host .tradingview-widget-copyright .blue-text {
   color: #109757;
 }
+
+/* Day mode — every TradingView widget flips to Velaris white with the
+   terminal's day type, same #109757 / #d62839 accents and map scale (the
+   neutral step goes light grey). Paired with each widget's own
+   theme="light" from useHtmlTheme; the black blocks above are night. */
+html:not(.dark) .tv-ticker-host,
+html:not(.dark) .tv-world-summary-host,
+html:not(.dark) .tv-economic-map-host {
+  --tv-widget-background-color: #ffffff;
+  --tv-widget-popup-background-color: #ffffff;
+  --tv-widget-hover-background-color: #ffffff;
+  --tv-widget-text-color: #191a21;
+  --tv-widget-text-secondary-color: #6a6c74;
+  --tv-widget-text-tertiary-color: #94969d;
+  --tv-widget-price-text-color: #191a21;
+  --tv-widget-border-color: #ffffff;
+  --tv-widget-attribution-border-color: #ffffff;
+  --tv-widget-tooltip-background-color: #ffffff;
+  --tv-widget-tooltip-text-color: #191a21;
+  --tv-widget-scrollbar-color: rgba(25, 26, 33, 0.3);
+  --tv-widget-legend-text-color: #6a6c74;
+  --tv-widget-perf-scale-fill-neutral: #d4d4d8;
+  background: #ffffff;
+}
+
+html:not(.dark) .tv-ticker-host {
+  border-bottom-color: #e0e0e3;
+}
+
+html:not(.dark) .tv-advanced-chart-host,
+html:not(.dark) .tv-advanced-chart-host .tradingview-widget-container__widget {
+  background: #ffffff;
+}
+
+html:not(.dark) .tv-advanced-chart-host .tradingview-widget-container__widget iframe {
+  background: #ffffff;
+  color-scheme: light;
+}

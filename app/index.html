@@ -15,8 +15,10 @@
     <title>Velaris</title>
     <script>
       // Set .dark before first paint so there's no flash of the wrong theme.
+      // ThemeToggle's useLocalState stores the choice JSON-encoded ("dark").
       try {
         var t = localStorage.getItem('ui:theme');
+        try { t = JSON.parse(t); } catch (e) {}
         if (!t) t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
         if (t === 'dark') document.documentElement.classList.add('dark');
       } catch (e) {}

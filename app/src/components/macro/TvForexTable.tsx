@@ -37,6 +37,7 @@ export default function TvForexTable({ className }: { className?: string }) {
     >
       <div className="tv-widget-host tv-forex-host min-h-[420px] flex-1">
         <tv-forex-table
+          key={theme}
           displayed-value="dailyChange"
           theme={theme}
           style={{ display: "block", width: "100%", height: "100%" }}

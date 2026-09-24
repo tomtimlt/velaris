@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BRAND_GREEN } from "@/lib/brandColors";
-import { TV_ADVANCED_CHART_CONFIG, TV_ADVANCED_CHART_SRC } from "./TvAdvancedChart";
+import { TV_ADVANCED_CHART_SRC } from "./TvAdvancedChart";
+import {
+  TV_ADVANCED_CHART_CONFIG,
+  TV_CHART_GRID_LIGHT,
+  tvAdvancedChartConfig,
+} from "./tvAdvancedChartConfig";
 
 const root = process.cwd();
 const read = (rel: string) => readFileSync(resolve(root, rel), "utf8");
@@ -30,6 +35,28 @@ describe("TradingView Advanced Chart on /chart", () => {
     expect(TV_ADVANCED_CHART_CONFIG).not.toHaveProperty("overrides");
     expect(TV_ADVANCED_CHART_CONFIG).not.toHaveProperty("studies_overrides");
     expect(TV_ADVANCED_CHART_CONFIG).not.toHaveProperty("loading_screen");
+  });
+
+  it("switches the embed to TradingView's light theme on Velaris white by day", () => {
+    const day = tvAdvancedChartConfig("light");
+    expect(day.theme).toBe("light");
+    expect(day.backgroundColor).toBe("#FFFFFF");
+    expect(day.toolbar_bg).toBe("#FFFFFF");
+    expect(day.gridColor).toBe(TV_CHART_GRID_LIGHT);
+    expect(day).not.toHaveProperty("overrides");
+    expect(day).not.toHaveProperty("studies_overrides");
+    expect(day).not.toHaveProperty("loading_screen");
+    // Same chart either way — only the look changes.
+    const LOOK = ["theme", "backgroundColor", "toolbar_bg", "gridColor"];
+    const chartOnly = (cfg: Record<string, unknown>) =>
+      Object.fromEntries(Object.entries(cfg).filter(([k]) => !LOOK.includes(k)));
+    expect(chartOnly(day)).toEqual(chartOnly(TV_ADVANCED_CHART_CONFIG));
+
+    const widget = read("src/components/TvAdvancedChart.tsx");
+    expect(widget).toContain("useHtmlTheme()");
+    expect(widget).toContain("JSON.stringify(tvAdvancedChartConfig(theme))");
+    expect(widget).toContain("}, [theme, surface]);");
+    expect(widget).not.toContain('background: "#000000"');
   });
 
   it("mounts the snippet script once in the page, not in index.html", () => {

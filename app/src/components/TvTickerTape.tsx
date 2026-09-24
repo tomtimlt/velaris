@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { installQuietTvTickerShadows } from "@/components/quietTvTickerTape";
+import { useHtmlTheme } from "@/components/macro/tvWidget";
 
 const SCRIPT_SRC =
   "https://widgets.tradingview-widget.com/w/en/tv-ticker-tape.js";
@@ -94,10 +95,13 @@ export const TAPE_ITEM_SIZE = "normal" as const;
 
 /**
  * TradingView ticker tape in the chrome, replacing the news marquee.
- * Regular row with mini charts, readable names / prices / %. Black strip,
- * brand-green ups, white figures.
+ * Regular row with mini charts, readable names / prices / %. Black strip
+ * with white figures at night, white strip with dark figures by day;
+ * brand-green ups either way. Keyed on the theme so a toggle rebuilds the
+ * tape in the new TradingView theme.
  */
 export default function TvTickerTape({ className }: { className?: string }) {
+  const theme = useHtmlTheme();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -118,14 +122,17 @@ export default function TvTickerTape({ className }: { className?: string }) {
       aria-label="Market ticker"
     >
       {failed ? (
-        <p className="px-3 text-[11px] text-white/70">Ticker unavailable</p>
+        <p className="px-3 text-[11px] text-black/60 dark:text-white/70">
+          Ticker unavailable
+        </p>
       ) : (
         <tv-ticker-tape
+          key={theme}
           symbols={TAPE_SYMBOLS}
           direction="horizontal"
           item-size={TAPE_ITEM_SIZE}
           transparent
-          theme="dark"
+          theme={theme}
         />
       )}
     </div>

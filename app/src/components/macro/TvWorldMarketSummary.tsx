@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import Panel from "./Panel";
+import { useHtmlTheme } from "./tvWidget";
 
 export const TV_WORLD_MARKET_SUMMARY_SRC =
   "https://widgets.tradingview-widget.com/w/en/tv-world-market-summary.js";
@@ -65,7 +66,9 @@ export function ensureTvWorldMarketSummaryScript(): Promise<void> {
 
 /**
  * TradingView `tv-world-market-summary` — world indices map + ranked list.
- * Fills the Market Overview slot next to the asset heatmap.
+ * Fills the Market Overview slot next to the asset heatmap. Follows the
+ * terminal theme (keyed, so a toggle rebuilds it in TradingView's other
+ * theme); `.tv-world-summary-host` carries the matching Velaris colours.
  */
 export default function TvWorldMarketSummary({
   className,
@@ -74,6 +77,7 @@ export default function TvWorldMarketSummary({
   className?: string;
   meta?: ReactNode;
 }) {
+  const theme = useHtmlTheme();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -106,7 +110,8 @@ export default function TvWorldMarketSummary({
         aria-label="World market summary"
       >
         <tv-world-market-summary
-          theme="dark"
+          key={theme}
+          theme={theme}
           transparent
           style={{ display: "block", width: "100%", height: "100%" }}
         />
