@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { cn } from "@/lib/utils";
 import Panel from "./Panel";
-import { ensureTvWidget, useHtmlTheme } from "./tvWidget";
+import { ensureTvWidget } from "./tvWidget";
 
 export const TV_ECONOMIC_MAP_SRC =
   "https://widgets.tradingview-widget.com/w/en/tv-economic-map.js";
@@ -10,12 +9,11 @@ export const TV_ECONOMIC_MAP_TAG = "tv-economic-map";
 /**
  * TradingView `tv-economic-map` — world map colour-coded by a macro metric.
  *
- * Leads Macro Stats as its featured panel: the global read before the
- * per-country library. The brand rim comes from `.ui-card-featured`; the
- * widget's own colours come from the `--tv-widget-*` tokens on its host.
+ * Leads Macro Stats the way the world summary leads Macro Pulse: a bare
+ * panel (no card, no rim), Velaris black, and the map's colour scale
+ * recoloured through the `--tv-widget-*` tokens on its host.
  */
 export default function TvEconomicMap({ className }: { className?: string }) {
-  const theme = useHtmlTheme();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -31,8 +29,9 @@ export default function TvEconomicMap({ className }: { className?: string }) {
   return (
     <Panel
       title="Economic Map"
-      className={cn("ui-card-featured", className)}
+      className={className}
       bodyClassName="min-h-0 overflow-hidden p-0"
+      bare
       error={failed}
       onRetry={() => {
         setFailed(false);
@@ -47,7 +46,7 @@ export default function TvEconomicMap({ className }: { className?: string }) {
         aria-label="Economic map"
       >
         <tv-economic-map
-          theme={theme}
+          theme="dark"
           transparent
           style={{ display: "block", width: "100%", height: "100%" }}
         />

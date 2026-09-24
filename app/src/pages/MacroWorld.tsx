@@ -177,7 +177,8 @@ function DetailPanel({ code }: { code: string }) {
  *
  * Consultable countries are painted as translucent fills — no markers, no
  * flags; the card and detail panel key to the same colour. The euro area
- * lives on Eastern Europe; hovering that zone paints the whole Union blue.
+ * lives on Eastern Europe; hovering that zone outlines the whole Union in
+ * yellow. Every market's hover outline is its flag's second colour.
  *
  * The globe owns the whole row until a market is clicked: the detail panel
  * isn't reserved dead space beside it, it slides in from the right and the

@@ -24,20 +24,22 @@ describe("Macro Stats economic map", () => {
     expect(html).not.toContain(TV_ECONOMIC_MAP_SRC);
   });
 
-  it("leads the page as the featured panel, above the country KPIs", () => {
+  it("leads the page like Macro Pulse's overview: bare, no green frame", () => {
     const page = read("src/pages/MacroData.tsx");
     const map = page.indexOf("<TvEconomicMap");
     expect(map).toBeGreaterThan(-1);
     expect(map).toBeLessThan(page.indexOf('title="Economy Overview"'));
+    expect(page).toContain(
+      'className="h-[420px] max-h-[420px] min-h-[420px] overflow-hidden lg:h-[600px] lg:max-h-[600px] lg:min-h-[600px]"'
+    );
 
     const widget = read("src/components/macro/TvEconomicMap.tsx");
-    expect(widget).toContain('"ui-card-featured"');
-    const css = read("src/index.css");
-    expect(css).toContain(".ui-card-featured {");
-    expect(css).toContain(".dark .ui-card-featured:hover");
+    expect(widget).toMatch(/\bbare\b/);
+    expect(widget).not.toContain("ui-card-featured");
+    expect(read("src/index.css")).not.toContain("ui-card-featured");
   });
 
-  it("paints the widget host in Velaris surfaces and #109757, not TV lime", () => {
+  it("paints the widget and its scale Velaris black and #109757, not TV lime", () => {
     expect(BRAND_GREEN).toBe("#109757");
     const css = read("src/index.css");
     const start = css.indexOf(".tv-economic-map-host {");
@@ -45,10 +47,11 @@ describe("Macro Stats economic map", () => {
     expect(start).toBeGreaterThan(-1);
     expect(end).toBeGreaterThan(start);
     const block = css.slice(start, end);
+    expect(block).toContain("--tv-widget-background-color: #000000;");
+    expect(block).toContain("--tv-widget-text-color: #ffffff;");
     expect(block).toContain(
-      "--tv-widget-background-color: rgb(var(--bg-panel));"
+      "--tv-widget-perf-scale-fill-negative-mid: #d62839;"
     );
-    expect(block).toContain("--tv-widget-text-color: rgb(var(--text-primary));");
     expect(block).toContain("--tv-widget-accent-color: #109757;");
     expect(block).toContain("--tv-widget-positive-color: #109757;");
     expect(block).toContain(

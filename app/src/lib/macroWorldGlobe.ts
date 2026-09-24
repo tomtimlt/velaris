@@ -1,4 +1,5 @@
 import type { ExpressionSpecification } from "maplibre-gl";
+import { BRAND_GREEN } from "@/lib/brandColors";
 import type { Feature, FeatureCollection, Polygon, Position } from "geojson";
 
 /** Same chrome as Monitor `MAP_THEME` — unpainted countries match that globe. */
@@ -112,40 +113,71 @@ export const EU_ZONE_ISOS = EU_MEMBER_ISOS.filter(
     !(CONSULTABLE_NATIONAL_ISOS as readonly string[]).includes(iso)
 ) as Exclude<(typeof EU_MEMBER_ISOS)[number], "FR">[];
 
-/** Blue wash for the EU zone (not France, UK, or Switzerland). */
-export const EU_ZONE_BLUE = "#2F6FED";
+/** Light-blue wash for the EU zone (not France, UK, or Switzerland). */
+export const EU_ZONE_BLUE = "#7CB4F5";
 
 /** @deprecated Hover used to recolor the Union; the zone is now blue at rest. */
 export const EU_HOVER_BLUE = EU_ZONE_BLUE;
 
 /**
- * One symbolic fill per consultable market. France stays warm so it reads
- * apart from the EU blue zone. Australia uses brand green.
+ * One fill per consultable market, read off its flag: France dark blue, the
+ * euro area light blue, US blue, Canada / Japan white, China / Switzerland
+ * red. UK, Australia (brand green) and New Zealand keep their own tints.
  */
 export const MARKET_FILL = {
   dark: {
-    US: "#3B6EA8",
-    CA: "#C4423A",
+    US: "#2563EB",
+    CA: "#F5F5F5",
     EU: EU_ZONE_BLUE,
-    FR: "#C45C26",
+    FR: "#1E3A8A",
     UK: "#8B3A62",
     CH: "#D32F2F",
-    CN: "#D4A017",
-    JP: "#C2183B",
+    CN: "#DE2910",
+    JP: "#F5F5F5",
     AU: "#109757",
     NZ: "#1F6B4A",
   },
   light: {
-    US: "#5B8EC4",
-    CA: "#D45A52",
-    EU: "#5B8FE8",
-    FR: "#D47848",
+    US: "#3B7BF0",
+    CA: "#FFFFFF",
+    EU: "#8EC0F8",
+    FR: "#1E3A8A",
     UK: "#A85A7A",
     CH: "#E05555",
-    CN: "#E0B84A",
-    JP: "#D44A62",
+    CN: "#E04A34",
+    JP: "#FFFFFF",
     AU: "#14B56A",
     NZ: "#3D8F68",
+  },
+} as const;
+
+const RED_EDGE = "#EF4444";
+const YELLOW_EDGE = "#FACC15";
+
+/**
+ * Hover outline per market, the flag's second colour: red around France,
+ * Canada and Japan, yellow around the euro area and China, blue around the
+ * US, white around Switzerland (dark grey by day, where white would vanish).
+ * Markets not listed keep the brand-green hover.
+ */
+export const MARKET_HOVER_LINE = {
+  dark: {
+    US: "#60A5FA",
+    CA: RED_EDGE,
+    EU: YELLOW_EDGE,
+    FR: RED_EDGE,
+    CH: "#FFFFFF",
+    CN: YELLOW_EDGE,
+    JP: RED_EDGE,
+  },
+  light: {
+    US: "#1D4ED8",
+    CA: "#DC2626",
+    EU: "#EAB308",
+    FR: "#DC2626",
+    CH: "#4A4C54",
+    CN: "#EAB308",
+    JP: "#DC2626",
   },
 } as const;
 
@@ -255,6 +287,32 @@ export function consultableFillFor(dark: boolean): ExpressionSpecification {
 /** Painted markets get the translucent wash; other land stays opaque. */
 export function consultableFillOpacity(): ExpressionSpecification {
   return ["match", ["get", "iso2"], paintedIsos(), FILL_OPACITY, 1];
+}
+
+/**
+ * Hover outline for one country — `iso2` resolved to its market's edge
+ * colour, brand green for markets without one.
+ */
+export function hoverLineFor(dark: boolean): ExpressionSpecification {
+  const edges: Record<string, string> = dark
+    ? MARKET_HOVER_LINE.dark
+    : MARKET_HOVER_LINE.light;
+  const pairs: string[] = [];
+  for (const iso of CONSULTABLE_NATIONAL_ISOS) {
+    const edge = edges[ISO_TO_MARKET[iso]];
+    if (edge) pairs.push(iso, edge);
+  }
+  return [
+    "match",
+    ["get", "iso2"],
+    ...pairs,
+    BRAND_GREEN,
+  ] as unknown as ExpressionSpecification;
+}
+
+/** Euro-area hover outline — drawn on every member at once. */
+export function euHoverLineFor(dark: boolean): string {
+  return dark ? MARKET_HOVER_LINE.dark.EU : MARKET_HOVER_LINE.light.EU;
 }
 
 export type PolygonCoords = Position[][];

@@ -11,13 +11,16 @@ import {
   EU_ZONE_ISOS,
   FILL_OPACITY,
   MARKET_FILL,
+  MARKET_HOVER_LINE,
   MARKET_IDS,
   MARKETS,
   PLANISPHERE_BOUNDS,
   consultableFillFor,
   consultableFillOpacity,
   detachFrenchGuiana,
+  euHoverLineFor,
   featureByIso,
+  hoverLineFor,
   isConsultableIso,
   isEuMemberIso,
   isEuZoneIso,
@@ -119,10 +122,46 @@ describe("Macro World consultable countries", () => {
     expect(b).toBeGreaterThan(r);
   });
 
-  it("gives each consultable market its own fill, Australia in brand green", () => {
-    const fills = Object.values(MARKET_FILL.dark);
-    expect(new Set(fills).size).toBe(fills.length);
-    expect(MARKET_FILL.dark.AU).toBe(BRAND_GREEN);
+  it("reads each fill off the flag, Australia in brand green", () => {
+    const fill = MARKET_FILL.dark;
+    const rgb = (hex: string) =>
+      [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const isBlue = (hex: string) => {
+      const [r, , b] = rgb(hex);
+      return b > r + 60;
+    };
+    const isRed = (hex: string) => {
+      const [r, g, b] = rgb(hex);
+      return r > 180 && g < 80 && b < 80;
+    };
+    const isWhite = (hex: string) => rgb(hex).every(c => c > 230);
+    const lum = (hex: string) => rgb(hex).reduce((a, c) => a + c, 0);
+
+    expect(isBlue(fill.FR) && isBlue(fill.EU) && isBlue(fill.US)).toBe(true);
+    expect(lum(fill.FR)).toBeLessThan(lum(fill.US));
+    expect(lum(fill.US)).toBeLessThan(lum(fill.EU));
+    expect(isWhite(fill.CA) && isWhite(fill.JP)).toBe(true);
+    expect(isRed(fill.CN) && isRed(fill.CH)).toBe(true);
+    expect(fill.AU).toBe(BRAND_GREEN);
+  });
+
+  it("outlines each market on hover in its flag's second colour", () => {
+    const edge = MARKET_HOVER_LINE.dark;
+    expect(edge.FR).toBe(edge.CA);
+    expect(edge.FR).toBe(edge.JP);
+    expect(edge.EU).toBe(edge.CN);
+    expect(edge.CH).toBe("#FFFFFF");
+    expect(euHoverLineFor(true)).toBe(edge.EU);
+
+    const expr = hoverLineFor(true) as unknown[];
+    expect(expr.slice(0, 2)).toEqual(["match", ["get", "iso2"]]);
+    const at = (iso: string) => expr[expr.indexOf(iso) + 1];
+    expect(at("FR")).toBe(edge.FR);
+    expect(at("US")).toBe(edge.US);
+    expect(at("CN")).toBe(edge.CN);
+    expect(at("CH")).toBe(edge.CH);
+    expect(expr).not.toContain("GB");
+    expect(expr[expr.length - 1]).toBe(BRAND_GREEN);
   });
 
   it("locks the full EU zone when the euro area is selected", () => {

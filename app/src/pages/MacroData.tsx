@@ -38,7 +38,7 @@ function CardsSkeleton() {
 
 /**
  * Economic indicator library backed by FRED, led by TradingView's economic
- * map. The map is the featured panel at the top; the page scrolls, and the
+ * map. The map leads the page like Macro Pulse's overview; the page scrolls, and the
  * country KPIs, library and chart below still get one full content-pane
  * height on desktop (viewport minus command bar, ticker and padding) instead
  * of being squeezed into whatever the map leaves.
@@ -103,9 +103,9 @@ export default function MacroData() {
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Featured: global economic map */}
+      {/* Global economic map — same slot as Macro Pulse's market overview */}
       <GridCell index={0} minH="min-h-0">
-        <TvEconomicMap className="h-[480px] lg:h-[640px]" />
+        <TvEconomicMap className="h-[420px] max-h-[420px] min-h-[420px] overflow-hidden lg:h-[600px] lg:max-h-[600px] lg:min-h-[600px]" />
       </GridCell>
 
       <div className="grid grid-cols-12 gap-3 lg:h-[calc(100dvh-163px)] lg:min-h-[760px] lg:grid-rows-[auto_1fr]">

@@ -315,24 +315,6 @@ tr:hover .impact-ecg {
     0 8px 32px rgb(0 0 0 / 0.55);
 }
 
-/* Featured card — a page's lead widget (Macro Stats economic map) keeps a
-   brand rim and a soft green halo at rest, not only on hover. */
-.ui-card-featured {
-  border-color: rgb(var(--accent) / 0.55);
-  box-shadow:
-    0 0 0 1px rgb(var(--accent) / 0.12),
-    0 0 28px rgb(var(--accent) / 0.12);
-}
-
-.dark .ui-card-featured,
-.dark .ui-card-featured:hover {
-  border-color: rgb(var(--accent) / 0.6);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.06),
-    0 0 0 1px rgb(var(--accent) / 0.14),
-    0 0 36px rgb(var(--accent-neon) / 0.14);
-}
-
 /* Live dots keep their own colour halo (night only — flat by day). */
 .dark [class~="bg-up"][class~="rounded-full"] {
   box-shadow: 0 0 10px rgb(var(--accent-neon) / 0.95), 0 0 18px rgb(var(--up) / 0.7);
@@ -921,43 +903,44 @@ tr:hover .impact-ecg {
   max-height: 100%;
 }
 
-/* Macro Stats economic map — Velaris surfaces in both themes, #109757
-   accents, same red / green map scale as the world summary. The closed
-   shadow DOM inherits every --tv-widget-* token from this host. */
+/* Macro Stats economic map — same treatment as the world summary: Velaris
+   black, white type, and the country colour scale in #d62839 / #109757
+   instead of TradingView's defaults. */
 .tv-economic-map-host {
   --tv-widget-font-family: Archivo, system-ui, sans-serif;
-  --tv-widget-background-color: rgb(var(--bg-panel));
-  --tv-widget-popup-background-color: rgb(var(--bg-panel));
-  --tv-widget-hover-background-color: rgb(var(--bg-panel-raised));
-  --tv-widget-text-color: rgb(var(--text-primary));
-  --tv-widget-text-secondary-color: rgb(var(--text-secondary));
-  --tv-widget-text-tertiary-color: rgb(var(--text-muted));
-  --tv-widget-price-text-color: rgb(var(--text-primary));
-  --tv-widget-border-color: rgb(var(--border));
-  --tv-widget-attribution-border-color: rgb(var(--border));
+  --tv-widget-background-color: #000000;
+  --tv-widget-popup-background-color: #000000;
+  --tv-widget-hover-background-color: #000000;
+  --tv-widget-text-color: #ffffff;
+  --tv-widget-text-secondary-color: rgba(255, 255, 255, 0.78);
+  --tv-widget-text-tertiary-color: rgba(255, 255, 255, 0.6);
+  --tv-widget-price-text-color: #ffffff;
+  --tv-widget-border-color: #000000;
+  --tv-widget-attribution-border-color: #000000;
   --tv-widget-positive-color: #109757;
   --tv-widget-negative-color: #d62839;
   --tv-widget-accent-color: #109757;
   --tv-widget-link-color: #109757;
   --tv-widget-focus-outline-color: #109757;
-  --tv-widget-tooltip-background-color: rgb(var(--bg-panel));
-  --tv-widget-tooltip-text-color: rgb(var(--text-primary));
-  --tv-widget-scrollbar-color: rgb(var(--text-muted));
-  --tv-widget-legend-text-color: rgb(var(--text-secondary));
+  --tv-widget-tooltip-background-color: #000000;
+  --tv-widget-tooltip-text-color: #ffffff;
+  --tv-widget-scrollbar-color: rgba(255, 255, 255, 0.35);
+  --tv-widget-legend-text-color: rgba(255, 255, 255, 0.78);
   --tv-widget-perf-scale-fill-negative-start: #7a1520;
   --tv-widget-perf-scale-fill-negative-mid: #d62839;
   --tv-widget-perf-scale-fill-negative-end: #e85a68;
-  --tv-widget-perf-scale-fill-neutral: rgb(var(--text-disabled));
+  --tv-widget-perf-scale-fill-neutral: #3d3d3d;
   --tv-widget-perf-scale-fill-positive-start: #0c7a46;
   --tv-widget-perf-scale-fill-positive-mid: #109757;
   --tv-widget-perf-scale-fill-positive-end: #109757;
   display: flex;
   min-height: 0;
   height: 100%;
+  max-height: 100%;
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  background: rgb(var(--bg-panel));
+  background: #000000;
 }
 
 .tv-economic-map-host tv-economic-map {

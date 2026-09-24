@@ -11,13 +11,14 @@ import {
   NavigationControl,
   ScaleControl,
   setWorkerUrl,
+  type ExpressionSpecification,
   type GeoJSONSource,
   type MapMouseEvent,
   type StyleSpecification,
 } from "maplibre-gl";
 import type { FeatureCollection } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { BRAND_GREEN, BRAND_GREEN_NEON } from "@/lib/brandColors";
+import { BRAND_GREEN_NEON } from "@/lib/brandColors";
 import {
   EU_ZONE_ISOS,
   MARKETS,
@@ -26,6 +27,8 @@ import {
   consultableFillFor,
   consultableFillOpacity,
   detachFrenchGuiana,
+  euHoverLineFor,
+  hoverLineFor,
   isoToMarket,
   isEuZoneIso,
   marketIsos,
@@ -86,6 +89,24 @@ function paintedLabelFilter(): ["!", ["in", ["get", "iso2"], ["literal", string[
   return ["!", ["in", ["get", "iso2"], ["literal", paintedIsos()]]];
 }
 
+/**
+ * Country outline: the euro area's edge while the Union is hovered, neon
+ * green on the selected market, the market's own edge colour on hover.
+ */
+function lineColorFor(dark: boolean): ExpressionSpecification {
+  const pal = dark ? MAP_THEME.dark : MAP_THEME.light;
+  return [
+    "case",
+    ["boolean", ["feature-state", "euHover"], false],
+    euHoverLineFor(dark),
+    ["boolean", ["feature-state", "locked"], false],
+    BRAND_GREEN_NEON,
+    ["boolean", ["feature-state", "hover"], false],
+    hoverLineFor(dark),
+    pal.line,
+  ];
+}
+
 function buildStyle(dark: boolean): StyleSpecification {
   const pal = dark ? MAP_THEME.dark : MAP_THEME.light;
   return {
@@ -119,16 +140,7 @@ function buildStyle(dark: boolean): StyleSpecification {
         type: "line",
         source: "countries",
         paint: {
-          "line-color": [
-            "case",
-            ["boolean", ["feature-state", "euHover"], false],
-            "#93C5FD",
-            ["boolean", ["feature-state", "locked"], false],
-            BRAND_GREEN_NEON,
-            ["boolean", ["feature-state", "hover"], false],
-            BRAND_GREEN,
-            pal.line,
-          ],
+          "line-color": lineColorFor(dark),
           "line-width": [
             "case",
             ["boolean", ["feature-state", "euHover"], false],
@@ -323,16 +335,7 @@ export default function MacroWorldGlobe({
         "fill-opacity",
         consultableFillOpacity()
       );
-      map.setPaintProperty("countries-line", "line-color", [
-        "case",
-        ["boolean", ["feature-state", "euHover"], false],
-        "#93C5FD",
-        ["boolean", ["feature-state", "locked"], false],
-        BRAND_GREEN_NEON,
-        ["boolean", ["feature-state", "hover"], false],
-        BRAND_GREEN,
-        pal.line,
-      ]);
+      map.setPaintProperty("countries-line", "line-color", lineColorFor(dark));
       map.setPaintProperty(
         "continent-labels",
         "text-color",
