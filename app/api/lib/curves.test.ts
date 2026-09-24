@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  curveImpliedOdds,
-  interpolateTwoPointCurve,
-  parseTreasuryYieldXml,
-  parseTreasuryYieldXmlOn,
-  type CurvePoint,
-} from "./curves";
+import { curveImpliedOdds, impliedPathOn, snapshotOn, valueOn, type CurvePoint } from "./curves";
+import type { RatesHistory } from "./rateSources";
 
-/** A normally upward-sloping curve, of the shape FRED serves for the RBA. */
+/** A normally upward-sloping curve, of the shape the RBA tables give. */
 const CURVE: CurvePoint[] = [
   { tenor: 0.25, label: "3M", yield: 4.46 },
   { tenor: 1, label: "1Y", yield: 4.599 },
@@ -62,54 +57,63 @@ describe("curveImpliedOdds", () => {
   });
 });
 
-const TREASURY_XML = `<?xml version="1.0"?>
-<feed xmlns:d="http://schemas.microsoft.com/ado/2007/08/dataservices" xmlns:m="http://schemas.microsoft.com/ado/2007/08/dataservices/metadata">
-<entry><content><m:properties>
-<d:NEW_DATE m:type="Edm.DateTime">2026-09-01T00:00:00</d:NEW_DATE>
-<d:BC_1MONTH m:type="Edm.Double">3.70</d:BC_1MONTH>
-<d:BC_3MONTH m:type="Edm.Double">3.71</d:BC_3MONTH>
-<d:BC_6MONTH m:type="Edm.Double">3.72</d:BC_6MONTH>
-<d:BC_1YEAR m:type="Edm.Double">3.73</d:BC_1YEAR>
-<d:BC_10YEAR m:type="Edm.Double">4.00</d:BC_10YEAR>
-<d:BC_30YEAR m:type="Edm.Double">4.50</d:BC_30YEAR>
-</m:properties></content></entry>
-<entry><content><m:properties>
-<d:NEW_DATE m:type="Edm.DateTime">2026-09-11T00:00:00</d:NEW_DATE>
-<d:BC_1MONTH m:type="Edm.Double">3.85</d:BC_1MONTH>
-<d:BC_3MONTH m:type="Edm.Double">3.92</d:BC_3MONTH>
-<d:BC_6MONTH m:null="true" />
-<d:BC_1YEAR m:type="Edm.Double">4.18</d:BC_1YEAR>
-<d:BC_2YEAR m:type="Edm.Double">4.39</d:BC_2YEAR>
-<d:BC_10YEAR m:type="Edm.Double">4.48</d:BC_10YEAR>
-<d:BC_30YEAR m:type="Edm.Double">4.90</d:BC_30YEAR>
-</m:properties></content></entry>
-</feed>`;
+const HISTORY: RatesHistory = {
+  policy: [
+    { date: "2026-08-20", value: 4.1 },
+    { date: "2026-09-01", value: 4.35 },
+  ],
+  tenors: [
+    {
+      tenor: 0.25,
+      label: "3M",
+      obs: [
+        { date: "2026-08-20", value: 4.2 },
+        { date: "2026-09-10", value: 4.46 },
+      ],
+    },
+    { tenor: 1, label: "1Y", obs: [{ date: "2026-09-10", value: 4.6 }] },
+    { tenor: 2, label: "2Y", obs: [{ date: "2026-09-03", value: 4.67 }] },
+    // A series that stopped updating long ago.
+    { tenor: 10, label: "10Y", obs: [{ date: "2026-05-01", value: 4.9 }] },
+  ],
+  curveSource: "test",
+};
 
-describe("parseTreasuryYieldXml", () => {
-  it("keeps the latest date and skips null tenors", () => {
-    const points = parseTreasuryYieldXml(TREASURY_XML);
-    expect(points.find((p) => p.label === "1M")?.yield).toBe(3.85);
-    expect(points.find((p) => p.label === "10Y")?.yield).toBe(4.48);
-    expect(points.find((p) => p.label === "6M")).toBeUndefined();
-    expect(points.length).toBeGreaterThanOrEqual(3);
+describe("valueOn", () => {
+  it("returns the last observation on or before the day", () => {
+    expect(valueOn(HISTORY.policy, "2026-08-31")?.value).toBe(4.1);
+    expect(valueOn(HISTORY.policy, "2026-09-01")?.value).toBe(4.35);
   });
 
-  it("rejects a feed with no usable curve", () => {
-    expect(() => parseTreasuryYieldXml("<feed></feed>")).toThrow("Treasury: US curve unavailable");
-  });
-
-  it("can rewind to an earlier session", () => {
-    const points = parseTreasuryYieldXmlOn(TREASURY_XML, "2026-09-01");
-    expect(points.find((p) => p.label === "1M")?.yield).toBe(3.7);
+  it("ignores observations after the day and ones gone stale", () => {
+    expect(valueOn(HISTORY.policy, "2026-08-19")).toBeNull();
+    expect(valueOn(HISTORY.tenors[3].obs, "2026-09-10")).toBeNull();
   });
 });
 
-describe("interpolateTwoPointCurve", () => {
-  it("anchors the 3M and 10Y points and interpolates in between", () => {
-    const pts = interpolateTwoPointCurve(4.46, 4.831);
-    expect(pts[0]).toEqual({ tenor: 0.25, label: "3M", yield: 4.46 });
-    expect(pts[pts.length - 1]).toEqual({ tenor: 10, label: "10Y", yield: 4.831 });
-    expect(pts.find((p) => p.label === "2Y")?.yield).toBeGreaterThan(4.46);
-    expect(pts.find((p) => p.label === "2Y")?.yield).toBeLessThan(4.831);
+describe("snapshotOn", () => {
+  it("rebuilds the curve a bank had on a given day", () => {
+    const snap = snapshotOn(HISTORY, "2026-09-12");
+    expect(snap.policyRate).toBe(4.35);
+    expect(snap.curve.map((p) => p.label)).toEqual(["3M", "1Y", "2Y"]);
+    expect(snap.curveAsOf).toBe("2026-09-10");
+  });
+
+  it("uses older values when rewound", () => {
+    const snap = snapshotOn(HISTORY, "2026-08-25");
+    expect(snap.policyRate).toBe(4.1);
+    expect(snap.curve).toEqual([{ tenor: 0.25, label: "3M", yield: 4.2 }]);
+  });
+});
+
+describe("impliedPathOn", () => {
+  it("prices the meetings still ahead of that day", () => {
+    const path = impliedPathOn(HISTORY, "RBA", "2026-09-12");
+    expect(path?.[0].date).toBe("2026-09-29");
+    expect(path?.[0].rate).toBeGreaterThan(4.35);
+  });
+
+  it("gives up when the day's curve is too thin", () => {
+    expect(impliedPathOn(HISTORY, "RBA", "2026-08-25")).toBeNull();
   });
 });

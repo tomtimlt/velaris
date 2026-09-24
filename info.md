@@ -15,7 +15,7 @@ Toutes testées depuis la machine de dev. Dernière vérification : **16/08/2026
 | **CFTC Socrata** | `publicreporting.cftc.gov/resource/6dca-aqww.json` | COT, DMX, Direction Overview |
 | **Kalshi** | `api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXFEDDECISION` | Probabilités de marché par réunion FOMC ; fallback du radar de prédiction |
 | **Polymarket** | `gamma-api.polymarket.com/events?tag_slug=economy` + `clob.polymarket.com/prices-history` | Prediction Radar. **Bloqué par l'ANJ en France** — nécessite un VPN, sinon bascule sur Kalshi |
-| **ECB Data Portal** | `data-api.ecb.europa.eu/service/data/YC/…?format=csvdata` | Courbe de taux zone euro |
+| **ECB Data Portal** | `data-api.ecb.europa.eu/service/data/YC/…?format=csvdata` | Courbe de taux zone euro (voir « Interest Rates » plus bas pour les 8 banques) |
 | **World Bank** | `api.worldbank.org/v2/country/{ISO2}/indicator/{ID}?format=json` | Fallback annuel CPI / chômage hors US |
 | **RSS** | investingLive, FXStreet, Investing.com, CNBC, MarketWatch | Ticker + squawk Market Live |
 | **YouTube live** | `youtube.com/embed/live_stream?channel={ID}` | Bloomberg TV `UCIALMKvObZNtJ6AmdCLP7Lg`, Yahoo Finance `UCEAZeUIeJs0IjQiqTCdVSIg` |
@@ -26,6 +26,39 @@ Toutes testées depuis la machine de dev. Dernière vérification : **16/08/2026
 - **Stooq** — sert désormais un challenge JavaScript anti-bot. La « chaîne Yahoo → Stooq » du plan initial est morte, remplacée par des fallbacks par classe d'actif.
 - **ForexFactory** (`nfs.faireconomy.media/ff_calendar_*.json`) — fonctionne mais **ne contient aucun champ `actual`**, même pour les événements passés, et renvoie 429 en rafale. Conservé en fallback uniquement.
 - **Séries OCDE sur FRED** — largement discontinuées : `JPNCPIALLMINMEI` s'arrête en 2021, `BOERUKM` en 2017, `LRHUTTTTEZM156S` en 2023, `LRHUTTTTCHM156S` renvoie 404. D'où SONIA (`IUDSOIA`) pour le taux BoE et le fallback World Bank.
+
+## Interest Rates — taux directeurs et courbes
+
+Vérifié **depuis l'egress Vercel (iad1)** le 24/09/2026, via une Vercel Sandbox :
+c'est la contrainte qui compte, pas la machine de dev. Tout est sans clé ; le
+code est dans `app/api/lib/rateSources.ts`. Une seule requête par source couvre
+~6 semaines, ce qui reconstruit la courbe du jour et les trajectoires d'il y a
+1 semaine / 1 mois.
+
+| Banque | Taux directeur | Courbe |
+|---|---|---|
+| **FED** | NY Fed `markets.newyorkfed.org/api/rates/unsecured/effr/search.json` (borne haute `targetRateTo`) | US Treasury par curve XML, un mois par requête |
+| **ECB** | ECB Data Portal `FM/D.U2.EUR.4F.KR.DFR.LEV` (taux de dépôt) | ECB Data Portal `YC/…SR_3M+…+SR_30Y` (une requête, `detail=dataonly`) |
+| **BOE** | BoE IADB `IUDBEDR` (Bank Rate) | Courbe **OIS SONIA** officielle BoE : `latest-yield-curve-data.zip` (mois en cours) + `oisddata.zip` (archive 12 Mo, cache 12 h). Zip d'xlsx lu par `xlsx.ts`, sans dépendance |
+| **BOJ** | BIS `WS_CBPOL` (JP) | MOF Japon `jgbcme.csv` (mois en cours) + `historical/jgbcme_all.csv` (1,2 Mo, cache 12 h) |
+| **RBA** | RBA F1 `FIRMMCRTD` (cash rate target) ; ASX puis BIS en secours | RBA F1 bank bills 1/3/6M + F2 obligations 2/3/5/10 ans (F2 hebdomadaire) |
+| **BOC** | Valet `V39079` | Valet T-bills `V80691342/44/45/46` (hebdo) + benchmarks `BD.CDN.{2,3,5,7,10}YR`, `LONG` |
+| **SNB** | `data.snb.ch/api/cube/snbgwdzid` (`LZ`, publié chaque semaine) | `data.snb.ch/api/warehouse/cube/SNB1A.SNB.NSS.KZS.EID` (spot Confédération, quotidien) |
+| **RBNZ** | BIS `WS_CBPOL` (NZ) | TradingView `scanner.tradingview.com/global/scan` (`TVC:NZ03MY…NZ10Y`, avec `Perf.W` / `Perf.1M` pour l'historique) — **seule source non officielle** |
+
+Le BIS (`stats.bis.org/api/v2/data/dataflow/BIS/WS_CBPOL/1.0/D.{zone}`) recopie le
+taux officiel de chaque banque avec quelques jours de retard ; il sert de secours
+quand la série de la banque ne répond pas. Il publie la Fed au milieu de sa
+fourchette : +12,5 pb pour revenir à la borne haute.
+
+Ne marche pas depuis Vercel — ne pas réessayer :
+
+- **FRED** — coupe les connexions Vercel (HTTP/2 `INTERNAL_ERROR`). C'était la source de BOE/BOJ/RBA/BOC/SNB/RBNZ, d'où les 500 en prod.
+- **RBNZ** (`www.rbnz.govt.nz`, `api.rbnz.govt.nz`) — challenge JavaScript Cloudflare, 403 pour tout serveur.
+- **OCDE SDMX** (`sdmx.oecd.org`) — timeout à 30 s depuis Vercel. Sur DBnomics, `DF_FINMARK` a des mois de retard.
+- **SNB `rendoblid`** — plus mis à jour depuis 2025 (remplacé par le cube warehouse ci-dessus).
+- **RBA OIS** (`FIRMMOIS*D`) — arrêtés en décembre 2022 ; les T-notes en 2013.
+- **BoE IADB** — ne publie que les zéro-coupon 5/10/20 ans, pas de court terme : d'où le zip OIS.
 
 ## Intraday (fenêtre 24H)
 

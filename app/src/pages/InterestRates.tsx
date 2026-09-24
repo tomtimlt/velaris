@@ -76,7 +76,7 @@ export default function InterestRates() {
     data?.method === 'market' ? (
       <Tag tone="accent">Market-implied</Tag>
     ) : data ? (
-      <Tag tone="neutral" title="Derived from the sovereign curve — no key-less market source exists for this bank">
+      <Tag tone="neutral" title="Derived from the yield curve — no key-less market source exists for this bank">
         Curve-implied
       </Tag>
     ) : null
@@ -235,7 +235,21 @@ export default function InterestRates() {
 
       {/* Yield curve */}
       <GridCell index={1} span="col-span-12 lg:col-span-7">
-        <Panel title="Yield Curve" {...panelState} skeleton={<Skeleton className="h-full w-full" />} className="flex-1" bare>
+        <Panel
+          title="Yield Curve"
+          meta={
+            data?.curveSource ? (
+              <span className="truncate text-mono-sm text-text-muted">
+                {data.curveSource}
+                {data.curveAsOf ? ` · ${fmtMeeting(data.curveAsOf)}` : ''}
+              </span>
+            ) : null
+          }
+          {...panelState}
+          skeleton={<Skeleton className="h-full w-full" />}
+          className="flex-1"
+          bare
+        >
           <LineChart
             series={[
               {

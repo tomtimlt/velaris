@@ -79,6 +79,12 @@ export async function fetchText(url: string, opts: FetchOpts = {}): Promise<stri
   return await res.text();
 }
 
+/** Binary sources: zipped spreadsheets (BoE yield curves). */
+export async function fetchBuffer(url: string, opts: FetchOpts = {}): Promise<Buffer> {
+  const res = await fetchRaw(url, "application/zip,application/octet-stream,*/*", opts);
+  return Buffer.from(await res.arrayBuffer());
+}
+
 /**
  * Exponential backoff for flaky public endpoints.
  * Public data APIs rate-limit aggressively (ForexFactory returns 429 on burst),
