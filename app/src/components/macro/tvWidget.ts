@@ -63,6 +63,9 @@ export function useHtmlTheme(): "light" | "dark" {
       setTheme(root.classList.contains("dark") ? "dark" : "light");
     const mo = new MutationObserver(sync);
     mo.observe(root, { attributes: true, attributeFilter: ["class"] });
+    // ThemeToggle can flip `.dark` in its own effect, after this hook's first
+    // render but before the observer above is attached — re-read once.
+    sync();
     return () => mo.disconnect();
   }, []);
   return theme;

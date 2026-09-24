@@ -15,12 +15,10 @@ import {
   type MapMouseEvent,
   type StyleSpecification,
 } from "maplibre-gl";
-import type { FeatureCollection, Position } from "geojson";
+import type { FeatureCollection } from "geojson";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { BRAND_GREEN, BRAND_GREEN_NEON } from "@/lib/brandColors";
-import { regionFlagSrc } from "@/lib/flags";
 import {
-  CONSULTABLE_NATIONAL_ISOS,
   EU_ZONE_ISOS,
   MARKETS,
   PLANISPHERE_BOUNDS,
@@ -28,10 +26,8 @@ import {
   consultableFillFor,
   consultableFillOpacity,
   detachFrenchGuiana,
-  featureByIso,
   isoToMarket,
   isEuZoneIso,
-  mainlandRing,
   marketIsos,
   markerFor,
   paintedIsos,
@@ -41,7 +37,6 @@ import {
   MAP_ATTRIBUTION,
   MAP_THEME,
 } from "@/components/monitor/layers/layerStyles";
-import { buildFlagOverlay } from "./flagOverlay";
 
 setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
@@ -221,8 +216,6 @@ export default function MacroWorldGlobe({
   const fitWorldRef = useRef<(animate?: boolean) => void>(() => {});
   const [hoverMarket, setHoverMarket] = useState<string | null>(null);
   const [hoverIso, setHoverIso] = useState<string | null>(null);
-  const [flagsReady, setFlagsReady] = useState(false);
-  const flagsReadyRef = useRef(false);
 
   useEffect(() => {
     selectedRef.current = selected;
@@ -473,7 +466,6 @@ export default function MacroWorldGlobe({
       hoverIso: () => hoverIsoRef.current,
       hoverMarket: () => isoToMarket(hoverIsoRef.current),
       euHover: () => euHoverRef.current,
-      flagsReady: () => flagsReadyRef.current,
       projection: () => "planisphere",
       fitWorld() {
         fitWorld(false);
@@ -484,95 +476,6 @@ export default function MacroWorldGlobe({
     ).__velarisMacroGlobe = debug;
 
     let cancelled = false;
-
-    /**
-     * A national market gets its own flag over its own mainland shape. The
-     * EU zone is different on purpose: it is one bloc, so it gets one EU
-     * flag stretched across every member's combined shape — the emblem
-     * lands wherever it geometrically falls (typically central Europe) and
-     * every other member just shows the plain part of the same flag, the
-     * way one paper map prints a single flag over a multi-country region
-     * rather than repeating a shrunk copy of it in each member. Either way
-     * the flag is the only colour a painted country shows: the flat market
-     * fill's opacity is 0 for every painted iso (see `consultableFillOpacity`),
-     * so a slow decode or a failed source add just leaves that spot
-     * unpainted for a beat rather than reverting to a flat colour.
-     */
-    const paintFlags = async (fc: FeatureCollection) => {
-      const marketCodes = new Set(
-        paintedIsos()
-          .map(iso => isoToMarket(iso))
-          .filter((code): code is string => code != null)
-      );
-      const images = new Map<string, HTMLImageElement>();
-      await Promise.all(
-        [...marketCodes].map(async code => {
-          const src = regionFlagSrc(code);
-          if (!src) return;
-          const img = new Image();
-          img.src = src;
-          try {
-            await img.decode();
-            if (!cancelled) images.set(code, img);
-          } catch {
-            /* flag asset failed to decode — that market stays unpainted */
-          }
-        })
-      );
-      if (cancelled || !map.getLayer("countries-line")) return;
-
-      const addOverlay = (id: string, rings: Position[][], img: HTMLImageElement) => {
-        if (rings.length === 0) return false;
-        const overlay = buildFlagOverlay(rings, img);
-        if (!overlay) return false;
-        const sourceId = `flag-${id}`;
-        if (map.getSource(sourceId)) return false;
-        try {
-          map.addSource(sourceId, {
-            type: "image",
-            url: overlay.dataUrl,
-            coordinates: overlay.coordinates,
-          });
-          map.addLayer(
-            {
-              id: `${sourceId}-layer`,
-              type: "raster",
-              source: sourceId,
-              paint: { "raster-fade-duration": 0 },
-            },
-            "countries-line"
-          );
-          return true;
-        } catch {
-          /* map torn down mid-loop, or layer already exists */
-          return false;
-        }
-      };
-
-      let painted = 0;
-      for (const iso of CONSULTABLE_NATIONAL_ISOS) {
-        const marketCode = isoToMarket(iso);
-        const img = marketCode ? images.get(marketCode) : undefined;
-        if (!img) continue;
-        const ring = mainlandRing(featureByIso(fc, iso)?.geometry ?? null);
-        if (!ring) continue;
-        if (addOverlay(iso, [ring], img)) painted++;
-      }
-
-      const euImg = images.get("EU");
-      if (euImg) {
-        const euRings = EU_ZONE_ISOS.map(iso =>
-          mainlandRing(featureByIso(fc, iso)?.geometry ?? null)
-        ).filter((ring): ring is Position[] => ring != null);
-        if (addOverlay("EU", euRings, euImg)) painted++;
-      }
-
-      if (painted > 0 && !cancelled) {
-        flagsReadyRef.current = true;
-        setFlagsReady(true);
-      }
-    };
-
     const boot = async () => {
       try {
         const [raw] = await Promise.all([
@@ -591,7 +494,6 @@ export default function MacroWorldGlobe({
           if (cancelled) return;
           setReady(true);
         });
-        void paintFlags(fc);
       } catch {
         if (!cancelled) setReady(true);
       }
@@ -642,7 +544,6 @@ export default function MacroWorldGlobe({
       data-macro-world-globe="1"
       data-projection="planisphere"
       data-globe-ready={ready ? "true" : "false"}
-      data-flags-ready={flagsReady ? "true" : "false"}
       data-hover-iso={hoverIso ?? ""}
       data-hover-market={hoverMarket ?? ""}
       data-eu-hover={euHover ? "true" : "false"}

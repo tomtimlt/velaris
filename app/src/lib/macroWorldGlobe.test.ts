@@ -9,6 +9,7 @@ import {
   EU_MEMBER_ISOS,
   EU_ZONE_BLUE,
   EU_ZONE_ISOS,
+  FILL_OPACITY,
   MARKET_FILL,
   MARKET_IDS,
   MARKETS,
@@ -22,13 +23,12 @@ import {
   isEuZoneIso,
   isFrenchGuianaPolygon,
   isoToMarket,
-  mainlandRing,
+  marketFill,
   marketIsos,
   markerFor,
   paintedIsos,
-  ringBounds,
 } from "./macroWorldGlobe";
-import type { FeatureCollection, Position } from "geojson";
+import type { FeatureCollection } from "geojson";
 
 const countries = JSON.parse(
   readFileSync(
@@ -153,67 +153,42 @@ describe("consultableFillFor", () => {
     expect(light[light.length - 1]).toBe(MAP_THEME.light.fillDefault);
   });
 
-  it("hides the flat fill on painted countries — their flag overlay is the only colour", () => {
+  it("washes painted countries in translucent colour, keeps other land opaque", () => {
+    expect(FILL_OPACITY).toBeGreaterThan(0);
+    expect(FILL_OPACITY).toBeLessThan(1);
     const expr = consultableFillOpacity();
-    expect(expr[0]).toBe("match");
-    expect(expr).toContain(0);
-    expect(expr[expr.length - 1]).toBe(1);
+    expect(expr).toEqual(["match", ["get", "iso2"], paintedIsos(), FILL_OPACITY, 1]);
     expect(paintedIsos()).toEqual(
       expect.arrayContaining(["US", "FR", "GB", "DE", "IT", "ES"])
     );
     expect(paintedIsos()).not.toContain("GF");
   });
+
+  it("exposes each market's map colour for the card swatch", () => {
+    for (const id of MARKET_IDS) {
+      expect(marketFill(id, true), id).toBe(
+        MARKET_FILL.dark[id as keyof typeof MARKET_FILL.dark]
+      );
+      expect(marketFill(id, false), id).toBe(
+        MARKET_FILL.light[id as keyof typeof MARKET_FILL.light]
+      );
+    }
+    expect(marketFill("GF", true)).toBeUndefined();
+  });
 });
 
-describe("mainlandRing", () => {
-  it("picks the largest-bbox ring, not the first one, from a MultiPolygon", () => {
-    const alaska: Position[] = [
-      [-170, 60],
-      [-141, 60],
-      [-141, 71],
-      [-170, 71],
-      [-170, 60],
-    ];
-    const mainland: Position[] = [
-      [-124, 25],
-      [-67, 25],
-      [-67, 49],
-      [-124, 49],
-      [-124, 25],
-    ];
-    const ring = mainlandRing({
-      type: "MultiPolygon",
-      coordinates: [[alaska], [mainland]],
-    });
-    expect(ring).toEqual(mainland);
-  });
-
-  it("returns the whole ring for a single-polygon country", () => {
-    const ring: Position[] = [
-      [6, 46],
-      [10, 46],
-      [10, 48],
-      [6, 48],
-      [6, 46],
-    ];
-    expect(mainlandRing({ type: "Polygon", coordinates: [ring] })).toEqual(ring);
-  });
-
-  it("finds every consultable market's mainland in the real dataset", () => {
-    for (const iso of ["US", "CA", "FR", "GB", "CH", "CN", "JP", "AU", "NZ"]) {
-      const feature = featureByIso(countries, iso);
-      const ring = mainlandRing(feature?.geometry ?? null);
-      expect(ring, iso).not.toBeNull();
-      expect(ring!.length, iso).toBeGreaterThan(2);
-      const { west, south, east, north } = ringBounds(ring!);
-      expect(east, iso).toBeGreaterThan(west);
-      expect(north, iso).toBeGreaterThan(south);
-    }
-  });
-
-  it("returns null for missing or empty geometry", () => {
-    expect(mainlandRing(null)).toBeNull();
-    expect(mainlandRing({ type: "MultiPolygon", coordinates: [] })).toBeNull();
+describe("no flag rasters on the planisphere", () => {
+  it("paints markets with fills only — no image sources or flag assets", () => {
+    const globe = readFileSync(
+      path.resolve(
+        import.meta.dirname,
+        "../components/macro/primitives/MacroWorldGlobe.tsx"
+      ),
+      "utf8"
+    );
+    expect(globe).not.toContain('type: "image"');
+    expect(globe).not.toContain("regionFlagSrc");
+    expect(globe).not.toContain("flagOverlay");
   });
 });
 

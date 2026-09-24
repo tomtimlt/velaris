@@ -6,9 +6,10 @@ import { EASE } from '@/components/macro/utils'
 import Panel from '@/components/macro/Panel'
 import Skeleton from '@/components/macro/Skeleton'
 import MacroWorldGlobe, { type GlobeMarker } from '@/components/macro/primitives/MacroWorldGlobe'
-import RegionFlag from '@/components/macro/primitives/RegionFlag'
 import { StatCell } from '@/components/macro/primitives/StatCard'
 import EmptyState from '@/components/macro/primitives/EmptyState'
+import { useHtmlTheme } from '@/components/macro/tvWidget'
+import { FILL_OPACITY, marketFill } from '@/lib/macroWorldGlobe'
 
 type Stat = { value: number } | null | undefined
 
@@ -46,6 +47,22 @@ function MiniStat({ label, value }: { label: string; value: string }) {
   )
 }
 
+/** The market's map colour as a small translucent chip — the planisphere's legend key. */
+function MarketSwatch({ code, className }: { code: string; className?: string }) {
+  const color = marketFill(code, useHtmlTheme() === 'dark')
+  if (!color) return null
+  return (
+    <span
+      aria-hidden
+      className={`shrink-0 border ${className ?? ''}`}
+      style={{
+        borderColor: color,
+        backgroundColor: `color-mix(in srgb, ${color} ${Math.round(FILL_OPACITY * 100)}%, transparent)`,
+      }}
+    />
+  )
+}
+
 /** The window that opens on the globe when a market is clicked. */
 function MarketCard({ marker, onClose }: { marker: GlobeMarker; onClose: () => void }) {
   const { data, isLoading } = useRegion(marker.id)
@@ -54,7 +71,7 @@ function MarketCard({ marker, onClose }: { marker: GlobeMarker; onClose: () => v
     <div className="border border-border-strong bg-bg-panel">
       <div className="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
         <span className="flex min-w-0 items-center gap-1.5 truncate text-body-strong text-text-primary">
-          <RegionFlag code={marker.id} className="h-[18px] w-[24px]" />
+          <MarketSwatch code={marker.id} className="h-3 w-3" />
           <span className="truncate">{marker.label}</span>
         </span>
         <button
@@ -131,7 +148,7 @@ function DetailPanel({ code }: { code: string }) {
           ) : !data ? null : (
             <>
               <div className="flex items-center gap-2 border-b border-border px-4 py-3 text-body-strong text-text-primary">
-                <RegionFlag code={code} className="h-[24px] w-[32px]" />
+                <MarketSwatch code={code} className="h-3.5 w-3.5" />
                 <span className="truncate">{data.headline}</span>
               </div>
 
@@ -158,7 +175,8 @@ function DetailPanel({ code }: { code: string }) {
 /**
  * Macro regimes on the Monitor globe, sharing one detail panel.
  *
- * Consultable countries are painted as fills — no markers. The euro area
+ * Consultable countries are painted as translucent fills — no markers, no
+ * flags; the card and detail panel key to the same colour. The euro area
  * lives on Eastern Europe; hovering that zone paints the whole Union blue.
  *
  * The globe owns the whole row until a market is clicked: the detail panel
